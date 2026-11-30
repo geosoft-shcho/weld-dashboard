@@ -43,16 +43,21 @@ abstract class AssetUploadRepository {
   Future<String> retryPostprocess({required String assetId});
 
   Future<ScreenComment> createScreenComment({
-    required String jobId,
+    String jobId = '',
     String passId = '',
-    required String audioAssetId,
+    String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
     required List<Map<String, Object?>> context,
   });
 
-  Future<List<ScreenComment>> listScreenComments({required String jobId});
+  /// jobId · assetId · commentId 중 하나만. 모두 비우면 전체.
+  Future<List<ScreenComment>> listScreenComments({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+  });
 
   Future<ScreenComment> updateScreenComment({
     required String commentId,

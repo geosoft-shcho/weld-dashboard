@@ -12,7 +12,7 @@ import '../../core/widgets/waveform_channel_charts.dart';
 import '../../core/widgets/waveform_control_toolbar.dart';
 import '../../navigation/app_coordinator.dart';
 import '../pass_profile/widgets/pass_tabs_bar.dart';
-import '../video_multimodal/widgets/camera_recording_dialog.dart';
+import '../screen_comment/screen_comment_binder.dart';
 import 'quality_issue_args.dart';
 import 'quality_issue_view_model.dart';
 import 'widgets/quality_results_tables.dart';
@@ -138,30 +138,28 @@ class _QualityIssueReady extends StatelessWidget {
     final passId = context.select<QualityIssueViewModel, String>(
       (viewModel) => viewModel.selectedPassId,
     );
-    return CameraRecordingScope(
+    final viewModel = context.read<QualityIssueViewModel>();
+    return ScreenCommentBinder(
+      screen: 'quality',
       jobId: jobId,
       passId: passId,
-      capturesScreenComment: true,
-      commentScreen: 'quality',
-      builder: (context, recordButton) {
-        return ListView(
-          children: [
-            Align(alignment: Alignment.centerRight, child: recordButton),
-            const SizedBox(height: 12),
-            const _QualityContextSection(),
-            const SizedBox(height: 12),
-            const _QualityTabsSection(),
-            const SizedBox(height: 12),
-            const _QualityWaveformToolbar(),
-            const SizedBox(height: 12),
-            const _QualityContentProgress(),
-            const _QualityContentError(),
-            const _QualityMediaAndCharts(),
-            const SizedBox(height: 16),
-            const _QualityResultsSection(),
-          ],
-        );
-      },
+      takeContext: viewModel.takeScreenCommentContext,
+      onRecordingStarted: viewModel.didBeginScreenCommentCapture,
+      child: ListView(
+        children: [
+          const _QualityContextSection(),
+          const SizedBox(height: 12),
+          const _QualityTabsSection(),
+          const SizedBox(height: 12),
+          const _QualityWaveformToolbar(),
+          const SizedBox(height: 12),
+          const _QualityContentProgress(),
+          const _QualityContentError(),
+          const _QualityMediaAndCharts(),
+          const SizedBox(height: 16),
+          const _QualityResultsSection(),
+        ],
+      ),
     );
   }
 }

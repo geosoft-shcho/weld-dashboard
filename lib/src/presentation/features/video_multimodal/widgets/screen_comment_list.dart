@@ -13,31 +13,56 @@ import '../screen_comment_list_view_model.dart';
 class ScreenCommentList extends StatelessWidget {
   const ScreenCommentList({
     super.key,
-    required this.jobId,
     required this.reloadCount,
+    this.jobId = '',
+    this.assetId = '',
+    this.commentId = '',
+    this.listAll = false,
     this.onPlay,
+    this.onSelect,
   });
 
   final String jobId;
+  final String assetId;
+  final String commentId;
+  final bool listAll;
   final int reloadCount;
   final void Function(ScreenComment comment)? onPlay;
+  final void Function(ScreenComment comment)? onSelect;
 
   @override
   Widget build(BuildContext context) {
+    final args = ScreenCommentListArgs(
+      jobId: jobId,
+      assetId: assetId,
+      commentId: commentId,
+      listAll: listAll,
+    );
     return ChangeNotifierProvider(
-      key: ValueKey<String>(jobId),
+      key: ValueKey<String>(
+        '${args.listAll}|${args.jobId}|${args.assetId}|${args.commentId}',
+      ),
       create: (_) =>
-          locator<ScreenCommentListViewModel>(param1: jobId)..loadComments(),
-      child: _ScreenCommentListBody(reloadCount: reloadCount, onPlay: onPlay),
+          locator<ScreenCommentListViewModel>(param1: args)..loadComments(),
+      child: _ScreenCommentListBody(
+        reloadCount: reloadCount,
+        onPlay: onPlay,
+        onSelect: onSelect,
+      ),
     );
   }
 }
 
 class _ScreenCommentListBody extends StatefulWidget {
-  const _ScreenCommentListBody({required this.reloadCount, this.onPlay});
+  const _ScreenCommentListBody({
+    required this.reloadCount,
+    this.onPlay,
+    this.onSelect,
+  });
 
   final int reloadCount;
   final void Function(ScreenComment comment)? onPlay;
+  final void Function(ScreenComment comment)? onSelect;
 
   @override
   State<_ScreenCommentListBody> createState() => _ScreenCommentListBodyState();
@@ -72,6 +97,7 @@ class _ScreenCommentListBodyState extends State<_ScreenCommentListBody> {
           failureText: viewModel.failureText(comments[index].commentId),
           isBusy: viewModel.isBusy(comments[index].commentId),
           onPlay: widget.onPlay,
+          onSelect: widget.onSelect,
         );
       },
     );
@@ -84,12 +110,14 @@ class _ScreenCommentTile extends StatefulWidget {
     required this.failureText,
     required this.isBusy,
     this.onPlay,
+    this.onSelect,
   });
 
   final ScreenComment comment;
   final String failureText;
   final bool isBusy;
   final void Function(ScreenComment comment)? onPlay;
+  final void Function(ScreenComment comment)? onSelect;
 
   @override
   State<_ScreenCommentTile> createState() => _ScreenCommentTileState();
@@ -161,15 +189,25 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   Widget build(BuildContext context) {
     final body = widget.comment.body.isEmpty ? '코멘트 없음' : widget.comment.body;
     final status = widget.comment.sttLabel;
-    final sttStatusLabel = 'STT · $status';
     final statusMessage = widget.comment.sttMessage.isEmpty
-        ? sttStatusLabel
+        ? status
         : widget.comment.sttMessage;
     final color = _statusColor(status);
     final canPlay = widget.onPlay != null && widget.comment.canPlay;
+    final canSelect = widget.onSelect != null;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (canSelect)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: IconButton(
+              icon: const Icon(FluentIcons.checkbox_composite, size: 14),
+              onPressed: widget.isBusy
+                  ? null
+                  : () => widget.onSelect!(widget.comment),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: IconButton(
@@ -328,18 +366,25 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   }
 }
 
-/// 코멘트 패널은 [WorkDetailMaterialScope] 안에 있어 Fluent 번역이 가려진다.
-/// 확인 창은 그 번역 위젯의 바깥 문맥에서 연다.
+/// Material Localizations가 Fluent 번역을 가리면, Fluent가 보이는 조상 문맥으로 연다.
 BuildContext _fluentDialogContext(BuildContext context) {
+  if (_hasFluentLocalizations(context)) {
+    return context;
+  }
   BuildContext? host;
   context.visitAncestorElements((element) {
-    if (element.widget is! Localizations) {
+    if (!_hasFluentLocalizations(element)) {
       return true;
     }
     host = element;
     return false;
   });
   return host ?? context;
+}
+
+bool _hasFluentLocalizations(BuildContext context) {
+  return Localizations.of<FluentLocalizations>(context, FluentLocalizations) !=
+      null;
 }
 
 Color _statusColor(String label) {
@@ -351,6 +396,10 @@ Color _statusColor(String label) {
     case '실패':
     case '취소':
       return AppTheme.STATUS_ERROR;
+    case '없음':
+      return AppTheme.STATUS_OFF;
+    case '맡기지 못함':
+      return AppTheme.STATUS_OFF;
     default:
       return AppTheme.STATUS_OFF;
   }

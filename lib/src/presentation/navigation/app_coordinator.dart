@@ -25,9 +25,10 @@ class AppCoordinator extends ChangeNotifier {
   static const int WORK_HISTORY_PANE_INDEX = 5;
   static const int EQUIPMENT_LOOKUP_PANE_INDEX = 6;
   static const int ASSET_LOOKUP_PANE_INDEX = 7;
-  static const int ACCOUNTS_PANE_INDEX = 8;
-  static const int ROLES_PANE_INDEX = 9;
-  static const int SERVICE_TOKENS_PANE_INDEX = 10;
+  static const int COMMENTS_PANE_INDEX = 8;
+  static const int ACCOUNTS_PANE_INDEX = 9;
+  static const int ROLES_PANE_INDEX = 10;
+  static const int SERVICE_TOKENS_PANE_INDEX = 11;
 
   AppNavigationPort? _navigation;
   bool _isApplyingRoute = false;
@@ -157,6 +158,8 @@ class AppCoordinator extends ChangeNotifier {
         return _lookupDetailId.isEmpty ? '장비 관리' : '장비 상세';
       case ASSET_LOOKUP_PANE_INDEX:
         return _lookupDetailId.isEmpty ? '파일 관리' : '파일 상세';
+      case COMMENTS_PANE_INDEX:
+        return '코멘트 관리';
       case ACCOUNTS_PANE_INDEX:
         return '계정 관리';
       case ROLES_PANE_INDEX:
@@ -648,6 +651,7 @@ class AppCoordinator extends ChangeNotifier {
 
   void _clearDrilldownKeys() {
     _historyCommonKey = '';
+    _jobId = '';
     _passId = '';
     _linkId = '';
   }
@@ -703,6 +707,8 @@ class AppCoordinator extends ChangeNotifier {
           pane: AppPane.assets,
           lookupDetailId: _lookupDetailId,
         );
+      case COMMENTS_PANE_INDEX:
+        return const AppRouteState(pane: AppPane.comments);
       case ACCOUNTS_PANE_INDEX:
         return const AppRouteState(pane: AppPane.accounts);
       case ROLES_PANE_INDEX:
@@ -779,6 +785,8 @@ class AppCoordinator extends ChangeNotifier {
       case AppPane.assets:
         return _selectedPaneIndex == ASSET_LOOKUP_PANE_INDEX &&
             state.lookupDetailId == _lookupDetailId;
+      case AppPane.comments:
+        return _selectedPaneIndex == COMMENTS_PANE_INDEX;
       case AppPane.accounts:
         return _selectedPaneIndex == ACCOUNTS_PANE_INDEX;
       case AppPane.roles:
@@ -849,6 +857,10 @@ class AppCoordinator extends ChangeNotifier {
         _selectedPaneIndex = ASSET_LOOKUP_PANE_INDEX;
         _resetWorkHistoryToList();
         _lookupDetailId = state.lookupDetailId;
+      case AppPane.comments:
+        _selectedPaneIndex = COMMENTS_PANE_INDEX;
+        _resetWorkHistoryToList();
+        _lookupDetailId = '';
       case AppPane.accounts:
         if (!canAccessAccountManage) {
           _selectedPaneIndex = COLLECTION_PANE_INDEX;

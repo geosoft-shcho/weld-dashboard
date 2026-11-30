@@ -1,0 +1,82 @@
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+
+import 'screen_comment_session.dart';
+
+/// 활성 화면이 [ScreenCommentSession]에 job/pass/context를 등록한다.
+class ScreenCommentBinder extends StatefulWidget {
+  const ScreenCommentBinder({
+    super.key,
+    required this.screen,
+    required this.child,
+    this.jobId = '',
+    this.passId = '',
+    this.placesOnTimeline = false,
+    this.capturesScreenComment = true,
+    this.takeContext,
+    this.onRecordingStarted,
+    this.onRecordingPlaced,
+    this.onUploaded,
+    this.onUploadCompleted,
+  });
+
+  final String screen;
+  final String jobId;
+  final String passId;
+  final bool placesOnTimeline;
+  final bool capturesScreenComment;
+  final List<Map<String, Object?>> Function()? takeContext;
+  final void Function()? onRecordingStarted;
+  final Future<void> Function({required String assetId, required bool isVideo})?
+  onRecordingPlaced;
+  final Future<void> Function()? onUploaded;
+  final Future<void> Function()? onUploadCompleted;
+  final Widget child;
+
+  @override
+  State<ScreenCommentBinder> createState() => _ScreenCommentBinderState();
+}
+
+class _ScreenCommentBinderState extends State<ScreenCommentBinder> {
+  ScreenCommentSession? _session;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _session = context.read<ScreenCommentSession>();
+    _bind();
+  }
+
+  @override
+  void didUpdateWidget(covariant ScreenCommentBinder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _bind();
+  }
+
+  @override
+  void dispose() {
+    _session?.unbind(this);
+    super.dispose();
+  }
+
+  void _bind() {
+    _session?.bind(
+      owner: this,
+      screen: widget.screen,
+      jobId: widget.jobId,
+      passId: widget.passId,
+      placesOnTimeline: widget.placesOnTimeline,
+      capturesScreenComment: widget.capturesScreenComment,
+      takeContext: widget.takeContext,
+      onRecordingStarted: widget.onRecordingStarted,
+      onRecordingPlaced: widget.onRecordingPlaced,
+      onUploaded: widget.onUploaded,
+      onUploadCompleted: widget.onUploadCompleted,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.child;
+  }
+}

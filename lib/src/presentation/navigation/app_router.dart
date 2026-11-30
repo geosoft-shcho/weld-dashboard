@@ -115,6 +115,11 @@ GoRouter createAppRouter({
             ],
           ),
           GoRoute(
+            path: AppRouteState.commentsPath,
+            pageBuilder: (context, state) =>
+                const NoTransitionPage<void>(child: SizedBox.shrink()),
+          ),
+          GoRoute(
             path: AppRouteState.passPath,
             pageBuilder: (context, state) =>
                 const NoTransitionPage<void>(child: SizedBox.shrink()),

@@ -157,9 +157,9 @@ class _FakeUploadRepository implements AssetUploadRepository {
 
   @override
   Future<ScreenComment> createScreenComment({
-    required String jobId,
+    String jobId = '',
     String passId = '',
-    required String audioAssetId,
+    String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
@@ -169,7 +169,11 @@ class _FakeUploadRepository implements AssetUploadRepository {
   }
 
   @override
-  Future<List<ScreenComment>> listScreenComments({required String jobId}) {
+  Future<List<ScreenComment>> listScreenComments({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+  }) {
     throw UnimplementedError();
   }
 

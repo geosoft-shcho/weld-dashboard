@@ -8,19 +8,20 @@ class CreateScreenCommentUseCase {
   final AssetUploadRepository _repository;
 
   Future<ScreenComment> execute({
-    required String jobId,
+    String jobId = '',
     String passId = '',
-    required String audioAssetId,
+    String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
     required List<Map<String, Object?>> context,
   }) {
-    if (jobId.isEmpty) {
-      throw const AssetUploadException('작업을 열지 못했습니다.');
+    final trimmedBody = body.trim();
+    if (audioAssetId.isEmpty && trimmedBody.isEmpty) {
+      throw const AssetUploadException('녹음이나 글이 없습니다.');
     }
-    if (audioAssetId.isEmpty) {
-      throw const AssetUploadException('코멘트 음성이 없습니다.');
+    if (videoAssetId.isNotEmpty && audioAssetId.isEmpty) {
+      throw const AssetUploadException('영상은 음성과 함께만 올릴 수 있습니다.');
     }
     if (context.isEmpty) {
       throw const AssetUploadException('화면 상태가 없습니다.');
@@ -30,7 +31,7 @@ class CreateScreenCommentUseCase {
       passId: passId,
       audioAssetId: audioAssetId,
       videoAssetId: videoAssetId,
-      body: body,
+      body: trimmedBody,
       startedAt: startedAt,
       context: context,
     );

@@ -233,6 +233,7 @@ class QualityIssueViewModel extends ChangeNotifier {
     required int? originalPage,
   }) {
     _selectInspection(reportSetId: reportSetId, originalPage: originalPage);
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
@@ -329,6 +330,7 @@ class QualityIssueViewModel extends ChangeNotifier {
     _videoSeekNotice = '';
     _focusedMediaId = focusedMediaId;
     _selectedReportSetId = reportSetId;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
@@ -341,6 +343,7 @@ class QualityIssueViewModel extends ChangeNotifier {
         _selectedJobMediaId = assetId;
         _focusedMediaId = 'asset:$assetId';
         _videoSeekNotice = '';
+        _noteScreenCommentChange();
         notifyListeners();
         return;
       }
@@ -354,6 +357,7 @@ class QualityIssueViewModel extends ChangeNotifier {
     _passId = passId;
     _linkId = '';
     _chartTimeNs = null;
+    _noteScreenCommentChange();
     _loadJobMediaForPass(passId);
     if (_comparisonPasses.isNotEmpty) {
       _reloadComparisonWaveform();
@@ -402,6 +406,7 @@ class QualityIssueViewModel extends ChangeNotifier {
       return;
     }
     _normalize = normalize;
+    _noteScreenCommentChange();
     _reloadComparisonWaveform();
   }
 
@@ -463,6 +468,7 @@ class QualityIssueViewModel extends ChangeNotifier {
   void didTapWaveformTime(int timeMs) {
     final clamped = timeMs < 0 ? 0 : timeMs;
     _chartTimeNs = clamped;
+    _noteScreenCommentChange();
     if (_reportPdfs.isNotEmpty || _jobMedia.isNotEmpty) {
       _seekPassVideo(clamped);
       notifyListeners();
@@ -543,16 +549,19 @@ class QualityIssueViewModel extends ChangeNotifier {
 
   void didTapToggleMaster(bool isOn) {
     _showMaster = isOn;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
   void didTapToggleBeginner(bool isOn) {
     _showBeginner = isOn;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
   void didTapToggleRobot(bool isOn) {
     _showRobot = isOn;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
@@ -879,6 +888,83 @@ class QualityIssueViewModel extends ChangeNotifier {
       _syncJobMediaSelection();
     }
   }
+
+  void didBeginScreenCommentCapture() {
+    _isCapturingScreenComment = true;
+    _screenCommentStartedAt = DateTime.now();
+    _screenCommentRows
+      ..clear()
+      ..add(_screenCommentRow(0));
+  }
+
+  List<Map<String, Object?>> takeScreenCommentContext() {
+    if (_screenCommentRows.isEmpty) {
+      return [_screenCommentRow(0)];
+    }
+    return [
+      for (final row in _screenCommentRows) Map<String, Object?>.from(row),
+    ];
+  }
+
+  void _noteScreenCommentChange() {
+    if (!_isCapturingScreenComment || _screenCommentStartedAt == null) {
+      return;
+    }
+    final elapsed = DateTime.now().difference(_screenCommentStartedAt!);
+    final tMs = elapsed.inMilliseconds < 0 ? 0 : elapsed.inMilliseconds;
+    final row = _screenCommentRow(tMs);
+    final previous = _screenCommentRows.last;
+    if (_screenCommentSignature(previous) == _screenCommentSignature(row)) {
+      return;
+    }
+    _screenCommentRows.add(row);
+  }
+
+  String _screenCommentSignature(Map<String, Object?> row) {
+    return '${row['pass_id']}|${row['media']}|${row['range']}|${row['view']}';
+  }
+
+  Map<String, Object?> _screenCommentRow(int tMs) {
+    final row = <String, Object?>{'t_ms': tMs, 'screen': 'quality'};
+    final job = int.tryParse(jobId);
+    if (job != null) {
+      row['job_id'] = job;
+    }
+    final pass = int.tryParse(_passId);
+    if (pass != null && pass != 0) {
+      row['pass_id'] = pass;
+    }
+    final assetRaw = _focusedMediaId.startsWith('asset:')
+        ? _focusedMediaId.substring('asset:'.length)
+        : _selectedJobMediaId;
+    final mediaId = int.tryParse(assetRaw);
+    if (mediaId != null) {
+      row['media'] = {'asset_id': mediaId};
+    }
+    final chartNs = _chartTimeNs;
+    if (chartNs != null) {
+      row['range'] = {'start_ns': chartNs, 'end_ns': chartNs};
+    }
+    final series = <String>[
+      if (_showMaster) 'master',
+      if (_showBeginner) 'worker',
+      if (_showRobot) 'robot',
+    ];
+    final view = <String, Object?>{
+      'basis': _normalize,
+      if (series.isNotEmpty) 'series': series,
+    };
+    final comparePass = int.tryParse(_comparisonJobId);
+    if (comparePass != null && comparePass != 0) {
+      view['compare_pass_id'] = comparePass;
+    }
+    row['view'] = view;
+    return row;
+  }
+
+  bool _isCapturingScreenComment = false;
+  DateTime? _screenCommentStartedAt;
+  final List<Map<String, Object?>> _screenCommentRows = [];
 
   @override
   void dispose() {

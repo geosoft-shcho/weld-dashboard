@@ -6,20 +6,41 @@ import '../../../domain/use_cases/delete_screen_comment_use_case.dart';
 import '../../../domain/use_cases/list_screen_comments_use_case.dart';
 import '../../../domain/use_cases/update_screen_comment_use_case.dart';
 
+class ScreenCommentListArgs {
+  const ScreenCommentListArgs({
+    this.jobId = '',
+    this.assetId = '',
+    this.commentId = '',
+    this.listAll = false,
+  });
+
+  final String jobId;
+  final String assetId;
+  final String commentId;
+  final bool listAll;
+}
+
 class ScreenCommentListViewModel extends ChangeNotifier {
   ScreenCommentListViewModel({
     required ListScreenCommentsUseCase listScreenCommentsUseCase,
     required UpdateScreenCommentUseCase updateScreenCommentUseCase,
     required DeleteScreenCommentUseCase deleteScreenCommentUseCase,
-    required this.jobId,
+    required ScreenCommentListArgs args,
   }) : _listScreenCommentsUseCase = listScreenCommentsUseCase,
        _updateScreenCommentUseCase = updateScreenCommentUseCase,
-       _deleteScreenCommentUseCase = deleteScreenCommentUseCase;
+       _deleteScreenCommentUseCase = deleteScreenCommentUseCase,
+       jobId = args.jobId,
+       assetId = args.assetId,
+       commentId = args.commentId,
+       listAll = args.listAll;
 
   final ListScreenCommentsUseCase _listScreenCommentsUseCase;
   final UpdateScreenCommentUseCase _updateScreenCommentUseCase;
   final DeleteScreenCommentUseCase _deleteScreenCommentUseCase;
   final String jobId;
+  final String assetId;
+  final String commentId;
+  final bool listAll;
 
   List<ScreenComment> comments = const [];
   final Map<String, String> failureByCommentId = {};
@@ -34,13 +55,20 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     if (_isClosed) {
       return;
     }
-    if (jobId.isEmpty) {
-      comments = const [];
-      notifyListeners();
-      return;
-    }
     try {
-      comments = await _listScreenCommentsUseCase.execute(jobId: jobId);
+      if (listAll) {
+        comments = await _listScreenCommentsUseCase.execute();
+      } else if (assetId.isNotEmpty) {
+        comments = await _listScreenCommentsUseCase.execute(assetId: assetId);
+      } else if (commentId.isNotEmpty) {
+        comments = await _listScreenCommentsUseCase.execute(
+          commentId: commentId,
+        );
+      } else if (jobId.isNotEmpty) {
+        comments = await _listScreenCommentsUseCase.execute(jobId: jobId);
+      } else {
+        comments = const [];
+      }
     } catch (_) {
       comments = const [];
     }

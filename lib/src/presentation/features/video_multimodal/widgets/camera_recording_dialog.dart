@@ -14,7 +14,6 @@ import '../../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../../core/di/locator.dart';
 import '../../asset_lookup/asset_upload_dialog.dart';
 import '../camera_recording_view_model.dart';
-import 'vector_db_saved_dialog.dart';
 
 class CameraRecordingOverlay extends StatelessWidget {
   const CameraRecordingOverlay({
@@ -71,114 +70,6 @@ class CameraRecordingOverlay extends StatelessWidget {
         onMove: onMove,
         onToggleMinimized: onToggleMinimized,
       ),
-    );
-  }
-}
-
-class CameraRecordingScope extends StatefulWidget {
-  const CameraRecordingScope({
-    super.key,
-    required this.jobId,
-    required this.builder,
-    this.passId = '',
-    this.capturesScreenComment = false,
-    this.commentScreen = '',
-  });
-
-  final String jobId;
-  final String passId;
-  final bool capturesScreenComment;
-  final String commentScreen;
-  final Widget Function(BuildContext context, Widget recordButton) builder;
-
-  @override
-  State<CameraRecordingScope> createState() => _CameraRecordingScopeState();
-}
-
-class _CameraRecordingScopeState extends State<CameraRecordingScope> {
-  static const double _START_X = 24;
-  static const double _START_Y = 24;
-
-  bool _isOpen = false;
-  bool _isMinimized = false;
-  double _offsetX = _START_X;
-  double _offsetY = _START_Y;
-  String _openedPassId = '';
-
-  void _open() {
-    setState(() {
-      _isOpen = true;
-      _isMinimized = false;
-      _openedPassId = widget.passId;
-    });
-  }
-
-  List<Map<String, Object?>> _takeScreenCommentContext() {
-    final row = <String, Object?>{'t_ms': 0, 'screen': widget.commentScreen};
-    final jobId = int.tryParse(widget.jobId);
-    if (jobId != null) {
-      row['job_id'] = jobId;
-    }
-    final passId = int.tryParse(_openedPassId);
-    if (passId != null && passId != 0) {
-      row['pass_id'] = passId;
-    }
-    return [row];
-  }
-
-  Future<void> _showVectorSaved() async {
-    if (!mounted) {
-      return;
-    }
-    await showVectorDbSavedDialog(context, changedTrackCount: 1);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        widget.builder(
-          context,
-          Button(
-            onPressed: _isOpen ? null : _open,
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(FluentIcons.video, size: 16),
-                SizedBox(width: 8),
-                Text('녹화'),
-              ],
-            ),
-          ),
-        ),
-        if (_isOpen)
-          Positioned(
-            left: _offsetX,
-            top: _offsetY,
-            child: CameraRecordingOverlay(
-              jobId: widget.jobId,
-              passId: int.tryParse(_openedPassId) == null ? '' : _openedPassId,
-              capturesScreenComment: widget.capturesScreenComment,
-              takeScreenCommentContext: widget.capturesScreenComment
-                  ? _takeScreenCommentContext
-                  : null,
-              onUploaded: () async {},
-              onRecordingPlaced:
-                  ({required String assetId, required bool isVideo}) async {},
-              onUploadCompleted: _showVectorSaved,
-              onClose: () => setState(() => _isOpen = false),
-              isMinimized: _isMinimized,
-              onMove: (dx, dy) {
-                setState(() {
-                  _offsetX = (_offsetX + dx).clamp(0, 1200);
-                  _offsetY = (_offsetY + dy).clamp(0, 800);
-                });
-              },
-              onToggleMinimized: () =>
-                  setState(() => _isMinimized = !_isMinimized),
-            ),
-          ),
-      ],
     );
   }
 }
@@ -243,7 +134,7 @@ class _CameraRecordingCard extends StatelessWidget {
       equipment: equipment,
       initialJobId: viewModel.jobId,
       initialPassId: viewModel.passId,
-      lockJob: true,
+      lockJob: viewModel.jobId.isNotEmpty,
       filesLocked: true,
       timelineSaveMode: true,
       showScreenCommentField: viewModel.capturesScreenComment,

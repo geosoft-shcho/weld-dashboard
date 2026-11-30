@@ -12,7 +12,7 @@ import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/waveform_channel_charts.dart';
 import '../../core/widgets/waveform_control_toolbar.dart';
 import '../../navigation/app_coordinator.dart';
-import '../video_multimodal/widgets/camera_recording_dialog.dart';
+import '../screen_comment/screen_comment_binder.dart';
 import 'pass_profile_args.dart';
 import 'pass_profile_view_model.dart';
 import 'widgets/pass_compare_summary.dart';
@@ -132,35 +132,32 @@ class _PassProfileReady extends StatelessWidget {
     final passId = context.select<PassProfileViewModel, String>(
       (viewModel) => viewModel.selectedPassId,
     );
-    return CameraRecordingScope(
+    final viewModel = context.read<PassProfileViewModel>();
+    return ScreenCommentBinder(
+      screen: 'pass',
       jobId: jobId,
       passId: passId,
-      capturesScreenComment: true,
-      commentScreen: 'pass',
-      builder: (context, recordButton) {
-        return ListView(
-          children: [
-            Align(alignment: Alignment.centerRight, child: recordButton),
-            const SizedBox(height: 12),
-            const _PassContextSection(),
-            const SizedBox(height: 12),
-            const _PassTabsSection(),
-            const SizedBox(height: 12),
-            const _PassWaveformToolbar(),
-            const SizedBox(height: 12),
-            const _PassWaveformNoticeStrip(),
-            const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 8, child: _PassChartPane()),
-                SizedBox(width: 16),
-                Expanded(flex: 2, child: _PassCompareSummaryPane()),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
-        );
-      },
+      takeContext: viewModel.takeScreenCommentContext,
+      onRecordingStarted: viewModel.didBeginScreenCommentCapture,
+      child: ListView(
+        children: [
+          const _PassContextSection(),
+          const SizedBox(height: 12),
+          const _PassTabsSection(),
+          const SizedBox(height: 12),
+          const _PassWaveformToolbar(),
+          const SizedBox(height: 12),
+          const _PassWaveformNoticeStrip(),
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 8, child: _PassChartPane()),
+              SizedBox(width: 16),
+              Expanded(flex: 2, child: _PassCompareSummaryPane()),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

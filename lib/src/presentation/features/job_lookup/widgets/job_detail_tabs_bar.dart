@@ -35,6 +35,7 @@ class JobDetailTabsBar extends StatelessWidget {
             _tab(JobLookupDetailTab.info, '기본 정보'),
             _tab(JobLookupDetailTab.passes, '패스 ($passCount)'),
             _tab(JobLookupDetailTab.attachments, '파일 첨부'),
+            _tab(JobLookupDetailTab.comments, '코멘트'),
           ],
         ),
       ),

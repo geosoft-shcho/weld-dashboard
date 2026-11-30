@@ -17,6 +17,9 @@ import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
+import '../screen_comment/screen_comment_binder.dart';
+import '../screen_comment/screen_comment_session.dart';
+import '../screen_comment/simple_screen_comment_panel.dart';
 import 'asset_lookup_detail_view_model.dart';
 import 'widgets/asset_preview_pane.dart';
 
@@ -115,11 +118,22 @@ class _AssetLookupDetailBody extends StatelessWidget {
     final kindLabel = asset == null
         ? '파일'
         : AssetLookupKindOption.labelOf(asset.kindCode);
-    return LookupDetailScaffold(
-      title: asset == null ? '파일 상세' : '$kindLabel ${asset.assetId}',
-      subtitle: '',
-      onBack: coordinator.didTapBackFromLookupDetail,
-      actions: [
+    final assetId = viewModel.assetId;
+    return ScreenCommentBinder(
+      screen: 'asset',
+      takeContext: () {
+        final row = <String, Object?>{'t_ms': 0, 'screen': 'asset'};
+        final id = int.tryParse(assetId);
+        if (id != null && id != 0) {
+          row['media'] = {'asset_id': id};
+        }
+        return [row];
+      },
+      child: LookupDetailScaffold(
+        title: asset == null ? '파일 상세' : '$kindLabel ${asset.assetId}',
+        subtitle: '',
+        onBack: coordinator.didTapBackFromLookupDetail,
+        actions: [
         if (asset != null && asset.contentUrl.isNotEmpty)
           Button(
             onPressed: () async {
@@ -178,7 +192,8 @@ class _AssetLookupDetailBody extends StatelessWidget {
           child: const Text('지우기'),
         ),
       ],
-      body: _body(context, viewModel, coordinator),
+        body: _body(context, viewModel, coordinator),
+      ),
     );
   }
 
@@ -371,6 +386,14 @@ class _AssetLookupDetailBody extends StatelessWidget {
               jobId: viewModel.jobs[index].jobId,
             );
           },
+        ),
+        const SizedBox(height: 16),
+        SimpleScreenCommentPanel(
+          assetId: viewModel.assetId,
+          reloadCount: context.select<ScreenCommentSession, int>(
+            (session) => session.listReloadToken,
+          ),
+          listHeight: 240,
         ),
       ],
     );

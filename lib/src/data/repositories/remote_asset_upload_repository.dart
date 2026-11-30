@@ -289,9 +289,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
 
   @override
   Future<ScreenComment> createScreenComment({
-    required String jobId,
+    String jobId = '',
     String passId = '',
-    required String audioAssetId,
+    String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
@@ -321,11 +321,18 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
 
   @override
   Future<List<ScreenComment>> listScreenComments({
-    required String jobId,
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
   }) async {
     try {
       final response = await _mediaTag.assetService.listComments(
-        asset_pb.ListCommentsRequest(jobId: protoId(jobId), pageSize: 50),
+        asset_pb.ListCommentsRequest(
+          jobId: protoId(jobId),
+          assetId: protoId(assetId),
+          commentId: protoId(commentId),
+          pageSize: 50,
+        ),
       );
       return [for (final comment in response.comments) _screenComment(comment)];
     } catch (error) {
@@ -368,16 +375,20 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
 
   ScreenComment _screenComment(asset_pb.Comment comment) {
     final hasRun = comment.hasStt() && comment.stt.runId != Int64.ZERO;
+    final hasAudio = comment.audioAssetId != Int64.ZERO;
+    final sttKind = hasRun
+        ? _sttKind(comment.stt.status)
+        : (hasAudio
+              ? ScreenCommentSttKind.missing
+              : ScreenCommentSttKind.notRun);
     final rawContext = comment.context.toProto3Json();
-    final playback = screenCommentPlayback(
-      rawContext is List ? rawContext : const [],
-    );
+    final contextRows = rawContext is List ? rawContext : const <Object?>[];
+    final playback = screenCommentPlayback(contextRows);
+    final contextSummary = screenCommentContextSummary(contextRows);
     return ScreenComment(
       commentId: idText(comment.commentId),
       body: comment.body.trim(),
-      sttLabel: screenCommentSttLabel(
-        hasRun ? _sttKind(comment.stt.status) : ScreenCommentSttKind.missing,
-      ),
+      sttLabel: screenCommentSttLabel(sttKind),
       sttMessage: hasRun ? comment.stt.errorMessage.trim() : '',
       playClipId: playback.clipId,
       playheadNs: playback.playheadNs,
@@ -386,6 +397,18 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           comment.hasCreatedBy() ? comment.createdBy.displayName : '',
       updatedByDisplayName:
           comment.hasUpdatedBy() ? comment.updatedBy.displayName : '',
+      createdByAccountId:
+          comment.hasCreatedBy() ? comment.createdBy.accountId.toInt() : 0,
+      updatedByAccountId:
+          comment.hasUpdatedBy() ? comment.updatedBy.accountId.toInt() : 0,
+      contextScreen: contextSummary.screen,
+      contextMediaAssetId: contextSummary.mediaAssetId,
+      createdAt: comment.hasCreatedAt()
+          ? comment.createdAt.toDateTime().toLocal()
+          : null,
+      updatedAt: comment.hasUpdatedAt()
+          ? comment.updatedAt.toDateTime().toLocal()
+          : null,
     );
   }
 

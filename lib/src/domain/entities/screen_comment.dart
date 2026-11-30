@@ -1,4 +1,7 @@
 enum ScreenCommentSttKind {
+  /// 글만 등 — STT를 걸지 않음.
+  notRun,
+  /// 음성은 있으나 STT run을 맡기지 못함.
   missing,
   queued,
   running,
@@ -18,6 +21,12 @@ class ScreenComment {
     this.videoAssetId = '',
     this.createdByDisplayName = '',
     this.updatedByDisplayName = '',
+    this.createdByAccountId = 0,
+    this.updatedByAccountId = 0,
+    this.contextScreen = '',
+    this.contextMediaAssetId = '',
+    this.createdAt,
+    this.updatedAt,
   });
 
   final String commentId;
@@ -29,12 +38,28 @@ class ScreenComment {
   final String videoAssetId;
   final String createdByDisplayName;
   final String updatedByDisplayName;
+  final int createdByAccountId;
+  final int updatedByAccountId;
+  final String contextScreen;
+  final String contextMediaAssetId;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   bool get canPlay => playClipId.isNotEmpty || videoAssetId.isNotEmpty;
+
+  /// 로그인 계정이 작성자 또는 수정자면 true. accountId 0은 비로그인으로 본다.
+  bool isOwnedByAccount(int accountId) {
+    if (accountId == 0) {
+      return false;
+    }
+    return createdByAccountId == accountId || updatedByAccountId == accountId;
+  }
 }
 
 String screenCommentSttLabel(ScreenCommentSttKind kind) {
   switch (kind) {
+    case ScreenCommentSttKind.notRun:
+      return '없음';
     case ScreenCommentSttKind.missing:
       return '맡기지 못함';
     case ScreenCommentSttKind.queued:
@@ -47,6 +72,24 @@ String screenCommentSttLabel(ScreenCommentSttKind kind) {
     case ScreenCommentSttKind.canceled:
       return '취소';
   }
+}
+
+/// context 첫 줄에서 screen · media.asset_id를 읽는다.
+({String screen, String mediaAssetId}) screenCommentContextSummary(
+  List<Object?> rows,
+) {
+  for (final row in rows) {
+    if (row is! Map) {
+      continue;
+    }
+    final screen = _text(row['screen']);
+    final mediaAssetId = _mediaAssetId(row['media']);
+    if (screen.isEmpty && mediaAssetId.isEmpty) {
+      continue;
+    }
+    return (screen: screen, mediaAssetId: mediaAssetId);
+  }
+  return (screen: '', mediaAssetId: '');
 }
 
 /// context에서 재생할 클립과 작업 시간축 시각을 고른다.
@@ -104,4 +147,25 @@ int? _whole(Object? value) {
     return int.tryParse(value.trim());
   }
   return null;
+}
+
+String _text(Object? value) {
+  if (value is String) {
+    return value.trim();
+  }
+  if (value == null) {
+    return '';
+  }
+  return value.toString().trim();
+}
+
+String _mediaAssetId(Object? media) {
+  if (media is! Map) {
+    return '';
+  }
+  final id = _whole(media['asset_id'] ?? media['assetId']);
+  if (id == null || id == 0) {
+    return '';
+  }
+  return '$id';
 }

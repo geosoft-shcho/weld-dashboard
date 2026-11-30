@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/di/locator.dart';
 import '../../core/themes/app_theme.dart';
 import '../../navigation/app_coordinator.dart';
+import '../screen_comment/screen_comment_binder.dart';
 import 'video_multimodal_view_model.dart';
-import 'widgets/camera_recording_dialog.dart';
 import 'widgets/multimodal_inference_panel.dart';
 import 'widgets/multimodal_page_toolbar.dart';
 import 'widgets/multimodal_side_panel.dart';
@@ -34,23 +34,34 @@ class _VideoMultimodalBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coordinator = context.read<AppCoordinator>();
-    return ColoredBox(
-      color: AppTheme.SURFACE,
-      child: SizedBox.expand(
-        child: ScaffoldPage(
-          padding: EdgeInsets.zero,
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _VectorSaveNoticeHost(),
-              _ToolbarHost(
-                onBack: () =>
-                    coordinator.didTapBackFromVideoMultimodal(context),
-              ),
-              const _ErrorHost(),
-              const _NoticeHost(),
-              const Expanded(child: _WorkspaceHost()),
-            ],
+    final viewModel = context.read<VideoMultimodalViewModel>();
+    return ScreenCommentBinder(
+      screen: 'multimodal',
+      jobId: viewModel.jobId,
+      passId: coordinator.passId,
+      placesOnTimeline: true,
+      takeContext: viewModel.takeScreenCommentContext,
+      onRecordingStarted: viewModel.didBeginScreenCommentCapture,
+      onRecordingPlaced: viewModel.didPlaceUploadedRecording,
+      onUploaded: viewModel.refreshAfterRecordingUpload,
+      child: ColoredBox(
+        color: AppTheme.SURFACE,
+        child: SizedBox.expand(
+          child: ScaffoldPage(
+            padding: EdgeInsets.zero,
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _VectorSaveNoticeHost(),
+                _ToolbarHost(
+                  onBack: () =>
+                      coordinator.didTapBackFromVideoMultimodal(context),
+                ),
+                const _ErrorHost(),
+                const _NoticeHost(),
+                const Expanded(child: _WorkspaceHost()),
+              ],
+            ),
           ),
         ),
       ),
@@ -141,7 +152,6 @@ class _WorkspaceHost extends StatelessWidget {
           ],
         ),
         _InferenceHost(),
-        _CameraRecordingHost(),
       ],
     );
   }
@@ -208,38 +218,6 @@ class _InferenceHost extends StatelessWidget {
   }
 }
 
-class _CameraRecordingHost extends StatelessWidget {
-  const _CameraRecordingHost();
-
-  @override
-  Widget build(BuildContext context) {
-    final isOpen = context.select<VideoMultimodalViewModel, bool>(
-      (viewModel) => viewModel.isCameraRecordingOpen,
-    );
-    if (!isOpen) {
-      return const SizedBox.shrink();
-    }
-    context.select<VideoMultimodalViewModel, String>(_cameraKey);
-    final viewModel = context.read<VideoMultimodalViewModel>();
-    return Positioned(
-      left: viewModel.cameraRecordingOffsetX,
-      top: viewModel.cameraRecordingOffsetY,
-      child: CameraRecordingOverlay(
-        jobId: viewModel.jobId,
-        onUploaded: viewModel.refreshAfterRecordingUpload,
-        onRecordingPlaced: viewModel.didPlaceUploadedRecording,
-        capturesScreenComment: true,
-        onRecordingStarted: viewModel.didBeginScreenCommentCapture,
-        takeScreenCommentContext: viewModel.takeScreenCommentContext,
-        onClose: viewModel.didCloseCameraRecording,
-        isMinimized: viewModel.isCameraRecordingMinimized,
-        onMove: viewModel.didMoveCameraRecording,
-        onToggleMinimized: viewModel.didToggleCameraRecordingMinimized,
-      ),
-    );
-  }
-}
-
 class _VectorSaveNoticeHost extends StatefulWidget {
   const _VectorSaveNoticeHost();
 
@@ -303,7 +281,6 @@ String _toolbarKey(VideoMultimodalViewModel viewModel) {
     viewModel.isLoading,
     viewModel.side,
     viewModel.pageTitle,
-    viewModel.isCameraRecordingOpen,
   ].join('|');
 }
 
@@ -375,11 +352,3 @@ String _inferenceKey(VideoMultimodalViewModel viewModel) {
   ].join('|');
 }
 
-String _cameraKey(VideoMultimodalViewModel viewModel) {
-  return [
-    viewModel.isCameraRecordingOpen,
-    viewModel.isCameraRecordingMinimized,
-    viewModel.cameraRecordingOffsetX,
-    viewModel.cameraRecordingOffsetY,
-  ].join('|');
-}

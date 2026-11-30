@@ -1120,6 +1120,7 @@ const ListCommentsRequest$json = {
     {'1': 'asset_id', '3': 3, '4': 1, '5': 3, '10': 'assetId'},
     {'1': 'page_size', '3': 4, '4': 1, '5': 5, '10': 'pageSize'},
     {'1': 'page_token', '3': 5, '4': 1, '5': 9, '10': 'pageToken'},
+    {'1': 'comment_id', '3': 6, '4': 1, '5': 3, '10': 'commentId'},
   ],
 };
 
@@ -1127,7 +1128,8 @@ const ListCommentsRequest$json = {
 final $typed_data.Uint8List listCommentsRequestDescriptor = $convert.base64Decode(
     'ChNMaXN0Q29tbWVudHNSZXF1ZXN0EhUKBmpvYl9pZBgBIAEoA1IFam9iSWQSFwoHcGFzc19pZB'
     'gCIAEoA1IGcGFzc0lkEhkKCGFzc2V0X2lkGAMgASgDUgdhc3NldElkEhsKCXBhZ2Vfc2l6ZRgE'
-    'IAEoBVIIcGFnZVNpemUSHQoKcGFnZV90b2tlbhgFIAEoCVIJcGFnZVRva2Vu');
+    'IAEoBVIIcGFnZVNpemUSHQoKcGFnZV90b2tlbhgFIAEoCVIJcGFnZVRva2VuEh0KCmNvbW1lbn'
+    'RfaWQYBiABKANSCWNvbW1lbnRJZA==');
 
 @$core.Deprecated('Use listCommentsResponseDescriptor instead')
 const ListCommentsResponse$json = {

@@ -9,6 +9,8 @@ import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/screen_command_bar.dart';
 import '../../navigation/app_coordinator.dart';
 import '../auth/auth_session_view_model.dart';
+import '../screen_comment/screen_comment_session.dart';
+import '../screen_comment/simple_screen_comment_panel.dart';
 import 'job_lookup_detail_view_model.dart';
 import 'widgets/job_attachment_tab.dart';
 import 'widgets/job_detail_tabs_bar.dart';
@@ -141,6 +143,14 @@ class _JobLookupDetailBody extends StatelessWidget {
         return JobPassTab(viewModel: viewModel);
       case JobLookupDetailTab.attachments:
         return JobAttachmentTab(viewModel: viewModel);
+      case JobLookupDetailTab.comments:
+        return SimpleScreenCommentPanel(
+          title: '코멘트',
+          jobId: viewModel.jobId,
+          reloadCount: context.select<ScreenCommentSession, int>(
+            (session) => session.listReloadToken,
+          ),
+        );
     }
   }
 }

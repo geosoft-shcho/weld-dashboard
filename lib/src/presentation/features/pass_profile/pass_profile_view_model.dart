@@ -116,6 +116,7 @@ class PassProfileViewModel extends ChangeNotifier {
     }
     _passId = passId;
     _masterProfileId = '';
+    _noteScreenCommentChange();
     _reloadSeries();
   }
 
@@ -184,6 +185,7 @@ class PassProfileViewModel extends ChangeNotifier {
       return;
     }
     _normalize = normalize;
+    _noteScreenCommentChange();
     _reloadSeries();
   }
 
@@ -298,16 +300,19 @@ class PassProfileViewModel extends ChangeNotifier {
 
   void didTapToggleMaster(bool isOn) {
     _showMaster = isOn;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
   void didTapToggleBeginner(bool isOn) {
     _showBeginner = isOn;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
   void didTapToggleRobot(bool isOn) {
     _showRobot = isOn;
+    _noteScreenCommentChange();
     notifyListeners();
   }
 
@@ -348,6 +353,72 @@ class PassProfileViewModel extends ChangeNotifier {
       _masterProfileId = board.selectedMasterProfileId;
     }
   }
+
+  void didBeginScreenCommentCapture() {
+    _isCapturingScreenComment = true;
+    _screenCommentStartedAt = DateTime.now();
+    _screenCommentRows
+      ..clear()
+      ..add(_screenCommentRow(0));
+  }
+
+  List<Map<String, Object?>> takeScreenCommentContext() {
+    if (_screenCommentRows.isEmpty) {
+      return [_screenCommentRow(0)];
+    }
+    return [
+      for (final row in _screenCommentRows) Map<String, Object?>.from(row),
+    ];
+  }
+
+  void _noteScreenCommentChange() {
+    if (!_isCapturingScreenComment || _screenCommentStartedAt == null) {
+      return;
+    }
+    final elapsed = DateTime.now().difference(_screenCommentStartedAt!);
+    final tMs = elapsed.inMilliseconds < 0 ? 0 : elapsed.inMilliseconds;
+    final row = _screenCommentRow(tMs);
+    final previous = _screenCommentRows.last;
+    if (_screenCommentSignature(previous) == _screenCommentSignature(row)) {
+      return;
+    }
+    _screenCommentRows.add(row);
+  }
+
+  String _screenCommentSignature(Map<String, Object?> row) {
+    return '${row['pass_id']}|${row['view']}';
+  }
+
+  Map<String, Object?> _screenCommentRow(int tMs) {
+    final row = <String, Object?>{'t_ms': tMs, 'screen': 'pass'};
+    final job = int.tryParse(jobId);
+    if (job != null) {
+      row['job_id'] = job;
+    }
+    final pass = int.tryParse(_passId);
+    if (pass != null && pass != 0) {
+      row['pass_id'] = pass;
+    }
+    final series = <String>[
+      if (_showMaster) 'master',
+      if (_showBeginner) 'worker',
+      if (_showRobot) 'robot',
+    ];
+    final view = <String, Object?>{
+      'basis': _normalize,
+      if (series.isNotEmpty) 'series': series,
+    };
+    final compare = int.tryParse(_comparisonJobId);
+    if (compare != null && compare != 0) {
+      view['compare_pass_id'] = compare;
+    }
+    row['view'] = view;
+    return row;
+  }
+
+  bool _isCapturingScreenComment = false;
+  DateTime? _screenCommentStartedAt;
+  final List<Map<String, Object?>> _screenCommentRows = [];
 
   @override
   void dispose() {

@@ -19,7 +19,7 @@ import '../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../../domain/use_cases/list_job_passes_use_case.dart';
 import '../../../domain/use_cases/load_work_history_masters_use_case.dart';
 
-enum JobLookupDetailTab { info, passes, attachments }
+enum JobLookupDetailTab { info, passes, attachments, comments }
 
 class JobLookupDetailViewModel extends ChangeNotifier {
   JobLookupDetailViewModel({

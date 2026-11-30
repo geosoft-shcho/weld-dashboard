@@ -3156,10 +3156,10 @@ class Comment extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   void clearVideoAssetId() => $_clearField(6);
 
-  /// 녹화 중 보던 페이지 상태의 줄들. 줄마다 {t_ms, screen, job_id?, pass_id?, media?, range?, selected?, view?}
+  /// 녹화 중(글만이면 쓰는 동안) 보던 페이지 상태의 줄들. 줄마다 {t_ms, screen, job_id?, pass_id?, media?, range?, selected?, view?}
   /// — t_ms(녹화 기준 ms, 첫 줄 0) · screen(quality | pass | multimodal …)은 필수. media = {asset_id, locator}(locator는
-  /// Clip source_locator와 같은 규칙), range = {start_ns, end_ns}(작업 시간축), selected = [{clip_id} | {inspection:{table, id}}],
-  /// view = 보여 준 방식(키 목록은 설계 §2). 서버는 이 모양만 본다.
+  /// Clip source_locator와 같은 규칙), range = {start_ns, end_ns}(작업 시간축), selected = [{clip_id} | {inspection:{table, id}} | {comment_id}],
+  /// view = 보여 준 방식. 화면별 screen · selected · view 예시는 설계 §2 "화면별 예(전체)". 서버는 selected · view를 검사하지 않는다.
   @$pb.TagNumber(7)
   $0.ListValue get context => $_getN(6);
   @$pb.TagNumber(7)
@@ -3578,7 +3578,7 @@ class UpdateCommentResponse extends $pb.GeneratedMessage {
   Comment ensureComment() => $_ensure(0);
 }
 
-/// 셋 중 하나: job_id(+pass_id) 또는 asset_id.
+/// job_id(+pass_id) · asset_id · comment_id 중 하나. 모두 0이면 전체 코멘트(코멘트 관리 화면). 둘 이상 주면 InvalidArgument.
 class ListCommentsRequest extends $pb.GeneratedMessage {
   factory ListCommentsRequest({
     $fixnum.Int64? jobId,
@@ -3586,6 +3586,7 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     $fixnum.Int64? assetId,
     $core.int? pageSize,
     $core.String? pageToken,
+    $fixnum.Int64? commentId,
   }) {
     final result = create();
     if (jobId != null) result.jobId = jobId;
@@ -3593,6 +3594,7 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     if (assetId != null) result.assetId = assetId;
     if (pageSize != null) result.pageSize = pageSize;
     if (pageToken != null) result.pageToken = pageToken;
+    if (commentId != null) result.commentId = commentId;
     return result;
   }
 
@@ -3615,6 +3617,7 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     ..aInt64(3, _omitFieldNames ? '' : 'assetId')
     ..a<$core.int>(4, _omitFieldNames ? '' : 'pageSize', $pb.PbFieldType.O3)
     ..aOS(5, _omitFieldNames ? '' : 'pageToken')
+    ..aInt64(6, _omitFieldNames ? '' : 'commentId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3682,6 +3685,17 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   $core.bool hasPageToken() => $_has(4);
   @$pb.TagNumber(5)
   void clearPageToken() => $_clearField(5);
+
+  /// 그 코멘트를 보며(context의 selected에 {comment_id}) 남긴 코멘트 — 코멘트 관리 화면의 "코멘트에 단 코멘트".
+  /// ponytail: 답글 관계(FK)가 아니라 보던 화면 기록이다. 원 코멘트를 지워도 남는다. 스레드가 필요하면 parent_comment_id로 간다.
+  @$pb.TagNumber(6)
+  $fixnum.Int64 get commentId => $_getI64(5);
+  @$pb.TagNumber(6)
+  set commentId($fixnum.Int64 value) => $_setInt64(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasCommentId() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearCommentId() => $_clearField(6);
 }
 
 class ListCommentsResponse extends $pb.GeneratedMessage {
@@ -3944,20 +3958,21 @@ class AssetServiceApi {
 
   /// 화면 코멘트 = 웹캠 녹화 1회(tacit docs/설계/화면 코멘트(웹캠 녹화) 설계.md). 녹화를 POST /assets로 올린 뒤 만든다.
   /// 만들면 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
-  /// 녹화가 같은 작업에 첨부되지 않았거나, 음성 · 영상 종류가 틀리거나, context 모양이 틀리면 InvalidArgument.
+  /// 녹화 없이 글(body)만 남길 수도 있다(audio_asset_id 0) — 그때는 STT를 걸지 않는다(stt 비어 있음).
+  /// 녹화도 글도 없거나, 영상만 있거나, 녹화가 같은 작업에 첨부되지 않았거나, 음성 · 영상 종류가 틀리거나, context 모양이 틀리면 InvalidArgument.
   /// STT를 맡기지 못해도(도구 꺼짐 등) 코멘트는 만들고 stt_run_id가 0이다.
   $async.Future<CreateCommentResponse> createComment(
           $pb.ClientContext? ctx, CreateCommentRequest request) =>
       _client.invoke<CreateCommentResponse>(ctx, 'AssetService',
           'CreateComment', request, CreateCommentResponse());
 
-  /// 글(body)만 고친다. 녹화 · context는 고치지 않는다.
+  /// 글(body)만 고친다. 녹화 · context는 고치지 않는다. 녹화 없는 코멘트의 글을 비우면 InvalidArgument(DeleteComment로 지운다).
   $async.Future<UpdateCommentResponse> updateComment(
           $pb.ClientContext? ctx, UpdateCommentRequest request) =>
       _client.invoke<UpdateCommentResponse>(ctx, 'AssetService',
           'UpdateComment', request, UpdateCommentResponse());
 
-  /// 작업(패스)의 코멘트, 또는 그 에셋을 연 채(context의 media) 남긴 코멘트. 만든 순서 거꾸로(최신 먼저).
+  /// 작업(패스)의 코멘트, 또는 그 에셋을 연 채(context의 media) 남긴 코멘트, 조건이 없으면 전체. 만든 순서 거꾸로(최신 먼저).
   $async.Future<ListCommentsResponse> listComments(
           $pb.ClientContext? ctx, ListCommentsRequest request) =>
       _client.invoke<ListCommentsResponse>(

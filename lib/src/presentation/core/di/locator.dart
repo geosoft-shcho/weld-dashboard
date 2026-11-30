@@ -35,6 +35,7 @@ import '../../../domain/use_cases/list_project_lookup_use_case.dart';
 import '../../../domain/use_cases/list_worker_lookup_use_case.dart';
 import '../../features/asset_lookup/asset_lookup_detail_view_model.dart';
 import '../../features/asset_lookup/asset_lookup_view_model.dart';
+import '../../features/screen_comment/screen_comment_session.dart';
 import '../../features/equipment_lookup/equipment_lookup_detail_view_model.dart';
 import '../../features/equipment_lookup/equipment_lookup_view_model.dart';
 import '../../features/job_lookup/job_lookup_detail_view_model.dart';
@@ -207,12 +208,16 @@ void setupLocator({required bool pdfrxReady}) {
   locator.registerFactory(() => ListScreenCommentsUseCase(locator()));
   locator.registerFactory(() => UpdateScreenCommentUseCase(locator()));
   locator.registerFactory(() => DeleteScreenCommentUseCase(locator()));
-  locator.registerFactoryParam<ScreenCommentListViewModel, String, void>(
-    (jobId, _) => ScreenCommentListViewModel(
+  locator.registerFactoryParam<
+    ScreenCommentListViewModel,
+    ScreenCommentListArgs,
+    void
+  >(
+    (args, _) => ScreenCommentListViewModel(
       listScreenCommentsUseCase: locator(),
       updateScreenCommentUseCase: locator(),
       deleteScreenCommentUseCase: locator(),
-      jobId: jobId,
+      args: args,
     ),
   );
   locator.registerFactory(
@@ -537,6 +542,7 @@ void setupLocator({required bool pdfrxReady}) {
     ),
   );
   locator.registerLazySingleton(() => AppCoordinator());
+  locator.registerLazySingleton(() => ScreenCommentSession());
   locator.registerFactory(
     () => ShellViewModel(
       loadCatalogUseCase: locator(),

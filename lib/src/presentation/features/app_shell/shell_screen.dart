@@ -16,7 +16,11 @@ import '../../features/pass_profile/pass_profile_screen.dart';
 import '../../features/project_lookup/project_lookup_detail_screen.dart';
 import '../../features/project_lookup/project_lookup_screen.dart';
 import '../../features/quality_issue/quality_issue_screen.dart';
+import '../../features/screen_comment/comments_admin_screen.dart';
+import '../../features/screen_comment/screen_comment_session.dart';
+import '../../features/screen_comment/text_screen_comment_dialog.dart';
 import '../../features/video_multimodal/video_multimodal_screen.dart';
+import '../../features/video_multimodal/widgets/camera_recording_dialog.dart';
 import '../../features/work_history/work_history_screen.dart';
 import '../../features/worker_lookup/worker_lookup_detail_screen.dart';
 import '../../features/worker_lookup/worker_lookup_screen.dart';
@@ -89,6 +93,10 @@ class _ShellScreenState extends State<ShellScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _ShellRecordButton(),
+                  SizedBox(width: 8),
+                  _ShellTextCommentButton(),
+                  SizedBox(width: 12),
                   _AuthSessionActions(),
                   SizedBox(width: 12),
                   _LastDataUpdatedLabel(),
@@ -150,6 +158,11 @@ class _ShellScreenState extends State<ShellScreen> {
                 label: '파일 관리',
                 body: _assetLookupBody(nav),
               ),
+              _navPaneItem(
+                iconData: FluentIcons.comment,
+                label: '코멘트 관리',
+                body: const CommentsAdminScreen(),
+              ),
               if (canManageAccounts) ...[
                 _buildPaneGroupLabel('계정'),
                 _navPaneItem(
@@ -187,6 +200,7 @@ class _ShellScreenState extends State<ShellScreen> {
             ],
           ),
         ),
+        const _ShellCameraRecordingHost(),
       ],
     );
   }
@@ -536,6 +550,88 @@ class _PaneGroupLabel extends StatelessWidget {
   }
 }
 
+class _ShellRecordButton extends StatelessWidget {
+  const _ShellRecordButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = context.select<ScreenCommentSession, bool>(
+      (session) => session.isRecordingOpen,
+    );
+    return Button(
+      onPressed: isOpen
+          ? null
+          : () => context.read<ScreenCommentSession>().didTapRecord(
+              coordinator: context.read<AppCoordinator>(),
+            ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(FluentIcons.video, size: 16),
+          SizedBox(width: 8),
+          Text('녹화'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShellTextCommentButton extends StatelessWidget {
+  const _ShellTextCommentButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      onPressed: () async {
+        final session = context.read<ScreenCommentSession>();
+        session.didSyncFromCoordinator(context.read<AppCoordinator>());
+        await showTextScreenCommentDialog(context);
+      },
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(FluentIcons.comment, size: 16),
+          SizedBox(width: 8),
+          Text('코멘트'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShellCameraRecordingHost extends StatelessWidget {
+  const _ShellCameraRecordingHost();
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = context.select<ScreenCommentSession, bool>(
+      (session) => session.isRecordingOpen,
+    );
+    if (!isOpen) {
+      return const SizedBox.shrink();
+    }
+    final session = context.watch<ScreenCommentSession>();
+    return Positioned(
+      left: session.offsetX,
+      top: session.offsetY,
+      child: CameraRecordingOverlay(
+        jobId: session.jobId,
+        passId: session.passId,
+        capturesScreenComment: session.capturesScreenComment,
+        takeScreenCommentContext: session.takeContext,
+        onRecordingStarted: session.didBeginRecording,
+        onUploaded: session.refreshAfterUpload,
+        onRecordingPlaced: session.placeRecording,
+        onUploadCompleted: session.didUploadCompleted,
+        onClose: session.didCloseRecording,
+        isMinimized: session.isMinimized,
+        onMove: session.didMove,
+        onToggleMinimized: session.didToggleMinimized,
+      ),
+    );
+  }
+}
+
 class _AuthSessionActions extends StatelessWidget {
   const _AuthSessionActions();
 
@@ -663,10 +759,7 @@ class _MyAccountPermissionBadge extends StatelessWidget {
 }
 
 class _MyAccountInfoRow extends StatelessWidget {
-  const _MyAccountInfoRow({
-    required this.label,
-    required this.value,
-  });
+  const _MyAccountInfoRow({required this.label, required this.value});
 
   final String label;
   final String value;

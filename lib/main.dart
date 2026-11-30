@@ -12,6 +12,7 @@ import 'src/presentation/features/app_shell/shell_view_model.dart';
 import 'src/presentation/features/app_shell/widgets/shell_title_leading.dart';
 import 'src/presentation/features/auth/auth_session_view_model.dart';
 import 'src/presentation/features/auth/login_screen.dart';
+import 'src/presentation/features/screen_comment/screen_comment_session.dart';
 import 'src/presentation/navigation/app_coordinator.dart';
 import 'src/presentation/navigation/app_router.dart';
 
@@ -45,6 +46,7 @@ class WeldDashboardApp extends StatefulWidget {
 class _WeldDashboardAppState extends State<WeldDashboardApp> {
   late final AppCoordinator _coordinator;
   late final AuthSessionViewModel _authSession;
+  late final ScreenCommentSession _screenCommentSession;
   late final GoRouter _router;
 
   @override
@@ -52,6 +54,7 @@ class _WeldDashboardAppState extends State<WeldDashboardApp> {
     super.initState();
     _coordinator = locator<AppCoordinator>();
     _authSession = locator<AuthSessionViewModel>();
+    _screenCommentSession = locator<ScreenCommentSession>();
     _coordinator.attachAuthPermission(
       canAccessVideoMultimodal: () => _authSession.canAccessVideoMultimodal,
       canAccessAccountManage: () => _authSession.hasAccountManage,
@@ -85,6 +88,9 @@ class _WeldDashboardAppState extends State<WeldDashboardApp> {
       providers: [
         ChangeNotifierProvider<AppCoordinator>.value(value: _coordinator),
         ChangeNotifierProvider<AuthSessionViewModel>.value(value: _authSession),
+        ChangeNotifierProvider<ScreenCommentSession>.value(
+          value: _screenCommentSession,
+        ),
         ChangeNotifierProvider<ShellViewModel>(
           create: (_) => locator<ShellViewModel>(),
         ),

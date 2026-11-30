@@ -47,7 +47,30 @@ AssetUploadBatchResult _recordingBatch({String screenCommentBody = ''}) {
 }
 
 void main() {
+  test('create allows body-only comment without audio', () async {
+    final upload = _CommentUpload();
+    final created = await CreateScreenCommentUseCase(upload).execute(
+      body: '글만',
+      startedAt: DateTime.utc(2026, 11, 27),
+      context: [
+        {'t_ms': 0, 'screen': 'queue'},
+      ],
+    );
+    expect(created.commentId, '1');
+    expect(upload.createdAudioAssetId, '');
+    expect(upload.createdBody, '글만');
+  });
+
+  test('list rejects more than one filter key', () async {
+    final upload = _CommentUpload();
+    expect(
+      () => ListScreenCommentsUseCase(upload).execute(jobId: '1', assetId: '2'),
+      throwsA(isA<AssetUploadException>()),
+    );
+  });
+
   test('screen comment stt labels', () {
+    expect(screenCommentSttLabel(ScreenCommentSttKind.notRun), '없음');
     expect(screenCommentSttLabel(ScreenCommentSttKind.missing), '맡기지 못함');
     expect(screenCommentSttLabel(ScreenCommentSttKind.queued), '처리 중');
     expect(screenCommentSttLabel(ScreenCommentSttKind.failed), '실패');
@@ -79,6 +102,22 @@ void main() {
     ]);
     expect(quality.clipId, '');
     expect(quality.playheadNs, isNull);
+  });
+
+  test('comment context summary reads screen and media asset id', () {
+    final summary = screenCommentContextSummary([
+      {
+        'media': {'asset_id': 24135},
+        'screen': 'asset',
+        't_ms': 0,
+      },
+    ]);
+    expect(summary.screen, 'asset');
+    expect(summary.mediaAssetId, '24135');
+
+    final empty = screenCommentContextSummary(const []);
+    expect(empty.screen, '');
+    expect(empty.mediaAssetId, '');
   });
 
   test(
@@ -225,7 +264,7 @@ void main() {
         listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
         updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
         deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
-        jobId: '128',
+        args: const ScreenCommentListArgs(jobId: '128'),
       );
 
       await viewModel.loadComments();
@@ -263,9 +302,9 @@ class _CommentUpload implements AssetUploadRepository {
 
   @override
   Future<ScreenComment> createScreenComment({
-    required String jobId,
+    String jobId = '',
     String passId = '',
-    required String audioAssetId,
+    String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
@@ -282,7 +321,9 @@ class _CommentUpload implements AssetUploadRepository {
 
   @override
   Future<List<ScreenComment>> listScreenComments({
-    required String jobId,
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
   }) async {
     return stored;
   }

@@ -133,12 +133,6 @@ class MultimodalPageToolbar extends StatelessWidget {
                         onPressed: () =>
                             showMultimodalInferencePicker(context, viewModel),
                       ),
-                      _ToolbarButton(
-                        icon: FluentIcons.video,
-                        label: '녹화',
-                        enabled: !locked,
-                        onPressed: viewModel.didOpenCameraRecording,
-                      ),
                     ],
                   ),
                   _group(
