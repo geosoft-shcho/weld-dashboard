@@ -82,29 +82,20 @@ class _AssetLookupBody extends StatelessWidget {
       filters: const [AssetLookupFilters()],
       body: CatalogLookupTable(
         headers: const ['번호', '종류', '파일', '장비', '업로드', '크기', '길이', '상태'],
-        columnFlexes: const [7, 9, 18, 10, 14, 8, 7, 10],
-        actionsHeader: '동작',
-        actionsFlex: 10,
-        leadingFlex: 3,
-        leadingHeader: Align(
-          alignment: Alignment.centerLeft,
-          child: Checkbox(
-            checked: allVisibleChecked,
-            onChanged: visibleIds.isEmpty
-                ? null
-                : (value) => viewModel.didSetVisibleSelection(value == true),
-          ),
+        columnFlexes: const [6, 9, 18, 10, 10, 8, 7, 8],
+        leadingHeader: Checkbox(
+          checked: allVisibleChecked,
+          onChanged: visibleIds.isEmpty
+              ? null
+              : (value) => viewModel.didSetVisibleSelection(value == true),
         ),
         leadingBuilder: (context, index) {
           final row = viewModel.visibleRows[index];
-          return Align(
-            alignment: Alignment.centerLeft,
-            child: Checkbox(
-              checked: viewModel.isSelected(row.assetId),
-              onChanged: row.assetId.isEmpty
-                  ? null
-                  : (value) => viewModel.didToggleSelected(row.assetId, value),
-            ),
+          return Checkbox(
+            checked: viewModel.isSelected(row.assetId),
+            onChanged: row.assetId.isEmpty
+                ? null
+                : (value) => viewModel.didToggleSelected(row.assetId, value),
           );
         },
         emptyTitle: '조건에 맞는 파일이 없습니다',
@@ -134,6 +125,7 @@ class _AssetLookupBody extends StatelessWidget {
           }
           context.read<AppCoordinator>().didTapOpenAssetDetail(row.assetId);
         },
+        actionsHeader: '동작',
         actionsBuilder: (context, index) {
           final row = viewModel.visibleRows[index];
           return _AssetRowActions(

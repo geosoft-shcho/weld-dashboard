@@ -128,10 +128,8 @@ class CatalogLookupTable extends StatefulWidget {
     this.onNearEnd,
     this.isLoadingMore = false,
     this.actionsHeader = '동작',
-    this.actionsFlex = 10,
     this.actionsBuilder,
     this.leadingHeader,
-    this.leadingFlex = 4,
     this.leadingBuilder,
   });
 
@@ -144,13 +142,13 @@ class CatalogLookupTable extends StatefulWidget {
   final bool isLoadingMore;
 
   /// [actionsBuilder]가 있을 때만 헤더·행 오른쪽에 쓴다.
+  /// 열 너비는 flex가 아니라 본문 동작 위젯 컨텐츠 너비다.
   final String actionsHeader;
-  final int actionsFlex;
   final Widget? Function(BuildContext context, int index)? actionsBuilder;
 
   /// [leadingBuilder]가 있을 때만 헤더·행 왼쪽에 쓴다.
+  /// 열 너비는 flex가 아니라 헤더·행 공통 고정 슬롯이다.
   final Widget? leadingHeader;
-  final int leadingFlex;
   final Widget? Function(BuildContext context, int index)? leadingBuilder;
 
   @override
@@ -220,9 +218,11 @@ class _CatalogLookupTableState extends State<CatalogLookupTable> {
           flexes: widget.columnFlexes,
           isHeader: true,
           leading: _hasLeading ? widget.leadingHeader : null,
-          leadingFlex: widget.leadingFlex,
           actionsHeader: _hasActions ? widget.actionsHeader : null,
-          actionsFlex: widget.actionsFlex,
+          actions: _hasActions && widget.rows.isNotEmpty
+              ? (widget.actionsBuilder!(context, 0) ??
+                    const SizedBox.shrink())
+              : null,
         ),
         if (widget.rows.isEmpty)
           Padding(
@@ -251,10 +251,12 @@ class _CatalogLookupTableState extends State<CatalogLookupTable> {
                     );
                   }
                   final leading = _hasLeading
-                      ? widget.leadingBuilder!(context, index)
+                      ? (widget.leadingBuilder!(context, index) ??
+                            const SizedBox.shrink())
                       : null;
                   final actions = _hasActions
-                      ? widget.actionsBuilder!(context, index)
+                      ? (widget.actionsBuilder!(context, index) ??
+                            const SizedBox.shrink())
                       : null;
                   return ColoredBox(
                     color: AppTheme.tableRowColor(index: index, hovered: false),
@@ -265,9 +267,7 @@ class _CatalogLookupTableState extends State<CatalogLookupTable> {
                           ? null
                           : () => widget.onRowTap!(index),
                       leading: leading,
-                      leadingFlex: widget.leadingFlex,
                       actions: actions,
-                      actionsFlex: widget.actionsFlex,
                     ),
                   );
                 },
@@ -286,21 +286,19 @@ class _LookupRow extends StatelessWidget {
     this.isHeader = false,
     this.onCellsTap,
     this.leading,
-    this.leadingFlex = 4,
     this.actions,
     this.actionsHeader,
-    this.actionsFlex = 10,
   });
+
+  static const double _leadingSlotWidth = 32;
 
   final List<String> cells;
   final List<int> flexes;
   final bool isHeader;
   final VoidCallback? onCellsTap;
   final Widget? leading;
-  final int leadingFlex;
   final Widget? actions;
   final String? actionsHeader;
-  final int actionsFlex;
 
   @override
   Widget build(BuildContext context) {
@@ -315,13 +313,15 @@ class _LookupRow extends StatelessWidget {
     }
 
     final textCells = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         for (var index = 0; index < cells.length; index++)
           Expanded(
             flex: index < flexes.length ? flexes[index] : 1,
             child: Text(
               cells[index].isEmpty ? '—' : cells[index],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isHeader ? FontWeight.w600 : FontWeight.w400,
@@ -356,29 +356,59 @@ class _LookupRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (showLeading)
-              Expanded(
-                flex: leadingFlex,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: leading ?? const SizedBox.shrink(),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: _leadingSlotWidth,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: leading ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             Expanded(flex: cellsFlex, child: textArea),
-            if (showActions)
-              Expanded(
-                flex: actionsFlex,
-                child: isHeader
-                    ? Text(
-                        actionsHeader ?? '',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      )
-                    : (actions ?? const SizedBox.shrink()),
-              ),
+            if (showActions) _actionsCell(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _actionsCell() {
+    if (!isHeader) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: actions ?? const SizedBox.shrink(),
+      );
+    }
+
+    final label = Text(
+      actionsHeader ?? '',
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      overflow: TextOverflow.ellipsis,
+    );
+    final sample = actions;
+    if (sample == null) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: label,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Stack(
+        children: [
+          IgnorePointer(
+            child: Opacity(opacity: 0, child: sample),
+          ),
+          Positioned.fill(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: label,
+            ),
+          ),
+        ],
       ),
     );
   }
