@@ -102,6 +102,7 @@ class _JobLookupDetailBody extends StatelessWidget {
         severity: InfoBarSeverity.warning,
       );
     }
+    final detail = viewModel.detail;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -116,6 +117,10 @@ class _JobLookupDetailBody extends StatelessWidget {
             workerName: job.workerName,
             workerKind: job.workerKind,
             equipmentName: job.equipmentName,
+            startedAt: detail?.startedAt ?? job.workedAt,
+            material: detail?.material ?? '',
+            outerDiameterMm: detail?.outerDiameterMm,
+            thicknessMm: detail?.thicknessMm,
           ),
         ),
         const SizedBox(height: 12),

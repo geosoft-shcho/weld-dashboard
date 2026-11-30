@@ -11,6 +11,10 @@ class PassJointContext {
     required this.workerName,
     this.workerKind = WorkerKind.unknown,
     required this.equipmentName,
+    this.startedAt,
+    this.material = '',
+    this.outerDiameterMm,
+    this.thicknessMm,
   });
 
   final String commonKey;
@@ -22,4 +26,8 @@ class PassJointContext {
   final String workerName;
   final WorkerKind workerKind;
   final String equipmentName;
+  final DateTime? startedAt;
+  final String material;
+  final double? outerDiameterMm;
+  final double? thicknessMm;
 }

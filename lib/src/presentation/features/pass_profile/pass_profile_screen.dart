@@ -366,6 +366,10 @@ String _contextKey(PassJointContext? data) {
     data.workerName,
     '${data.workerKind}',
     data.equipmentName,
+    '${data.startedAt}',
+    data.material,
+    '${data.outerDiameterMm}',
+    '${data.thicknessMm}',
   ].join('\u001f');
 }
 

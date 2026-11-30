@@ -526,6 +526,12 @@ class RemotePassWaveformRepository implements PassWaveformRepository {
           ? workerKindFromProto(response.worker.workerType)
           : WorkerKind.unknown,
       equipmentName: equipmentNames.join(', '),
+      startedAt: job.hasStartedAt()
+          ? job.startedAt.toDateTime().toLocal()
+          : null,
+      material: job.material,
+      outerDiameterMm: job.hasOuterDiameterMm() ? job.outerDiameterMm : null,
+      thicknessMm: job.hasThicknessMm() ? job.thicknessMm : null,
     );
   }
 }

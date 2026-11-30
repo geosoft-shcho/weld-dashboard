@@ -413,6 +413,10 @@ String _contextKey(QualityIssueViewModel viewModel) {
     data.workerName,
     '${data.workerKind}',
     data.equipmentName,
+    '${data.startedAt}',
+    data.material,
+    '${data.outerDiameterMm}',
+    '${data.thicknessMm}',
   ].join('\u001f');
 }
 

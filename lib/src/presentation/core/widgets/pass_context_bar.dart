@@ -41,7 +41,21 @@ class PassContextBar extends StatelessWidget {
       ('작업자', data.workerName),
       ('구분', DashboardFormatters.workerKindLabel(data.workerKind)),
       ('장비', data.equipmentName),
+      ('작업날짜', DashboardFormatters.dateTime(data.startedAt)),
+      ('재질', data.material),
+      ('외경', _mmLabel(data.outerDiameterMm)),
+      ('두께', _mmLabel(data.thicknessMm)),
     ]);
+  }
+
+  static String _mmLabel(double? value) {
+    if (value == null) {
+      return '';
+    }
+    final text = value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+    return '$text mm';
   }
 
   Widget _card(List<(String, String)> entries) {

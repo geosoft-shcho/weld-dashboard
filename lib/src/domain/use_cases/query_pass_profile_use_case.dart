@@ -166,6 +166,7 @@ class QueryPassProfileUseCase {
       workerName: match.workerName,
       workerKind: match.workerKind,
       equipmentName: match.equipmentName,
+      startedAt: match.workedAt,
     );
   }
 
