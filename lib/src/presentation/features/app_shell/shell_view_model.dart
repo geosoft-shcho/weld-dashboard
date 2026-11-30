@@ -45,7 +45,7 @@ class ShellViewModel extends ChangeNotifier {
   LatestPassProfileTarget? get latestPassProfile => _latestPassProfile;
   LatestQualityIssueTarget? get latestQualityIssue => _latestQualityIssue;
 
-  Future<void> loadCatalog() async {
+  Future<void> loadCatalog({DateTime? selectedDate}) async {
     _isLoading = true;
     _hasError = false;
     _errorMessage = '';
@@ -54,17 +54,7 @@ class ShellViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       _catalog = await _loadCatalogUseCase.execute(pdfrxReady: _pdfrxReady);
-      final page = await _listWorkHistoryPageUseCase.execute(
-        query: WorkHistoryQuery.initial(),
-        pageSize: LATEST_JOBS_PAGE_SIZE,
-        pageToken: '',
-      );
-      _latestPassProfile = _resolveLatestPassProfileUseCase.execute(
-        jobs: page.items,
-      );
-      _latestQualityIssue = _resolveLatestQualityIssueUseCase.execute(
-        jobs: page.items,
-      );
+      await _resolveLatestTargets(_dayOnly(selectedDate ?? DateTime.now()));
     } catch (error) {
       _hasError = true;
       _errorMessage = error.toString();
@@ -75,5 +65,37 @@ class ShellViewModel extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// 대시보드 일자만 바뀌었을 때 카탈로그는 두고 최신 패스·품질만 다시 고른다.
+  Future<void> loadLatestPaneTargets({required DateTime selectedDate}) async {
+    try {
+      await _resolveLatestTargets(_dayOnly(selectedDate));
+    } catch (_) {
+      _latestPassProfile = null;
+      _latestQualityIssue = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _resolveLatestTargets(DateTime day) async {
+    final page = await _listWorkHistoryPageUseCase.execute(
+      query: WorkHistoryQuery.initial().copyWith(
+        fromDate: day,
+        toDate: day,
+      ),
+      pageSize: LATEST_JOBS_PAGE_SIZE,
+      pageToken: '',
+    );
+    _latestPassProfile = _resolveLatestPassProfileUseCase.execute(
+      jobs: page.items,
+    );
+    _latestQualityIssue = _resolveLatestQualityIssueUseCase.execute(
+      jobs: page.items,
+    );
+  }
+
+  static DateTime _dayOnly(DateTime value) {
+    return DateTime(value.year, value.month, value.day);
   }
 }

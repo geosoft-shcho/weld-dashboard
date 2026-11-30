@@ -561,6 +561,9 @@ void setupLocator({required bool pdfrxReady}) {
       listAssetCountsUseCase: locator(),
       listWorkerLookupUseCase: locator(),
       onAfterBoardLoaded: locator<AppCoordinator>().didRefreshDashboardData,
+      initialSelectedDate: locator<AppCoordinator>().dashboardSelectedDate,
+      onSelectedDateChanged:
+          locator<AppCoordinator>().didSelectDashboardDate,
     ),
   );
   locator.registerFactory(

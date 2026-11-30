@@ -40,26 +40,73 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   /// Compact rail when false; open pane with labels when true.
   bool _isPaneOpen = false;
+  AppCoordinator? _coordinator;
+  DateTime? _boundDashboardDate;
+  int _latestReloadToken = 0;
 
   @override
   void initState() {
     super.initState();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final coordinator = context.read<AppCoordinator>();
+      _coordinator = coordinator;
+      _boundDashboardDate = coordinator.dashboardSelectedDate;
+      coordinator.addListener(_onCoordinatorChanged);
       _loadCatalogAndLatestPaneTargets();
     });
+  }
+
+  @override
+  void dispose() {
+    _coordinator?.removeListener(_onCoordinatorChanged);
+    super.dispose();
+  }
+
+  void _onCoordinatorChanged() {
+    final coordinator = _coordinator;
+    if (coordinator == null || !mounted) {
+      return;
+    }
+    final day = coordinator.dashboardSelectedDate;
+    final bound = _boundDashboardDate;
+    if (bound != null &&
+        bound.year == day.year &&
+        bound.month == day.month &&
+        bound.day == day.day) {
+      return;
+    }
+    _boundDashboardDate = day;
+    _reloadLatestForDashboardDate(day);
   }
 
   Future<void> _loadCatalogAndLatestPaneTargets() async {
     final viewModel = context.read<ShellViewModel>();
     final coordinator = context.read<AppCoordinator>();
-    await viewModel.loadCatalog();
+    await viewModel.loadCatalog(
+      selectedDate: coordinator.dashboardSelectedDate,
+    );
     if (!mounted) {
       return;
     }
     coordinator.didApplyLatestPaneCandidates(
       passProfile: viewModel.latestPassProfile,
       qualityIssue: viewModel.latestQualityIssue,
+    );
+  }
+
+  Future<void> _reloadLatestForDashboardDate(DateTime day) async {
+    final token = ++_latestReloadToken;
+    final viewModel = context.read<ShellViewModel>();
+    final coordinator = context.read<AppCoordinator>();
+    await viewModel.loadLatestPaneTargets(selectedDate: day);
+    if (!mounted || token != _latestReloadToken) {
+      return;
+    }
+    coordinator.didApplyLatestPaneCandidates(
+      passProfile: viewModel.latestPassProfile,
+      qualityIssue: viewModel.latestQualityIssue,
+      forceApplyKeys: true,
     );
   }
 

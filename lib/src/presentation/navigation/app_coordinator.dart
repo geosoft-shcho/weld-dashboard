@@ -60,6 +60,11 @@ class AppCoordinator extends ChangeNotifier {
   String _paneQualityPassId = '';
   String _paneQualityLinkId = '';
   DateTime _lastDataUpdatedAt = DateTime.now();
+  DateTime _dashboardSelectedDate = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    DateTime.now().day,
+  );
 
   int get selectedPaneIndex => _selectedPaneIndex;
   WorkHistoryStack get workHistoryStack => _workHistoryStack;
@@ -90,6 +95,8 @@ class AppCoordinator extends ChangeNotifier {
   String get paneQualityPassId => _paneQualityPassId;
   String get paneQualityLinkId => _paneQualityLinkId;
   DateTime get lastDataUpdatedAt => _lastDataUpdatedAt;
+  /// 대시보드 커맨드바에서 고른 일자. 최신 패스·품질 조회에 쓴다.
+  DateTime get dashboardSelectedDate => _dashboardSelectedDate;
   /// 권한 콜백 미연결 시 기본 거부 (제한 계정 권한이 풀리지 않게).
   bool get canAccessVideoMultimodal =>
       _canAccessVideoMultimodal?.call() ?? false;
@@ -216,16 +223,28 @@ class AppCoordinator extends ChangeNotifier {
     notifyListeners();
   }
 
+  void didSelectDashboardDate(DateTime date) {
+    final day = _dateOnly(date);
+    if (_isSameDay(_dashboardSelectedDate, day)) {
+      return;
+    }
+    _dashboardSelectedDate = day;
+    notifyListeners();
+  }
+
   void didApplyLatestPaneCandidates({
     LatestPassProfileTarget? passProfile,
     LatestQualityIssueTarget? qualityIssue,
+    bool forceApplyKeys = false,
   }) {
     _latestPassProfile = passProfile;
     _latestQualityIssue = qualityIssue;
-    if (passProfile != null && _panePassCommonKey.isEmpty) {
+    if (passProfile != null &&
+        (_panePassCommonKey.isEmpty || forceApplyKeys)) {
       _applyLatestPassProfileKeys();
     }
-    if (qualityIssue != null && _paneQualityCommonKey.isEmpty) {
+    if (qualityIssue != null &&
+        (_paneQualityCommonKey.isEmpty || forceApplyKeys)) {
       _applyLatestQualityIssueKeys();
     }
     if (passProfile == null) {
@@ -971,5 +990,13 @@ class AppCoordinator extends ChangeNotifier {
     final keys = sorted.keys.toList()..sort();
     final query = keys.map((key) => '$key=${sorted[key]}').join('&');
     return '$path?$query';
+  }
+
+  static DateTime _dateOnly(DateTime value) {
+    return DateTime(value.year, value.month, value.day);
+  }
+
+  static bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

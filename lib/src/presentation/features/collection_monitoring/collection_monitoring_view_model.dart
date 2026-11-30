@@ -24,12 +24,23 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     required ListAssetCountsUseCase listAssetCountsUseCase,
     required ListWorkerLookupUseCase listWorkerLookupUseCase,
     this.onAfterBoardLoaded,
+    this.onSelectedDateChanged,
+    DateTime? initialSelectedDate,
   }) : _listCollectedNodesUseCase = listCollectedNodesUseCase,
        _presentCollectionNodesUseCase = presentCollectionNodesUseCase,
        _listProjectLookupUseCase = listProjectLookupUseCase,
        _getCollectionSummaryUseCase = getCollectionSummaryUseCase,
        _listAssetCountsUseCase = listAssetCountsUseCase,
-       _listWorkerLookupUseCase = listWorkerLookupUseCase;
+       _listWorkerLookupUseCase = listWorkerLookupUseCase,
+       _query = CollectionBoardQuery.initial().copyWith(
+         selectedDate: initialSelectedDate == null
+             ? null
+             : DateTime(
+                 initialSelectedDate.year,
+                 initialSelectedDate.month,
+                 initialSelectedDate.day,
+               ),
+       );
 
   final ListCollectedNodesUseCase _listCollectedNodesUseCase;
   final PresentCollectionNodesUseCase _presentCollectionNodesUseCase;
@@ -38,8 +49,9 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   final ListAssetCountsUseCase _listAssetCountsUseCase;
   final ListWorkerLookupUseCase _listWorkerLookupUseCase;
   final ValueChanged<DateTime>? onAfterBoardLoaded;
+  final ValueChanged<DateTime>? onSelectedDateChanged;
 
-  CollectionBoardQuery _query = CollectionBoardQuery.initial();
+  CollectionBoardQuery _query;
   CollectedTimeBasis _basis = CollectedTimeBasis.work;
   CollectedSegmentUnit _segmentUnit = CollectedSegmentUnit.job;
   String _workerId = '';
@@ -348,6 +360,7 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _query = _query.copyWith(
       selectedDate: _query.selectedDate.subtract(const Duration(days: 1)),
     );
+    _notifySelectedDateChanged();
     _applyDateWindow();
   }
 
@@ -355,6 +368,7 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _query = _query.copyWith(
       selectedDate: _query.selectedDate.add(const Duration(days: 1)),
     );
+    _notifySelectedDateChanged();
     _applyDateWindow();
   }
 
@@ -362,6 +376,7 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _query = _query.copyWith(
       selectedDate: DateTime(date.year, date.month, date.day),
     );
+    _notifySelectedDateChanged();
     _applyDateWindow();
   }
 
@@ -410,6 +425,7 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _nodes = const [];
     _kpi = CollectionKpi.empty;
     _assetCounts = const [];
+    _notifySelectedDateChanged();
     _restartTimer();
     loadBoard(doesReloadSummary: true);
   }
@@ -476,6 +492,10 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _loadVersion++;
     _refreshTimer?.cancel();
     super.dispose();
+  }
+
+  void _notifySelectedDateChanged() {
+    onSelectedDateChanged?.call(_query.selectedDate);
   }
 
   void _applyDateWindow() {
