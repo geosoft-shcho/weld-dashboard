@@ -117,7 +117,7 @@ class _ShellScreenState extends State<ShellScreen> {
               _buildPaneGroupLabel('모니터링', showsDivider: false),
               _navPaneItem(
                 iconData: FluentIcons.server_processes,
-                label: '수집 모니터링',
+                label: '대시보드',
                 body: const CollectionMonitoringScreen(),
               ),
               _navPaneItem(

@@ -168,7 +168,7 @@ class AppCoordinator extends ChangeNotifier {
         return '서버 연동 토큰';
       case COLLECTION_PANE_INDEX:
       default:
-        return '수집 모니터링';
+        return '대시보드';
     }
   }
 
