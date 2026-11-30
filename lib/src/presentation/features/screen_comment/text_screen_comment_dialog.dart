@@ -129,22 +129,20 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
   Widget build(BuildContext context) {
     return ContentDialog(
       title: const Text('코멘트 등록'),
+      constraints: const BoxConstraints(maxWidth: 720),
       content: SizedBox(
-        width: 420,
+        width: 720,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _contextHint(),
-              style: const TextStyle(fontSize: 12),
-            ),
+            Text(_contextHint(), style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
             WaveformMaterialScope(
               child: TextField(
                 controller: _bodyController,
                 enabled: !_isSaving,
-                maxLines: 5,
+                maxLines: 16,
                 decoration: const InputDecoration(
                   hintText: '내용을 입력하세요',
                   border: OutlineInputBorder(),
@@ -153,10 +151,7 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
             ),
             if (_errorText.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                _errorText,
-                style: TextStyle(color: Colors.red),
-              ),
+              Text(_errorText, style: TextStyle(color: Colors.red)),
             ],
           ],
         ),
