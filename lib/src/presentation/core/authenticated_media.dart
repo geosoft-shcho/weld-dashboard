@@ -9,7 +9,7 @@ export 'authenticated_media_blob.dart'
     show createAuthenticatedMediaBlobUrl, revokeAuthenticatedMediaBlobUrl;
 
 /// Web에서 통째로 메모리에 올리는 `/api/files` 상한.
-const int webInMemoryMediaMaxBytes = 100 * 1024 * 1024;
+const int webInMemoryMediaMaxBytes = 1024 * 1024 * 1024;
 
 class AuthenticatedMediaTooLargeException implements Exception {
   AuthenticatedMediaTooLargeException(this.byteLength);
