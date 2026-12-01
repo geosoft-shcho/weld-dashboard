@@ -159,7 +159,6 @@ import '../../features/pass_profile/pass_profile_args.dart';
 import '../../features/pass_profile/pass_profile_view_model.dart';
 import '../../features/quality_issue/quality_issue_args.dart';
 import '../../features/quality_issue/quality_issue_view_model.dart';
-import '../../features/work_detail/work_detail_view_model.dart';
 import '../../features/work_history/work_history_view_model.dart';
 import '../../navigation/app_coordinator.dart';
 
@@ -502,17 +501,6 @@ void setupLocator({required bool pdfrxReady}) {
   locator.registerFactory(() => QueryQualityIssueUseCase());
   locator.registerFactory(() => ResolveLatestPassProfileUseCase());
   locator.registerFactory(() => ResolveLatestQualityIssueUseCase());
-  locator.registerFactoryParam<WorkDetailViewModel, String, void>(
-    (jobId, _) => WorkDetailViewModel(
-      loadWorkDetailCatalogUseCase: locator(),
-      queryWorkDetailUseCase: locator(),
-      listReportSetsUseCase: locator(),
-      getReportSetUseCase: locator(),
-      jobAdminUseCase: locator(),
-      updateReportFieldUseCase: locator(),
-      jobId: jobId,
-    ),
-  );
   locator.registerFactoryParam<PassProfileViewModel, PassProfileArgs, void>(
     (args, _) => PassProfileViewModel(
       loadPassWaveformCatalogUseCase: locator(),

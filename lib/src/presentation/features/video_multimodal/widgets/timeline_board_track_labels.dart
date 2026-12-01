@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/author_display.dart';
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
 import 'multimodal_studio_palette.dart';
 import 'timeline_board_helpers.dart';
@@ -386,7 +386,7 @@ class TimelineBoardTrackLabels extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) {
-        return WorkDetailMaterialScope(
+        return WaveformMaterialScope(
           child: AlertDialog(
             title: Text(title),
             content: TextField(
@@ -422,7 +422,7 @@ class TimelineBoardTrackLabels extends StatelessWidget {
     final didConfirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return WorkDetailMaterialScope(
+        return WaveformMaterialScope(
           child: AlertDialog(
             content: const Text('이 트랙의 클립도 함께 지워집니다.'),
             actions: [

@@ -7,7 +7,7 @@ import 'pdfrx_document_source.dart';
 import 'pdfrx_search_field.dart';
 import 'waveform_material_scope.dart';
 
-/// PaperScanHost / WorkDetailPdfViewer가 공유하는 pdfrx 뷰어 본체.
+/// PaperScanHost 등이 공유하는 pdfrx 뷰어 본체.
 ///
 /// 호스트 바·파일 스트립 등 크롬은 각 기능 위젯에 두고, 여기에는
 /// 쪽/줌 · 검색 · 아웃라인 · 텍스트 선택 · Grey params만 둔다.

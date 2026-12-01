@@ -10,7 +10,7 @@ import '../../../core/authenticated_media.dart';
 import '../../../core/di/locator.dart';
 import '../../../../data/datasources/remote/media_tag_data_source.dart';
 import '../../../core/widgets/authenticated_chewie_stage.dart';
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_caption.dart';
 import '../video_overlay_frame.dart';
 import '../video_playback_rate.dart';
@@ -530,7 +530,7 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
   Widget build(BuildContext context) {
     final chewieController = _chewieController;
     final videoController = _videoController;
-    return WorkDetailMaterialScope(
+    return WaveformMaterialScope(
       child: ColoredBox(
         color: const Color(0xFF121416),
         child: _errorText.isNotEmpty

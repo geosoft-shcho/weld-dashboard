@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
 import 'ask_side_body.dart';
 import 'assets_side_body.dart';
@@ -28,7 +28,7 @@ class MultimodalSidePanel extends StatelessWidget {
       VideoMultimodalSide.comments => 360.0,
       _ => 320.0,
     };
-    return WorkDetailMaterialScope(
+    return WaveformMaterialScope(
       child: Material(
         color: MultimodalStudioPalette.PANEL_PAGE,
         child: SizedBox(

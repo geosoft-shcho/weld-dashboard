@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/tool_run.dart';
 import '../../../core/widgets/author_display.dart';
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
 
 Future<void> showMultimodalLayerDeleteDialog(
@@ -13,7 +13,7 @@ Future<void> showMultimodalLayerDeleteDialog(
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      return WorkDetailMaterialScope(
+      return WaveformMaterialScope(
         child: _TimelineDeleteDialog(viewModel: viewModel),
       );
     },
@@ -27,7 +27,7 @@ Future<void> showMultimodalInferencePicker(
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      return WorkDetailMaterialScope(
+      return WaveformMaterialScope(
         child: _InferencePickerDialog(viewModel: viewModel),
       );
     },
@@ -41,7 +41,7 @@ Future<void> showMultimodalPersistDialog(
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      return WorkDetailMaterialScope(
+      return WaveformMaterialScope(
         child: _TimelineSaveDialog(viewModel: viewModel),
       );
     },
@@ -55,7 +55,7 @@ Future<void> showMultimodalCreatedClipDialog(
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      return WorkDetailMaterialScope(
+      return WaveformMaterialScope(
         child: AlertDialog(
           title: const Text('클립 생성'),
           content: Column(
@@ -88,7 +88,7 @@ Future<bool> showMultimodalLabelDeleteDialog(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
-      return WorkDetailMaterialScope(
+      return WaveformMaterialScope(
         child: AlertDialog(
           title: const Text('라벨 삭제'),
           content: Text('「$name」 라벨을 삭제하시겠습니까?'),
@@ -116,7 +116,7 @@ Future<String?> showMultimodalRenameLabelDialog(
   return showDialog<String>(
     context: context,
     builder: (dialogContext) {
-      return WorkDetailMaterialScope(
+      return WaveformMaterialScope(
         child: _RenameLabelDialog(initialName: initialName),
       );
     },

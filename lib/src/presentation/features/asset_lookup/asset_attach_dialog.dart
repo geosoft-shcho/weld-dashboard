@@ -28,7 +28,7 @@ class AssetAttachPassOption {
 
 /// 종류를 먼저 고른 뒤, 필요하면 검색어로 좁혀 파일을 첨부한다.
 ///
-/// 멀티모달 사이드 패널처럼 [WorkDetailMaterialScope] 안에서는 Fluent
+/// 멀티모달 사이드 패널처럼 [WaveformMaterialScope] 안에서는 Fluent
 /// Localizations가 가려지므로, Fluent 조상 컨텍스트로 다이얼로그를 연다.
 Future<AssetAttachDialogResult?> showAssetAttachDialog({
   required BuildContext context,

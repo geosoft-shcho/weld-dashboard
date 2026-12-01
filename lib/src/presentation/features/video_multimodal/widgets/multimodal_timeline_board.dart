@@ -2,7 +2,7 @@ import 'dart:ui' show FontFeature, PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
 import 'multimodal_dialogs.dart';
 import 'multimodal_studio_palette.dart';
@@ -115,7 +115,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
       final didConfirm = await showDialog<bool>(
         context: context,
         builder: (dialogContext) {
-          return WorkDetailMaterialScope(
+          return WaveformMaterialScope(
             child: AlertDialog(
               content: const Text('이 클립을 삭제할까요?'),
               actions: [

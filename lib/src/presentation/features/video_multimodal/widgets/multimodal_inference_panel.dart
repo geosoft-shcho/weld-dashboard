@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
 
 class MultimodalInferencePanel extends StatelessWidget {
@@ -22,7 +22,7 @@ class MultimodalInferencePanel extends StatelessWidget {
     return Positioned(
       left: viewModel.inferenceOffsetX,
       top: viewModel.inferenceOffsetY,
-      child: WorkDetailMaterialScope(
+      child: WaveformMaterialScope(
         child: Builder(
           builder: (context) {
             final accent = phase == InferencePanelPhase.failed

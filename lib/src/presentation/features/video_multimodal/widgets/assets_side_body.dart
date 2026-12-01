@@ -6,7 +6,7 @@ import '../../../../domain/entities/work_attachment.dart';
 import '../../../../domain/entities/work_attachment_type.dart';
 import '../../../../domain/timeline_time.dart';
 import '../../asset_lookup/asset_attach_dialog.dart';
-import '../../work_detail/widgets/work_detail_material_scope.dart';
+import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
 import 'multimodal_studio_palette.dart';
 import 'side_panel_chrome.dart';
@@ -76,7 +76,7 @@ class _AssetsSideBodyState extends State<AssetsSideBody> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return WorkDetailMaterialScope(
+        return WaveformMaterialScope(
           child: AlertDialog(
             title: Text(title),
             content: Text(message),
@@ -166,7 +166,7 @@ class _AssetsSideBodyState extends State<AssetsSideBody> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return WorkDetailMaterialScope(
+        return WaveformMaterialScope(
           child: AlertDialog(
             title: const Text('첨부를 해제할까요?'),
             content: const Text('이 작업에서만 떼어냅니다. 파일 자체는 남습니다.'),
