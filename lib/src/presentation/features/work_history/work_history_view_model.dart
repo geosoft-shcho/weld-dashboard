@@ -7,20 +7,20 @@ import '../../../domain/entities/work_history_item.dart';
 import '../../../domain/entities/work_history_project_filter.dart';
 import '../../../domain/entities/work_history_query.dart';
 import '../../../domain/use_cases/create_job_use_case.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/load_work_history_masters_use_case.dart';
 
 class WorkHistoryViewModel extends ChangeNotifier {
   WorkHistoryViewModel({
     required LoadWorkHistoryMastersUseCase loadWorkHistoryMastersUseCase,
-    required ListWorkHistoryPageUseCase listWorkHistoryPageUseCase,
+    required ListJobsUseCase listJobsUseCase,
     required CreateJobUseCase createJobUseCase,
   }) : _loadWorkHistoryMastersUseCase = loadWorkHistoryMastersUseCase,
-       _listWorkHistoryPageUseCase = listWorkHistoryPageUseCase,
+       _listJobsUseCase = listJobsUseCase,
        _createJobUseCase = createJobUseCase;
 
   final LoadWorkHistoryMastersUseCase _loadWorkHistoryMastersUseCase;
-  final ListWorkHistoryPageUseCase _listWorkHistoryPageUseCase;
+  final ListJobsUseCase _listJobsUseCase;
   final CreateJobUseCase _createJobUseCase;
 
   WorkHistoryQuery _query = WorkHistoryQuery.initial();
@@ -143,7 +143,7 @@ class WorkHistoryViewModel extends ChangeNotifier {
         _rebuildBoard();
         return;
       }
-      final page = await _listWorkHistoryPageUseCase.execute(
+      final page = await _listJobsUseCase.execute(
         query: _query,
         pageSize: WorkHistoryQuery.BATCH_SIZE,
         pageToken: '',
@@ -291,7 +291,7 @@ class WorkHistoryViewModel extends ChangeNotifier {
     _isLoadingMore = true;
     notifyListeners();
     try {
-      final page = await _listWorkHistoryPageUseCase.execute(
+      final page = await _listJobsUseCase.execute(
         query: loadedQuery,
         pageSize: WorkHistoryQuery.BATCH_SIZE,
         pageToken: pageToken,

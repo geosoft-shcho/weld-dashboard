@@ -4,7 +4,7 @@ import '../../../domain/entities/catalog_snapshot.dart';
 import '../../../domain/entities/latest_pass_profile_target.dart';
 import '../../../domain/entities/latest_quality_issue_target.dart';
 import '../../../domain/entities/work_history_query.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/load_catalog_use_case.dart';
 import '../../../domain/use_cases/resolve_latest_pass_profile_use_case.dart';
 import '../../../domain/use_cases/resolve_latest_quality_issue_use_case.dart';
@@ -12,12 +12,12 @@ import '../../../domain/use_cases/resolve_latest_quality_issue_use_case.dart';
 class ShellViewModel extends ChangeNotifier {
   ShellViewModel({
     required LoadCatalogUseCase loadCatalogUseCase,
-    required ListWorkHistoryPageUseCase listWorkHistoryPageUseCase,
+    required ListJobsUseCase listJobsUseCase,
     required ResolveLatestPassProfileUseCase resolveLatestPassProfileUseCase,
     required ResolveLatestQualityIssueUseCase resolveLatestQualityIssueUseCase,
     required bool pdfrxReady,
   }) : _loadCatalogUseCase = loadCatalogUseCase,
-       _listWorkHistoryPageUseCase = listWorkHistoryPageUseCase,
+       _listJobsUseCase = listJobsUseCase,
        _resolveLatestPassProfileUseCase = resolveLatestPassProfileUseCase,
        _resolveLatestQualityIssueUseCase = resolveLatestQualityIssueUseCase,
        _pdfrxReady = pdfrxReady;
@@ -25,7 +25,7 @@ class ShellViewModel extends ChangeNotifier {
   static const int LATEST_JOBS_PAGE_SIZE = 50;
 
   final LoadCatalogUseCase _loadCatalogUseCase;
-  final ListWorkHistoryPageUseCase _listWorkHistoryPageUseCase;
+  final ListJobsUseCase _listJobsUseCase;
   final ResolveLatestPassProfileUseCase _resolveLatestPassProfileUseCase;
   final ResolveLatestQualityIssueUseCase _resolveLatestQualityIssueUseCase;
   final bool _pdfrxReady;
@@ -79,7 +79,7 @@ class ShellViewModel extends ChangeNotifier {
   }
 
   Future<void> _resolveLatestTargets(DateTime day) async {
-    final page = await _listWorkHistoryPageUseCase.execute(
+    final page = await _listJobsUseCase.execute(
       query: WorkHistoryQuery.initial().copyWith(
         fromDate: day,
         toDate: day,

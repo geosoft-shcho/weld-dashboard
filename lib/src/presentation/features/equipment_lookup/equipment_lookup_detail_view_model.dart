@@ -7,26 +7,26 @@ import '../../../domain/entities/work_history_query.dart';
 import '../../../domain/use_cases/delete_equipment_use_case.dart';
 import '../../../domain/use_cases/get_equipment_lookup_use_case.dart';
 import '../../../domain/use_cases/list_asset_lookup_page_use_case.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/update_equipment_use_case.dart';
 
 class EquipmentLookupDetailViewModel extends ChangeNotifier {
   EquipmentLookupDetailViewModel({
     required this.equipmentId,
     required GetEquipmentLookupUseCase getEquipmentLookupUseCase,
-    required ListWorkHistoryPageUseCase listWorkHistoryPageUseCase,
+    required ListJobsUseCase listJobsUseCase,
     required ListAssetLookupPageUseCase listAssetLookupPageUseCase,
     required UpdateEquipmentUseCase updateEquipmentUseCase,
     required DeleteEquipmentUseCase deleteEquipmentUseCase,
   }) : _getEquipmentLookupUseCase = getEquipmentLookupUseCase,
-       _listWorkHistoryPageUseCase = listWorkHistoryPageUseCase,
+       _listJobsUseCase = listJobsUseCase,
        _listAssetLookupPageUseCase = listAssetLookupPageUseCase,
        _updateEquipmentUseCase = updateEquipmentUseCase,
        _deleteEquipmentUseCase = deleteEquipmentUseCase;
 
   final String equipmentId;
   final GetEquipmentLookupUseCase _getEquipmentLookupUseCase;
-  final ListWorkHistoryPageUseCase _listWorkHistoryPageUseCase;
+  final ListJobsUseCase _listJobsUseCase;
   final ListAssetLookupPageUseCase _listAssetLookupPageUseCase;
   final UpdateEquipmentUseCase _updateEquipmentUseCase;
   final DeleteEquipmentUseCase _deleteEquipmentUseCase;
@@ -95,7 +95,7 @@ class EquipmentLookupDetailViewModel extends ChangeNotifier {
         _assets = const [];
         return;
       }
-      final jobsPage = await _listWorkHistoryPageUseCase.execute(
+      final jobsPage = await _listJobsUseCase.execute(
         query: WorkHistoryQuery.initial().copyWith(equipmentId: equipmentId),
         pageSize: 50,
         pageToken: '',

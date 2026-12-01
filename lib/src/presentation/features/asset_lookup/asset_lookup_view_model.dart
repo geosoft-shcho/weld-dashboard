@@ -13,7 +13,7 @@ import '../../../domain/use_cases/delete_asset_use_case.dart';
 import '../../../domain/use_cases/list_asset_lookup_page_use_case.dart';
 import '../../../domain/use_cases/list_equipment_lookup_use_case.dart';
 import '../../../domain/use_cases/list_upload_formats_use_case.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/upload_asset_queue_use_case.dart';
 import '../../../domain/use_cases/upload_asset_use_case.dart';
 
@@ -21,7 +21,7 @@ class AssetLookupViewModel extends ChangeNotifier {
   AssetLookupViewModel({
     required this._listAssetLookupPageUseCase,
     required this._listEquipmentLookupUseCase,
-    required this._listWorkHistoryPageUseCase,
+    required this._listJobsUseCase,
     required this._listUploadFormatsUseCase,
     required this._uploadAssetUseCase,
     required this._uploadAssetQueueUseCase,
@@ -33,7 +33,7 @@ class AssetLookupViewModel extends ChangeNotifier {
 
   final ListAssetLookupPageUseCase _listAssetLookupPageUseCase;
   final ListEquipmentLookupUseCase _listEquipmentLookupUseCase;
-  final ListWorkHistoryPageUseCase _listWorkHistoryPageUseCase;
+  final ListJobsUseCase _listJobsUseCase;
   final ListUploadFormatsUseCase _listUploadFormatsUseCase;
   final UploadAssetUseCase _uploadAssetUseCase;
   final UploadAssetQueueUseCase _uploadAssetQueueUseCase;
@@ -246,7 +246,7 @@ class AssetLookupViewModel extends ChangeNotifier {
         pageSize: filterCatalogPageSize,
         pageToken: '',
       );
-      final jobsFuture = _listWorkHistoryPageUseCase.execute(
+      final jobsFuture = _listJobsUseCase.execute(
         query: WorkHistoryQuery.initial(),
         pageSize: filterCatalogPageSize,
         pageToken: '',
@@ -275,7 +275,7 @@ class AssetLookupViewModel extends ChangeNotifier {
     }
     final version = _loadVersion;
     try {
-      final page = await _listWorkHistoryPageUseCase.execute(
+      final page = await _listJobsUseCase.execute(
         query: WorkHistoryQuery.initial(),
         pageSize: filterCatalogPageSize,
         pageToken: _jobsNextPageToken,

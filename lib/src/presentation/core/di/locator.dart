@@ -140,7 +140,7 @@ import '../../../domain/use_cases/create_job_use_case.dart';
 import '../../../domain/repositories/job_admin_repository.dart';
 import '../../../domain/use_cases/job_admin_use_case.dart';
 import '../../../data/repositories/remote_job_admin_repository.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/load_work_history_masters_use_case.dart';
 import '../../../domain/use_cases/present_collection_nodes_use_case.dart';
 import '../../../domain/use_cases/query_collection_board_use_case.dart';
@@ -246,7 +246,7 @@ void setupLocator({required bool pdfrxReady}) {
   );
   locator.registerLazySingleton(() => LoadWorkHistoryCatalogUseCase(locator()));
   locator.registerLazySingleton(() => LoadWorkHistoryMastersUseCase(locator()));
-  locator.registerLazySingleton(() => ListWorkHistoryPageUseCase(locator()));
+  locator.registerLazySingleton(() => ListJobsUseCase(locator()));
   locator.registerLazySingleton(() => CreateJobUseCase(locator()));
   locator.registerLazySingleton<JobAdminRepository>(
     () => RemoteJobAdminRepository(locator()),
@@ -313,7 +313,7 @@ void setupLocator({required bool pdfrxReady}) {
     () => AssetLookupViewModel(
       listAssetLookupPageUseCase: locator(),
       listEquipmentLookupUseCase: locator(),
-      listWorkHistoryPageUseCase: locator(),
+      listJobsUseCase: locator(),
       listUploadFormatsUseCase: locator(),
       uploadAssetUseCase: locator(),
       uploadAssetQueueUseCase: locator(),
@@ -335,7 +335,7 @@ void setupLocator({required bool pdfrxReady}) {
     (workerId, _) => WorkerLookupDetailViewModel(
       workerId: workerId,
       getWorkerLookupUseCase: locator(),
-      listWorkHistoryPageUseCase: locator(),
+      listJobsUseCase: locator(),
       updateWorkerUseCase: locator(),
       deleteWorkerUseCase: locator(),
     ),
@@ -344,7 +344,7 @@ void setupLocator({required bool pdfrxReady}) {
     (equipmentId, _) => EquipmentLookupDetailViewModel(
       equipmentId: equipmentId,
       getEquipmentLookupUseCase: locator(),
-      listWorkHistoryPageUseCase: locator(),
+      listJobsUseCase: locator(),
       listAssetLookupPageUseCase: locator(),
       updateEquipmentUseCase: locator(),
       deleteEquipmentUseCase: locator(),
@@ -354,7 +354,7 @@ void setupLocator({required bool pdfrxReady}) {
     (assetId, _) => AssetLookupDetailViewModel(
       assetId: assetId,
       getAssetLookupUseCase: locator(),
-      listWorkHistoryPageUseCase: locator(),
+      listJobsUseCase: locator(),
       listEquipmentLookupUseCase: locator(),
       updateAssetUseCase: locator(),
       deleteAssetUseCase: locator(),
@@ -546,7 +546,7 @@ void setupLocator({required bool pdfrxReady}) {
   locator.registerFactory(
     () => ShellViewModel(
       loadCatalogUseCase: locator(),
-      listWorkHistoryPageUseCase: locator(),
+      listJobsUseCase: locator(),
       resolveLatestPassProfileUseCase: locator(),
       resolveLatestQualityIssueUseCase: locator(),
       pdfrxReady: pdfrxReady,
@@ -569,7 +569,7 @@ void setupLocator({required bool pdfrxReady}) {
   locator.registerFactory(
     () => WorkHistoryViewModel(
       loadWorkHistoryMastersUseCase: locator(),
-      listWorkHistoryPageUseCase: locator(),
+      listJobsUseCase: locator(),
       createJobUseCase: locator(),
     ),
   );

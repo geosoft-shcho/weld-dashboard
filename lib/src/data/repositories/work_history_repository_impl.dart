@@ -38,7 +38,7 @@ class WorkHistoryRepositoryImpl implements WorkHistoryRepository {
   }
 
   @override
-  Future<WorkHistoryPage> listPage({
+  Future<WorkHistoryPage> listJobs({
     required WorkHistoryQuery query,
     required int pageSize,
     required String pageToken,

@@ -8,7 +8,7 @@ import '../../../domain/entities/tool_run.dart';
 import '../../../domain/use_cases/delete_asset_use_case.dart';
 import '../../../domain/use_cases/get_asset_lookup_use_case.dart';
 import '../../../domain/use_cases/list_equipment_lookup_use_case.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/retry_asset_postprocess_use_case.dart';
 import '../../../domain/use_cases/tool_run_use_case.dart';
 import '../../../domain/use_cases/update_asset_use_case.dart';
@@ -30,7 +30,7 @@ class AssetLookupDetailViewModel extends ChangeNotifier {
   AssetLookupDetailViewModel({
     required this.assetId,
     required this._getAssetLookupUseCase,
-    required this._listWorkHistoryPageUseCase,
+    required this._listJobsUseCase,
     required this._listEquipmentLookupUseCase,
     required this._updateAssetUseCase,
     required this._deleteAssetUseCase,
@@ -40,7 +40,7 @@ class AssetLookupDetailViewModel extends ChangeNotifier {
 
   final String assetId;
   final GetAssetLookupUseCase _getAssetLookupUseCase;
-  final ListWorkHistoryPageUseCase _listWorkHistoryPageUseCase;
+  final ListJobsUseCase _listJobsUseCase;
   final ListEquipmentLookupUseCase _listEquipmentLookupUseCase;
   final UpdateAssetUseCase _updateAssetUseCase;
   final DeleteAssetUseCase _deleteAssetUseCase;
@@ -254,7 +254,7 @@ class AssetLookupDetailViewModel extends ChangeNotifier {
         _jobs = const [];
         return;
       }
-      final page = await _listWorkHistoryPageUseCase.execute(
+      final page = await _listJobsUseCase.execute(
         query: WorkHistoryQuery.initial().copyWith(assetId: assetId),
         pageSize: 50,
         pageToken: '',

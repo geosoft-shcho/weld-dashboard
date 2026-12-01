@@ -58,7 +58,7 @@ class RemoteWorkHistoryRepository implements WorkHistoryRepository {
   }
 
   @override
-  Future<WorkHistoryPage> listPage({
+  Future<WorkHistoryPage> listJobs({
     required WorkHistoryQuery query,
     required int pageSize,
     required String pageToken,
@@ -109,7 +109,7 @@ class RemoteWorkHistoryRepository implements WorkHistoryRepository {
   @override
   Future<WorkHistoryCatalog> loadCatalog({WorkHistoryQuery? query}) async {
     final masters = await loadMasters();
-    final page = await listPage(
+    final page = await listJobs(
       query: query ?? WorkHistoryQuery.initial(),
       pageSize: 0,
       pageToken: '',

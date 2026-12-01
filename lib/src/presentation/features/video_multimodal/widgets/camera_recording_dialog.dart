@@ -8,7 +8,7 @@ import '../../../../domain/entities/work_history_item.dart';
 import '../../../../domain/entities/work_history_query.dart';
 import '../../../../domain/use_cases/list_equipment_lookup_use_case.dart';
 import '../../../../domain/use_cases/list_upload_formats_use_case.dart';
-import '../../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../../domain/use_cases/upload_asset_queue_use_case.dart';
 import '../../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../../core/di/locator.dart';
@@ -106,7 +106,7 @@ class _CameraRecordingCard extends StatelessWidget {
     List<WorkHistoryItem> jobs;
     List<Equipment> equipment;
     try {
-      final jobsPage = await locator<ListWorkHistoryPageUseCase>().execute(
+      final jobsPage = await locator<ListJobsUseCase>().execute(
         query: WorkHistoryQuery.initial(),
         pageSize: 200,
         pageToken: '',

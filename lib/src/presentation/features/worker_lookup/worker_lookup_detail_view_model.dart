@@ -6,24 +6,24 @@ import '../../../domain/entities/worker.dart';
 import '../../../domain/entities/worker_kind.dart';
 import '../../../domain/use_cases/delete_worker_use_case.dart';
 import '../../../domain/use_cases/get_worker_lookup_use_case.dart';
-import '../../../domain/use_cases/list_work_history_page_use_case.dart';
+import '../../../domain/use_cases/list_jobs_use_case.dart';
 import '../../../domain/use_cases/update_worker_use_case.dart';
 
 class WorkerLookupDetailViewModel extends ChangeNotifier {
   WorkerLookupDetailViewModel({
     required this.workerId,
     required GetWorkerLookupUseCase getWorkerLookupUseCase,
-    required ListWorkHistoryPageUseCase listWorkHistoryPageUseCase,
+    required ListJobsUseCase listJobsUseCase,
     required UpdateWorkerUseCase updateWorkerUseCase,
     required DeleteWorkerUseCase deleteWorkerUseCase,
   }) : _getWorkerLookupUseCase = getWorkerLookupUseCase,
-       _listWorkHistoryPageUseCase = listWorkHistoryPageUseCase,
+       _listJobsUseCase = listJobsUseCase,
        _updateWorkerUseCase = updateWorkerUseCase,
        _deleteWorkerUseCase = deleteWorkerUseCase;
 
   final String workerId;
   final GetWorkerLookupUseCase _getWorkerLookupUseCase;
-  final ListWorkHistoryPageUseCase _listWorkHistoryPageUseCase;
+  final ListJobsUseCase _listJobsUseCase;
   final UpdateWorkerUseCase _updateWorkerUseCase;
   final DeleteWorkerUseCase _deleteWorkerUseCase;
 
@@ -89,7 +89,7 @@ class WorkerLookupDetailViewModel extends ChangeNotifier {
         _jobs = const [];
         return;
       }
-      final page = await _listWorkHistoryPageUseCase.execute(
+      final page = await _listJobsUseCase.execute(
         query: WorkHistoryQuery.initial().copyWith(workerId: workerId),
         pageSize: 50,
         pageToken: '',

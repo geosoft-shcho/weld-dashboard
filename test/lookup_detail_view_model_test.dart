@@ -25,7 +25,7 @@ import 'package:weld_dashboard/src/domain/use_cases/get_equipment_lookup_use_cas
 import 'package:weld_dashboard/src/domain/use_cases/get_project_lookup_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/get_worker_lookup_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/list_asset_lookup_page_use_case.dart';
-import 'package:weld_dashboard/src/domain/use_cases/list_work_history_page_use_case.dart';
+import 'package:weld_dashboard/src/domain/use_cases/list_jobs_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_project_item_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_equipment_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_project_use_case.dart';
@@ -116,7 +116,7 @@ void main() {
     final viewModel = WorkerLookupDetailViewModel(
       workerId: '21',
       getWorkerLookupUseCase: GetWorkerLookupUseCase(workerRepository),
-      listWorkHistoryPageUseCase: ListWorkHistoryPageUseCase(
+      listJobsUseCase: ListJobsUseCase(
         workHistoryRepository,
       ),
       updateWorkerUseCase: UpdateWorkerUseCase(workerRepository),
@@ -146,7 +146,7 @@ void main() {
     final viewModel = EquipmentLookupDetailViewModel(
       equipmentId: '31',
       getEquipmentLookupUseCase: GetEquipmentLookupUseCase(equipmentRepository),
-      listWorkHistoryPageUseCase: ListWorkHistoryPageUseCase(
+      listJobsUseCase: ListJobsUseCase(
         _FakeWorkHistoryRepository(jobs: [_job('102')]),
       ),
       listAssetLookupPageUseCase: ListAssetLookupPageUseCase(
@@ -359,7 +359,7 @@ class _FakeWorkHistoryRepository implements WorkHistoryRepository {
   }
 
   @override
-  Future<WorkHistoryPage> listPage({
+  Future<WorkHistoryPage> listJobs({
     required WorkHistoryQuery query,
     required int pageSize,
     required String pageToken,

@@ -8,7 +8,7 @@ abstract class WorkHistoryRepository {
   Future<WorkHistoryCatalog> loadMasters();
 
   /// [pageSize] <= 0 이면 next_page_token 이 빌 때까지 모두 받는다.
-  Future<WorkHistoryPage> listPage({
+  Future<WorkHistoryPage> listJobs({
     required WorkHistoryQuery query,
     required int pageSize,
     required String pageToken,
