@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../../../../domain/entities/pipeline_trace_graph.dart';
 import '../../../../domain/entities/upload_trace.dart';
 import '../../../core/themes/app_theme.dart';
 import '../pipeline_trace_view_model.dart';
@@ -83,8 +84,9 @@ class _PipelineTraceListState extends State<PipelineTraceList>
                   ? '파이프라인 ${trace.traceId}'
                   : trace.fileName;
               final wait = trace.run?.queueWaitLabel.trim() ?? '';
+              final lastEvent = trace.lastEvent.trim();
               final event = [
-                if (trace.lastEvent.trim().isNotEmpty) trace.lastEvent.trim(),
+                if (lastEvent.isNotEmpty) pipelineEventLabel(lastEvent),
                 if (wait.isNotEmpty) wait,
               ].join(' · ');
               final progressLabel = _progressLabel(trace.progressPercent);
