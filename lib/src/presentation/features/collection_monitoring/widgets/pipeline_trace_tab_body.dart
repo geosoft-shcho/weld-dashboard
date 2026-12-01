@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
 
-import '../../../../domain/entities/tool_run.dart';
 import '../../../../domain/entities/upload_trace.dart';
 import '../../../core/themes/app_theme.dart';
 import '../pipeline_trace_view_model.dart';
@@ -451,14 +450,6 @@ class _TraceListSection extends StatelessWidget {
                         Expanded(
                           child: PipelineTraceList(viewModel: viewModel),
                         ),
-                        if (viewModel.doesShowQueueBottleneck)
-                          Flexible(
-                            child: SingleChildScrollView(
-                              child: _QueueBottleneckPanel(
-                                viewModel: viewModel,
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -467,84 +458,6 @@ class _TraceListSection extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// Trace.run 집계 큐 병목. GetQueue를 치지 않는다.
-class _QueueBottleneckPanel extends StatelessWidget {
-  const _QueueBottleneckPanel({required this.viewModel});
-
-  final PipelineTraceViewModel viewModel;
-
-  @override
-  Widget build(BuildContext context) {
-    final bottlenecks = viewModel.queueBottlenecks;
-    final sameQueue = viewModel.sameQueueTraces;
-    final selectedRunId = viewModel.selectedRunId;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            '큐 병목 (Trace.run)',
-            style: TextStyle(
-              color: AppTheme.INK,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          for (final item in bottlenecks)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${toolRunQueueDisplayName(item.queue)} · '
-                '진행 ${item.running} · 대기 ${item.waiting}',
-                style: const TextStyle(color: AppTheme.INK, fontSize: 12),
-              ),
-            ),
-          if (sameQueue.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              '같은 큐 · ${toolRunQueueDisplayName(sameQueue.first.run!.queue)}',
-              style: const TextStyle(color: AppTheme.STATUS_OFF, fontSize: 11),
-            ),
-            SizedBox(
-              height: 96,
-              child: ListView.builder(
-                itemCount: sameQueue.length,
-                itemBuilder: (context, index) {
-                  final trace = sameQueue[index];
-                  final run = trace.run!;
-                  final isMine =
-                      selectedRunId.isNotEmpty && run.runId == selectedRunId;
-                  final name = trace.fileName.isEmpty
-                      ? '#${trace.traceId}'
-                      : trace.fileName;
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      [
-                        isMine ? '●' : '○',
-                        name,
-                        'run ${run.runId}',
-                        run.status.name,
-                        if (run.queueWaitLabel.isNotEmpty) run.queueWaitLabel,
-                      ].join(' · '),
-                      style: TextStyle(
-                        color: isMine ? AppTheme.ACCENT_STEEL : AppTheme.INK,
-                        fontSize: 12,
-                        fontWeight: isMine ? FontWeight.w600 : FontWeight.w400,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

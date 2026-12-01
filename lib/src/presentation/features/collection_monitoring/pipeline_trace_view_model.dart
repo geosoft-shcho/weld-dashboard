@@ -36,23 +36,6 @@ class PipelineTraceViewModel extends ChangeNotifier {
   bool get hasError => _hasError;
   String get errorMessage => _errorMessage;
 
-  /// ListTraces/GetTrace `run` 집계. GetQueue를 치지 않는다.
-  List<TraceQueueBottleneck> get queueBottlenecks =>
-      traceQueueBottlenecks(_traces);
-
-  bool get doesShowQueueBottleneck => queueBottlenecks.isNotEmpty;
-
-  /// 선택 Trace와 같은 `run.queue`의 in-progress(오래된 순).
-  List<TraceSnapshot> get sameQueueTraces {
-    final queue = _selected?.run?.queue.trim() ?? '';
-    if (queue.isEmpty) {
-      return const [];
-    }
-    return tracesInSameQueueOldestFirst(_traces, queue);
-  }
-
-  String get selectedRunId => _selected?.run?.runId ?? '';
-
   /// ListTraces 응답 순서(새것부터). 상태별 재정렬하지 않는다.
   List<TraceSnapshot> get visibleTraces => List.unmodifiable(_traces);
 
