@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -26,16 +24,43 @@ class CollectionCommandBar extends StatefulWidget {
 
 class _CollectionCommandBarState extends State<CollectionCommandBar> {
   static const double _gap = 8;
-  static const double _minFieldWidth = 96;
-  static const double _buttonReserve = 268;
+
+  bool _doesShowAdvanced = false;
 
   @override
   Widget build(BuildContext context) {
     final query = widget.viewModel.query;
-    final fields = <({int flex, Widget child})>[
-      (flex: 22, child: _buildDateNavigationField(query)),
+    return CommandBarCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _wrapFields(_timeFields(query))),
+              const SizedBox(width: _gap),
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: _buildActionButtons(context),
+              ),
+            ],
+          ),
+          if (_doesShowAdvanced) ...[
+            const SizedBox(height: _gap),
+            _wrapFields(_advancedFields()),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<({double width, Widget child})> _timeFields(
+    CollectionBoardQuery query,
+  ) {
+    return [
+      (width: 200, child: _buildDateNavigationField(query)),
       (
-        flex: 14,
+        width: 120,
         child: InfoLabel(
           label: '시작',
           child: TimePicker(
@@ -46,7 +71,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
         ),
       ),
       (
-        flex: 14,
+        width: 120,
         child: InfoLabel(
           label: '종료',
           child: TimePicker(
@@ -59,38 +84,8 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
           ),
         ),
       ),
-      (flex: 12, child: InfoLabel(label: '기준', child: _buildBasisComboBox())),
       (
-        flex: 12,
-        child: InfoLabel(label: '막대 단위', child: _buildSegmentUnitComboBox()),
-      ),
-      (
-        flex: 16,
-        child: InfoLabel(label: '작업자', child: _buildWorkerFilterComboBox()),
-      ),
-      (
-        flex: 16,
-        child: InfoLabel(
-          label: '공사',
-          child: _buildLevelComboBox(CollectedNodeLevel.project),
-        ),
-      ),
-      (
-        flex: 18,
-        child: InfoLabel(
-          label: '품목',
-          child: _buildLevelComboBox(CollectedNodeLevel.item),
-        ),
-      ),
-      (
-        flex: 18,
-        child: InfoLabel(
-          label: '작업',
-          child: _buildLevelComboBox(CollectedNodeLevel.job),
-        ),
-      ),
-      (
-        flex: 12,
+        width: 120,
         child: InfoLabel(
           label: '새로고침 주기',
           child: ComboBox<int>(
@@ -111,61 +106,81 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
         ),
       ),
     ];
-    final actions = _actionButtons(context);
+  }
 
-    return CommandBarCard(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final fieldCount = fields.length;
-          final oneRowNeed =
-              _minFieldWidth * fieldCount +
-              _gap * (fieldCount - 1) +
-              _buttonReserve +
-              _gap * 3;
-          if (constraints.maxWidth >= oneRowNeed) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < fields.length; i++) ...[
-                  if (i > 0) const SizedBox(width: _gap),
-                  Expanded(flex: fields[i].flex, child: fields[i].child),
-                ],
-                const SizedBox(width: _gap),
-                for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) const SizedBox(width: _gap),
-                  actions[i],
-                ],
-              ],
-            );
-          }
-
-          final maxPerRow = math.max(
-            1,
-            ((constraints.maxWidth + _gap) / (_minFieldWidth + _gap)).floor(),
-          );
-          final perRow = math.min(fieldCount, maxPerRow);
-          final fieldWidth =
-              (constraints.maxWidth - _gap * (perRow - 1)) / perRow;
-          return Wrap(
-            spacing: _gap,
-            runSpacing: _gap,
-            crossAxisAlignment: WrapCrossAlignment.start,
-            children: [
-              for (final field in fields)
-                SizedBox(width: fieldWidth, child: field.child),
-              ...actions,
-            ],
-          );
-        },
+  List<({double width, Widget child})> _advancedFields() {
+    return [
+      (width: 120, child: InfoLabel(label: '기준', child: _buildBasisComboBox())),
+      (
+        width: 120,
+        child: InfoLabel(label: '막대 단위', child: _buildSegmentUnitComboBox()),
       ),
+      (
+        width: 140,
+        child: InfoLabel(label: '작업자', child: _buildWorkerFilterComboBox()),
+      ),
+      (
+        width: 240,
+        child: InfoLabel(
+          label: '공사',
+          child: _buildLevelComboBox(CollectedNodeLevel.project),
+        ),
+      ),
+      (
+        width: 260,
+        child: InfoLabel(
+          label: '품목',
+          child: _buildLevelComboBox(CollectedNodeLevel.item),
+        ),
+      ),
+      (
+        width: 280,
+        child: InfoLabel(
+          label: '작업',
+          child: _buildLevelComboBox(CollectedNodeLevel.job),
+        ),
+      ),
+    ];
+  }
+
+  Widget _wrapFields(List<({double width, Widget child})> fields) {
+    return Wrap(
+      spacing: _gap,
+      runSpacing: _gap,
+      crossAxisAlignment: WrapCrossAlignment.start,
+      children: [
+        for (final field in fields)
+          SizedBox(width: field.width, child: field.child),
+      ],
     );
   }
 
-  List<Widget> _actionButtons(BuildContext context) {
-    return [
-      Padding(
-        padding: const EdgeInsets.only(top: 24),
-        child: FilledButton(
+  Widget _buildActionButtons(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Button(
+          onPressed: () {
+            setState(() {
+              _doesShowAdvanced = !_doesShowAdvanced;
+            });
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('고급 옵션'),
+              const SizedBox(width: 6),
+              Icon(
+                _doesShowAdvanced
+                    ? FluentIcons.chevron_up
+                    : FluentIcons.chevron_down,
+                size: 12,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: _gap),
+        FilledButton(
           onPressed: widget.viewModel.didTapQuery,
           child: const Row(
             mainAxisSize: MainAxisSize.min,
@@ -176,10 +191,8 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
             ],
           ),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 24),
-        child: Button(
+        const SizedBox(width: _gap),
+        Button(
           onPressed: widget.viewModel.didTapReset,
           child: const Row(
             mainAxisSize: MainAxisSize.min,
@@ -190,10 +203,8 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
             ],
           ),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 24),
-        child: Button(
+        const SizedBox(width: _gap),
+        Button(
           onPressed: () {
             widget.viewModel.didTapReload();
             context.read<PipelineTraceViewModel>().refresh();
@@ -207,8 +218,8 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
             ],
           ),
         ),
-      ),
-    ];
+      ],
+    );
   }
 
   DateTime _clock(DateTime date, int minutes) {
@@ -337,11 +348,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
         for (final node in nodes)
           ComboBoxItem(
             value: node.nodeKey,
-            child: Text(
-              node.label.isEmpty ? '미지정' : node.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(node.label.isEmpty ? '미지정' : node.label),
           ),
       ],
       onChanged: (value) {
@@ -372,10 +379,8 @@ class CollectionFilterChips extends StatelessWidget {
     final query = viewModel.query;
     final chips = <Widget>[];
 
-    // 일자
     chips.add(_chip('일자 ${DashboardFormatters.date(query.selectedDate)}'));
 
-    // 시간 범위
     if (query.startMinutes > 0 || query.endMinutes < 1440) {
       chips.add(
         _chip(
@@ -384,7 +389,6 @@ class CollectionFilterChips extends StatelessWidget {
       );
     }
 
-    // 공사
     if (query.isUnassignedOnly) {
       chips.add(_chip('미배정'));
     } else if (query.projectIds.isNotEmpty) {
@@ -400,21 +404,18 @@ class CollectionFilterChips extends StatelessWidget {
       }
     }
 
-    // 라인
     if (query.lineNames.isNotEmpty) {
       for (final lineName in query.lineNames) {
         chips.add(_chip('라인 $lineName'));
       }
     }
 
-    // 장비
     if (query.equipmentIds.isNotEmpty) {
       for (final equipmentId in query.equipmentIds) {
         chips.add(_chip('장비 $equipmentId'));
       }
     }
 
-    // 작업자
     if (query.workerIds.isNotEmpty) {
       for (final workerId in query.workerIds) {
         var label = workerId;
@@ -428,14 +429,12 @@ class CollectionFilterChips extends StatelessWidget {
       }
     }
 
-    // 수집
     if (query.connectionStatuses.isNotEmpty) {
       for (final status in query.connectionStatuses) {
         chips.add(_chip(status.label));
       }
     }
 
-    // 새로고침 주기
     if (query.refreshIntervalSeconds > 0) {
       final label = query.refreshIntervalSeconds == 5
           ? '5초'
