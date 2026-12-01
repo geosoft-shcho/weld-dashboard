@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/data/datasources/generated/mediatag/trace/v1/trace.pb.dart';
-import 'package:weld_dashboard/src/data/datasources/generated/mediatag/trace/v1/trace.pbenum.dart';
 import 'package:weld_dashboard/src/data/repositories/remote_trace_repository.dart';
 
 void main() {

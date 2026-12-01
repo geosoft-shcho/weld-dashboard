@@ -8,8 +8,8 @@ import '../../../domain/repositories/account_admin_repository.dart';
 
 class AccountsAdminViewModel extends ChangeNotifier {
   AccountsAdminViewModel({
-    required AccountAdminRepository repository,
-  }) : _repository = repository;
+    required this._repository,
+  });
 
   final AccountAdminRepository _repository;
 

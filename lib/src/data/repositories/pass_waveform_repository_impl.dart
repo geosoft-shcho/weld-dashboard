@@ -16,10 +16,9 @@ import '../models/waveform_row_dto.dart';
 
 class PassWaveformRepositoryImpl implements PassWaveformRepository {
   PassWaveformRepositoryImpl({
-    required WorkHistoryRepository workHistoryRepository,
-    required CsvAssetDataSource csvAssetDataSource,
-  }) : _workHistoryRepository = workHistoryRepository,
-       _csvAssetDataSource = csvAssetDataSource;
+    required this._workHistoryRepository,
+    required this._csvAssetDataSource,
+  });
 
   final WorkHistoryRepository _workHistoryRepository;
   final CsvAssetDataSource _csvAssetDataSource;

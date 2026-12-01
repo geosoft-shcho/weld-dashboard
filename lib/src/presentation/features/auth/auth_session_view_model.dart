@@ -13,14 +13,11 @@ import '../../../domain/use_cases/sign_out_use_case.dart';
 /// 앱 전역 로그인 세션. AuthService 토큰·계정을 복원한다.
 class AuthSessionViewModel extends ChangeNotifier {
   AuthSessionViewModel({
-    required RestoreAuthSessionUseCase restoreAuthSessionUseCase,
-    required SignInUseCase signInUseCase,
-    required SignOutUseCase signOutUseCase,
-    required ChangePasswordUseCase changePasswordUseCase,
-  }) : _restoreAuthSessionUseCase = restoreAuthSessionUseCase,
-       _signInUseCase = signInUseCase,
-       _signOutUseCase = signOutUseCase,
-       _changePasswordUseCase = changePasswordUseCase;
+    required this._restoreAuthSessionUseCase,
+    required this._signInUseCase,
+    required this._signOutUseCase,
+    required this._changePasswordUseCase,
+  });
 
   final RestoreAuthSessionUseCase _restoreAuthSessionUseCase;
   final SignInUseCase _signInUseCase;

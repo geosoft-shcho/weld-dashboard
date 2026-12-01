@@ -11,12 +11,10 @@ import '../../../domain/use_cases/list_project_lookup_use_case.dart';
 
 class ProjectLookupViewModel extends ChangeNotifier {
   ProjectLookupViewModel({
-    required ListProjectLookupUseCase listProjectLookupUseCase,
-    required CreateProjectUseCase createProjectUseCase,
-    required CreateProjectItemsUseCase createProjectItemsUseCase,
-  }) : _listProjectLookupUseCase = listProjectLookupUseCase,
-       _createProjectUseCase = createProjectUseCase,
-       _createProjectItemsUseCase = createProjectItemsUseCase;
+    required this._listProjectLookupUseCase,
+    required this._createProjectUseCase,
+    required this._createProjectItemsUseCase,
+  });
 
   final ListProjectLookupUseCase _listProjectLookupUseCase;
   final CreateProjectUseCase _createProjectUseCase;

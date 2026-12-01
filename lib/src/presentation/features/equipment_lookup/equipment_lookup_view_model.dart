@@ -9,10 +9,9 @@ import '../../../domain/use_cases/list_equipment_lookup_use_case.dart';
 
 class EquipmentLookupViewModel extends ChangeNotifier {
   EquipmentLookupViewModel({
-    required ListEquipmentLookupUseCase listEquipmentLookupUseCase,
-    required CreateEquipmentUseCase createEquipmentUseCase,
-  }) : _listEquipmentLookupUseCase = listEquipmentLookupUseCase,
-       _createEquipmentUseCase = createEquipmentUseCase;
+    required this._listEquipmentLookupUseCase,
+    required this._createEquipmentUseCase,
+  });
 
   final ListEquipmentLookupUseCase _listEquipmentLookupUseCase;
   final CreateEquipmentUseCase _createEquipmentUseCase;

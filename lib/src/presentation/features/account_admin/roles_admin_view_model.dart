@@ -5,8 +5,7 @@ import '../../../domain/entities/account_admin.dart';
 import '../../../domain/repositories/account_admin_repository.dart';
 
 class RolesAdminViewModel extends ChangeNotifier {
-  RolesAdminViewModel({required AccountAdminRepository repository})
-    : _repository = repository;
+  RolesAdminViewModel({required this._repository});
 
   final AccountAdminRepository _repository;
 

@@ -13,20 +13,15 @@ import '../../../domain/use_cases/query_pass_profile_use_case.dart';
 
 class PassProfileViewModel extends ChangeNotifier {
   PassProfileViewModel({
-    required LoadPassWaveformCatalogUseCase loadPassWaveformCatalogUseCase,
-    required LoadPassWaveformUseCase loadPassWaveformUseCase,
-    required ListComparisonJobsUseCase listComparisonJobsUseCase,
-    required LoadComparisonPassesUseCase loadComparisonPassesUseCase,
-    required QueryPassProfileUseCase queryPassProfileUseCase,
+    required this._loadPassWaveformCatalogUseCase,
+    required this._loadPassWaveformUseCase,
+    required this._listComparisonJobsUseCase,
+    required this._loadComparisonPassesUseCase,
+    required this._queryPassProfileUseCase,
     required this.commonKey,
     required this.jobId,
-    String passId = '',
-  }) : _loadPassWaveformCatalogUseCase = loadPassWaveformCatalogUseCase,
-       _loadPassWaveformUseCase = loadPassWaveformUseCase,
-       _listComparisonJobsUseCase = listComparisonJobsUseCase,
-       _loadComparisonPassesUseCase = loadComparisonPassesUseCase,
-       _queryPassProfileUseCase = queryPassProfileUseCase,
-       _passId = passId;
+    this._passId = '',
+  });
 
   final LoadPassWaveformCatalogUseCase _loadPassWaveformCatalogUseCase;
   final LoadPassWaveformUseCase _loadPassWaveformUseCase;

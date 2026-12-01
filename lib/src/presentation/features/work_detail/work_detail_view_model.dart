@@ -17,19 +17,14 @@ import '../../../domain/use_cases/update_report_field_use_case.dart';
 
 class WorkDetailViewModel extends ChangeNotifier {
   WorkDetailViewModel({
-    required LoadWorkDetailCatalogUseCase loadWorkDetailCatalogUseCase,
-    required QueryWorkDetailUseCase queryWorkDetailUseCase,
-    required ListReportSetsUseCase listReportSetsUseCase,
-    required GetReportSetUseCase getReportSetUseCase,
-    required JobAdminUseCase jobAdminUseCase,
-    required UpdateReportFieldUseCase updateReportFieldUseCase,
+    required this._loadWorkDetailCatalogUseCase,
+    required this._queryWorkDetailUseCase,
+    required this._listReportSetsUseCase,
+    required this._getReportSetUseCase,
+    required this._jobAdminUseCase,
+    required this._updateReportFieldUseCase,
     required this.jobId,
-  }) : _loadWorkDetailCatalogUseCase = loadWorkDetailCatalogUseCase,
-       _queryWorkDetailUseCase = queryWorkDetailUseCase,
-       _listReportSetsUseCase = listReportSetsUseCase,
-       _getReportSetUseCase = getReportSetUseCase,
-       _jobAdminUseCase = jobAdminUseCase,
-       _updateReportFieldUseCase = updateReportFieldUseCase;
+  });
 
   static const int VIDEO_DURATION_SECONDS = 12;
   static const int AUDIO_DURATION_SECONDS = 41;

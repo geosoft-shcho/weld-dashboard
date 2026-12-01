@@ -24,20 +24,14 @@ enum JobLookupDetailTab { info, passes, attachments, comments }
 class JobLookupDetailViewModel extends ChangeNotifier {
   JobLookupDetailViewModel({
     required this.jobId,
-    required ListJobPassesUseCase listJobPassesUseCase,
-    required ListAssetLookupPageUseCase listAssetLookupPageUseCase,
-    required JobAdminUseCase jobAdminUseCase,
-    required LoadWorkHistoryMastersUseCase loadWorkHistoryMastersUseCase,
-    required ListUploadFormatsUseCase listUploadFormatsUseCase,
-    required UploadAssetUseCase uploadAssetUseCase,
-    required UploadAssetQueueUseCase uploadAssetQueueUseCase,
-  }) : _listJobPassesUseCase = listJobPassesUseCase,
-       _listAssetLookupPageUseCase = listAssetLookupPageUseCase,
-       _jobAdminUseCase = jobAdminUseCase,
-       _loadWorkHistoryMastersUseCase = loadWorkHistoryMastersUseCase,
-       _listUploadFormatsUseCase = listUploadFormatsUseCase,
-       _uploadAssetUseCase = uploadAssetUseCase,
-       _uploadAssetQueueUseCase = uploadAssetQueueUseCase;
+    required this._listJobPassesUseCase,
+    required this._listAssetLookupPageUseCase,
+    required this._jobAdminUseCase,
+    required this._loadWorkHistoryMastersUseCase,
+    required this._listUploadFormatsUseCase,
+    required this._uploadAssetUseCase,
+    required this._uploadAssetQueueUseCase,
+  });
 
   final String jobId;
   final ListJobPassesUseCase _listJobPassesUseCase;

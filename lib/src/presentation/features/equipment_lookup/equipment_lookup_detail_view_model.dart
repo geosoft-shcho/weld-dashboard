@@ -13,16 +13,12 @@ import '../../../domain/use_cases/update_equipment_use_case.dart';
 class EquipmentLookupDetailViewModel extends ChangeNotifier {
   EquipmentLookupDetailViewModel({
     required this.equipmentId,
-    required GetEquipmentLookupUseCase getEquipmentLookupUseCase,
-    required ListJobsUseCase listJobsUseCase,
-    required ListAssetLookupPageUseCase listAssetLookupPageUseCase,
-    required UpdateEquipmentUseCase updateEquipmentUseCase,
-    required DeleteEquipmentUseCase deleteEquipmentUseCase,
-  }) : _getEquipmentLookupUseCase = getEquipmentLookupUseCase,
-       _listJobsUseCase = listJobsUseCase,
-       _listAssetLookupPageUseCase = listAssetLookupPageUseCase,
-       _updateEquipmentUseCase = updateEquipmentUseCase,
-       _deleteEquipmentUseCase = deleteEquipmentUseCase;
+    required this._getEquipmentLookupUseCase,
+    required this._listJobsUseCase,
+    required this._listAssetLookupPageUseCase,
+    required this._updateEquipmentUseCase,
+    required this._deleteEquipmentUseCase,
+  });
 
   final String equipmentId;
   final GetEquipmentLookupUseCase _getEquipmentLookupUseCase;

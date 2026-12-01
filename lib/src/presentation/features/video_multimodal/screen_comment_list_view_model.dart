@@ -22,14 +22,11 @@ class ScreenCommentListArgs {
 
 class ScreenCommentListViewModel extends ChangeNotifier {
   ScreenCommentListViewModel({
-    required ListScreenCommentsUseCase listScreenCommentsUseCase,
-    required UpdateScreenCommentUseCase updateScreenCommentUseCase,
-    required DeleteScreenCommentUseCase deleteScreenCommentUseCase,
+    required this._listScreenCommentsUseCase,
+    required this._updateScreenCommentUseCase,
+    required this._deleteScreenCommentUseCase,
     required ScreenCommentListArgs args,
-  }) : _listScreenCommentsUseCase = listScreenCommentsUseCase,
-       _updateScreenCommentUseCase = updateScreenCommentUseCase,
-       _deleteScreenCommentUseCase = deleteScreenCommentUseCase,
-       jobId = args.jobId,
+  }) : jobId = args.jobId,
        assetId = args.assetId,
        commentId = args.commentId,
        listAll = args.listAll;

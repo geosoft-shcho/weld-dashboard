@@ -179,6 +179,7 @@ class _FakeTraceRepository implements TraceRepository {
   @override
   Future<int> countTraces({required UploadTraceStatus status}) async => 0;
 
+  @override
   Future<TraceSnapshot> getTrace({required String traceId}) async {
     for (final trace in _traces) {
       if (trace.traceId == traceId) {

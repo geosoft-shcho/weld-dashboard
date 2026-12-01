@@ -337,8 +337,9 @@ class _JobInfoTabState extends State<JobInfoTab> {
                           onChanged: _isSaving
                               ? null
                               : (value) {
-                                  if (value != null)
+                                  if (value != null) {
                                     setState(() => _workerId = value);
+                                  }
                                 },
                         ),
                       ),

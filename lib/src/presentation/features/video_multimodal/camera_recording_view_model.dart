@@ -45,7 +45,7 @@ class CameraRecordingViewModel extends ChangeNotifier {
     required this._stopCameraRecordingUseCase,
     required this._releaseCameraRecordingUseCase,
     required this._readCameraPreviewHandleUseCase,
-    required CreateScreenCommentUseCase createScreenCommentUseCase,
+    required this._createScreenCommentUseCase,
     required this.jobId,
     this.passId = '',
     required this.onUploaded,
@@ -54,7 +54,7 @@ class CameraRecordingViewModel extends ChangeNotifier {
     this.capturesScreenComment = false,
     this.onRecordingStarted,
     this.takeScreenCommentContext,
-  }) : _createScreenCommentUseCase = createScreenCommentUseCase;
+  });
 
   final PrepareCameraRecordingUseCase _prepareCameraRecordingUseCase;
   final StartCameraRecordingUseCase _startCameraRecordingUseCase;

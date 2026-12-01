@@ -12,10 +12,9 @@ enum WorkerKindFilter { all, master, general, robot, unknown }
 
 class WorkerLookupViewModel extends ChangeNotifier {
   WorkerLookupViewModel({
-    required ListWorkerLookupUseCase listWorkerLookupUseCase,
-    required CreateWorkerUseCase createWorkerUseCase,
-  }) : _listWorkerLookupUseCase = listWorkerLookupUseCase,
-       _createWorkerUseCase = createWorkerUseCase;
+    required this._listWorkerLookupUseCase,
+    required this._createWorkerUseCase,
+  });
 
   final ListWorkerLookupUseCase _listWorkerLookupUseCase;
   final CreateWorkerUseCase _createWorkerUseCase;

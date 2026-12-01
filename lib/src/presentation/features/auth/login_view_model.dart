@@ -3,8 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'auth_session_view_model.dart';
 
 class LoginViewModel extends ChangeNotifier {
-  LoginViewModel({required AuthSessionViewModel authSession})
-    : _authSession = authSession;
+  LoginViewModel({required this._authSession});
 
   final AuthSessionViewModel _authSession;
 

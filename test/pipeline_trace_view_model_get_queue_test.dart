@@ -189,6 +189,7 @@ class _TraceRepo implements TraceRepository {
   @override
   Future<int> countTraces({required UploadTraceStatus status}) async => 0;
 
+  @override
   Future<TraceSnapshot> getTrace({required String traceId}) async {
     final detail = details[traceId];
     if (detail == null) {

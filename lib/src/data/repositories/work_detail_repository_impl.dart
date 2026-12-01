@@ -7,10 +7,9 @@ import '../models/work_attachment_dto.dart';
 
 class WorkDetailRepositoryImpl implements WorkDetailRepository {
   WorkDetailRepositoryImpl({
-    required WorkHistoryRepository workHistoryRepository,
-    required CsvAssetDataSource csvAssetDataSource,
-  }) : _workHistoryRepository = workHistoryRepository,
-       _csvAssetDataSource = csvAssetDataSource;
+    required this._workHistoryRepository,
+    required this._csvAssetDataSource,
+  });
 
   final WorkHistoryRepository _workHistoryRepository;
   final CsvAssetDataSource _csvAssetDataSource;

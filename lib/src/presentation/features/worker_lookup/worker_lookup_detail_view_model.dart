@@ -12,14 +12,11 @@ import '../../../domain/use_cases/update_worker_use_case.dart';
 class WorkerLookupDetailViewModel extends ChangeNotifier {
   WorkerLookupDetailViewModel({
     required this.workerId,
-    required GetWorkerLookupUseCase getWorkerLookupUseCase,
-    required ListJobsUseCase listJobsUseCase,
-    required UpdateWorkerUseCase updateWorkerUseCase,
-    required DeleteWorkerUseCase deleteWorkerUseCase,
-  }) : _getWorkerLookupUseCase = getWorkerLookupUseCase,
-       _listJobsUseCase = listJobsUseCase,
-       _updateWorkerUseCase = updateWorkerUseCase,
-       _deleteWorkerUseCase = deleteWorkerUseCase;
+    required this._getWorkerLookupUseCase,
+    required this._listJobsUseCase,
+    required this._updateWorkerUseCase,
+    required this._deleteWorkerUseCase,
+  });
 
   final String workerId;
   final GetWorkerLookupUseCase _getWorkerLookupUseCase;

@@ -12,12 +12,10 @@ import '../../../domain/use_cases/load_work_history_masters_use_case.dart';
 
 class WorkHistoryViewModel extends ChangeNotifier {
   WorkHistoryViewModel({
-    required LoadWorkHistoryMastersUseCase loadWorkHistoryMastersUseCase,
-    required ListJobsUseCase listJobsUseCase,
-    required CreateJobUseCase createJobUseCase,
-  }) : _loadWorkHistoryMastersUseCase = loadWorkHistoryMastersUseCase,
-       _listJobsUseCase = listJobsUseCase,
-       _createJobUseCase = createJobUseCase;
+    required this._loadWorkHistoryMastersUseCase,
+    required this._listJobsUseCase,
+    required this._createJobUseCase,
+  });
 
   final LoadWorkHistoryMastersUseCase _loadWorkHistoryMastersUseCase;
   final ListJobsUseCase _listJobsUseCase;

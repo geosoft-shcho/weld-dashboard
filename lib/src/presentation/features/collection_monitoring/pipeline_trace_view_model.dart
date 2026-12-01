@@ -8,8 +8,8 @@ import '../../../domain/use_cases/trace_use_case.dart';
 
 class PipelineTraceViewModel extends ChangeNotifier {
   PipelineTraceViewModel({
-    required TraceUseCase traceUseCase,
-  }) : _traceUseCase = traceUseCase;
+    required this._traceUseCase,
+  });
 
   /// ListTraces 최근 창 크기. page_token 페이지네이션 없음.
   static const int recentPageSize = 80;

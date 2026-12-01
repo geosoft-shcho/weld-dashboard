@@ -12,18 +12,13 @@ import '../../../domain/use_cases/update_project_use_case.dart';
 class ProjectLookupDetailViewModel extends ChangeNotifier {
   ProjectLookupDetailViewModel({
     required this.projectId,
-    required GetProjectLookupUseCase getProjectLookupUseCase,
-    required UpdateProjectUseCase updateProjectUseCase,
-    required DeleteProjectUseCase deleteProjectUseCase,
-    required CreateProjectItemsUseCase createProjectItemsUseCase,
-    required UpdateProjectItemUseCase updateProjectItemUseCase,
-    required DeleteProjectItemUseCase deleteProjectItemUseCase,
-  }) : _getProjectLookupUseCase = getProjectLookupUseCase,
-       _updateProjectUseCase = updateProjectUseCase,
-       _deleteProjectUseCase = deleteProjectUseCase,
-       _createProjectItemsUseCase = createProjectItemsUseCase,
-       _updateProjectItemUseCase = updateProjectItemUseCase,
-       _deleteProjectItemUseCase = deleteProjectItemUseCase;
+    required this._getProjectLookupUseCase,
+    required this._updateProjectUseCase,
+    required this._deleteProjectUseCase,
+    required this._createProjectItemsUseCase,
+    required this._updateProjectItemUseCase,
+    required this._deleteProjectItemUseCase,
+  });
 
   final String projectId;
   final GetProjectLookupUseCase _getProjectLookupUseCase;

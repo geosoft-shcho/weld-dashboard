@@ -21,28 +21,19 @@ import '../../../domain/use_cases/resolve_pass_video_seek.dart';
 
 class QualityIssueViewModel extends ChangeNotifier {
   QualityIssueViewModel({
-    required LoadPassWaveformCatalogUseCase loadPassWaveformCatalogUseCase,
-    required LoadPassWaveformUseCase loadPassWaveformUseCase,
-    required ListComparisonJobsUseCase listComparisonJobsUseCase,
-    required LoadComparisonPassesUseCase loadComparisonPassesUseCase,
-    required QueryQualityIssueUseCase queryQualityIssueUseCase,
-    required ListQualityResultsUseCase listQualityResultsUseCase,
-    required ListQualityJobMediaUseCase listQualityJobMediaUseCase,
-    required GetReportSetUseCase getReportSetUseCase,
+    required this._loadPassWaveformCatalogUseCase,
+    required this._loadPassWaveformUseCase,
+    required this._listComparisonJobsUseCase,
+    required this._loadComparisonPassesUseCase,
+    required this._queryQualityIssueUseCase,
+    required this._listQualityResultsUseCase,
+    required this._listQualityJobMediaUseCase,
+    required this._getReportSetUseCase,
     required this.commonKey,
     required this.jobId,
-    String passId = '',
-    String linkId = '',
-  }) : _loadPassWaveformCatalogUseCase = loadPassWaveformCatalogUseCase,
-       _loadPassWaveformUseCase = loadPassWaveformUseCase,
-       _listComparisonJobsUseCase = listComparisonJobsUseCase,
-       _loadComparisonPassesUseCase = loadComparisonPassesUseCase,
-       _queryQualityIssueUseCase = queryQualityIssueUseCase,
-       _listQualityResultsUseCase = listQualityResultsUseCase,
-       _listQualityJobMediaUseCase = listQualityJobMediaUseCase,
-       _getReportSetUseCase = getReportSetUseCase,
-       _passId = passId,
-       _linkId = linkId;
+    this._passId = '',
+    this._linkId = '',
+  });
 
   final LoadPassWaveformCatalogUseCase _loadPassWaveformCatalogUseCase;
   final LoadPassWaveformUseCase _loadPassWaveformUseCase;

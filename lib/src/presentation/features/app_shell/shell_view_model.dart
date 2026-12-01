@@ -11,16 +11,12 @@ import '../../../domain/use_cases/resolve_latest_quality_issue_use_case.dart';
 
 class ShellViewModel extends ChangeNotifier {
   ShellViewModel({
-    required LoadCatalogUseCase loadCatalogUseCase,
-    required ListJobsUseCase listJobsUseCase,
-    required ResolveLatestPassProfileUseCase resolveLatestPassProfileUseCase,
-    required ResolveLatestQualityIssueUseCase resolveLatestQualityIssueUseCase,
-    required bool pdfrxReady,
-  }) : _loadCatalogUseCase = loadCatalogUseCase,
-       _listJobsUseCase = listJobsUseCase,
-       _resolveLatestPassProfileUseCase = resolveLatestPassProfileUseCase,
-       _resolveLatestQualityIssueUseCase = resolveLatestQualityIssueUseCase,
-       _pdfrxReady = pdfrxReady;
+    required this._loadCatalogUseCase,
+    required this._listJobsUseCase,
+    required this._resolveLatestPassProfileUseCase,
+    required this._resolveLatestQualityIssueUseCase,
+    required this._pdfrxReady,
+  });
 
   static const int LATEST_JOBS_PAGE_SIZE = 50;
 

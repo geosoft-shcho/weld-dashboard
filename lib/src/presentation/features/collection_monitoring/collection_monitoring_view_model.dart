@@ -17,22 +17,16 @@ import '../../../domain/use_cases/present_collection_nodes_use_case.dart';
 
 class CollectionMonitoringViewModel extends ChangeNotifier {
   CollectionMonitoringViewModel({
-    required ListCollectedNodesUseCase listCollectedNodesUseCase,
-    required PresentCollectionNodesUseCase presentCollectionNodesUseCase,
-    required ListProjectLookupUseCase listProjectLookupUseCase,
-    required GetCollectionSummaryUseCase getCollectionSummaryUseCase,
-    required ListAssetCountsUseCase listAssetCountsUseCase,
-    required ListWorkerLookupUseCase listWorkerLookupUseCase,
+    required this._listCollectedNodesUseCase,
+    required this._presentCollectionNodesUseCase,
+    required this._listProjectLookupUseCase,
+    required this._getCollectionSummaryUseCase,
+    required this._listAssetCountsUseCase,
+    required this._listWorkerLookupUseCase,
     this.onAfterBoardLoaded,
     this.onSelectedDateChanged,
     DateTime? initialSelectedDate,
-  }) : _listCollectedNodesUseCase = listCollectedNodesUseCase,
-       _presentCollectionNodesUseCase = presentCollectionNodesUseCase,
-       _listProjectLookupUseCase = listProjectLookupUseCase,
-       _getCollectionSummaryUseCase = getCollectionSummaryUseCase,
-       _listAssetCountsUseCase = listAssetCountsUseCase,
-       _listWorkerLookupUseCase = listWorkerLookupUseCase,
-       _query = CollectionBoardQuery.initial().copyWith(
+  }) : _query = CollectionBoardQuery.initial().copyWith(
          selectedDate: initialSelectedDate == null
              ? null
              : DateTime(
