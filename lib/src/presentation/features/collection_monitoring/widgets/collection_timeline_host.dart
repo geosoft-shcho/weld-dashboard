@@ -107,7 +107,8 @@ class _BoardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final doesShowInspector = maxWidth >= _kInspectorMinWidth;
+    final doesShowInspector =
+        maxWidth >= _kInspectorMinWidth && viewModel.selectedNode != null;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
