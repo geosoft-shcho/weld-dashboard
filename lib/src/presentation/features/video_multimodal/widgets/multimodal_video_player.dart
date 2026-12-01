@@ -79,7 +79,6 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
   int _seekGeneration = 0;
   bool _seekInFlight = false;
   int? _queuedSeekToken;
-  String? _blobUrl;
 
   @override
   void initState() {
@@ -180,7 +179,6 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
       videoController = await _createController(source);
       if (!mounted || generation != _openGeneration) {
         await videoController.dispose();
-        _revokeBlobUrl();
         return;
       }
       await videoController.initialize();
@@ -196,21 +194,18 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
         '$stackTrace',
       );
       await videoController?.dispose();
-      _revokeBlobUrl();
       if (mounted && generation == _openGeneration) {
         setState(() {
-          _errorText = error is AuthenticatedMediaTooLargeException
-              ? webInMemoryMediaPreviewMessage(error.byteLength)
-              : '${error.toString()}\n'
-                    'URL: $safeUrl'
-                    '${value?.errorDescription == null || value!.errorDescription!.isEmpty ? '' : '\nplayer: ${value.errorDescription}'}';
+          _errorText =
+              '${error.toString()}\n'
+              'URL: $safeUrl'
+              '${value?.errorDescription == null || value!.errorDescription!.isEmpty ? '' : '\nplayer: ${value.errorDescription}'}';
         });
       }
       return;
     }
     if (!mounted || generation != _openGeneration) {
       await videoController.dispose();
-      _revokeBlobUrl();
       return;
     }
     final chewieController = _createChewie(videoController, widget.captions);
@@ -238,24 +233,15 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
     final mediaTag = locator<MediaTagDataSource>();
     final token = mediaTag.sessionToken?.trim() ?? '';
     if (kIsWeb) {
-      final blobUrl = await createAuthenticatedMediaBlobPlaybackUrl(source);
-      _blobUrl = blobUrl;
-      return VideoPlayerController.networkUrl(Uri.parse(blobUrl));
+      final playbackUrl = await resolveAuthenticatedMediaPlaybackUrl(source);
+      return VideoPlayerController.networkUrl(Uri.parse(playbackUrl));
     }
     return VideoPlayerController.networkUrl(
-      Uri.parse(source),
+      Uri.parse(mediaTag.resolveContentUrl(source)),
       httpHeaders: token.isEmpty
           ? const <String, String>{}
           : <String, String>{'Authorization': 'Bearer $token'},
     );
-  }
-
-  void _revokeBlobUrl() {
-    final url = _blobUrl;
-    _blobUrl = null;
-    if (url != null && url.isNotEmpty) {
-      revokeAuthenticatedMediaBlobUrl(url);
-    }
   }
 
   ChewieController _createChewie(
@@ -527,7 +513,6 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
     _chewieController = null;
     controller?.dispose();
     _videoController = null;
-    _revokeBlobUrl();
   }
 
   /// 화면·콘솔용. 쿼리(토큰 등)는 마스킹한다.
@@ -553,9 +538,7 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    _errorText.contains('브라우저에서 미리볼 수 없습니다')
-                        ? _errorText
-                        : '비디오를 열 수 없습니다.\n$_errorText',
+                    '비디오를 열 수 없습니다.\n$_errorText',
                     softWrap: true,
                     textAlign: TextAlign.center,
                     style: const TextStyle(

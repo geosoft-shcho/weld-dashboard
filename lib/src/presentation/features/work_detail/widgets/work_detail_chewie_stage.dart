@@ -58,7 +58,6 @@ class _WorkDetailChewieStageState extends State<WorkDetailChewieStage> {
   int? _pendingSeekToMs;
   Timer? _clockTimer;
   VoidCallback? _clockListener;
-  String? _blobUrl;
   int _loadGeneration = 0;
 
   @override
@@ -117,13 +116,11 @@ class _WorkDetailChewieStageState extends State<WorkDetailChewieStage> {
       videoController = await _createController(source);
       if (!mounted || generation != _loadGeneration) {
         await videoController.dispose();
-        _revokeBlobUrl();
         return;
       }
       await videoController.initialize();
       if (!mounted || generation != _loadGeneration) {
         await videoController.dispose();
-        _revokeBlobUrl();
         return;
       }
       final chewieController = ChewieController(
@@ -147,14 +144,11 @@ class _WorkDetailChewieStageState extends State<WorkDetailChewieStage> {
       await _applySeek(_pendingSeekToMs ?? widget.seekToMs);
     } catch (error) {
       await videoController?.dispose();
-      _revokeBlobUrl();
       if (!mounted || generation != _loadGeneration) {
         return;
       }
       setState(() {
-        _errorMessage = error is AuthenticatedMediaTooLargeException
-            ? webInMemoryMediaPreviewMessage(error.byteLength)
-            : '비디오를 열 수 없습니다.';
+        _errorMessage = '비디오를 열 수 없습니다.';
       });
     }
   }
@@ -168,24 +162,15 @@ class _WorkDetailChewieStageState extends State<WorkDetailChewieStage> {
     final mediaTag = locator<MediaTagDataSource>();
     final token = mediaTag.sessionToken?.trim() ?? '';
     if (kIsWeb) {
-      final blobUrl = await createAuthenticatedMediaBlobPlaybackUrl(source);
-      _blobUrl = blobUrl;
-      return VideoPlayerController.networkUrl(Uri.parse(blobUrl));
+      final playbackUrl = await resolveAuthenticatedMediaPlaybackUrl(source);
+      return VideoPlayerController.networkUrl(Uri.parse(playbackUrl));
     }
     return VideoPlayerController.networkUrl(
-      Uri.parse(source),
+      Uri.parse(mediaTag.resolveContentUrl(source)),
       httpHeaders: token.isEmpty
           ? const <String, String>{}
           : <String, String>{'Authorization': 'Bearer $token'},
     );
-  }
-
-  void _revokeBlobUrl() {
-    final url = _blobUrl;
-    _blobUrl = null;
-    if (url != null && url.isNotEmpty) {
-      revokeAuthenticatedMediaBlobUrl(url);
-    }
   }
 
   Future<void> _applySeek(int? seekToMs) async {
@@ -250,7 +235,6 @@ class _WorkDetailChewieStageState extends State<WorkDetailChewieStage> {
     _chewieController = null;
     _videoController?.dispose();
     _videoController = null;
-    _revokeBlobUrl();
   }
 
   @override

@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:provider/provider.dart';
 import 'package:waveform_visualizer/waveform_visualizer.dart';
 
+import 'src/presentation/core/authenticated_files_sw.dart';
 import 'src/presentation/core/di/locator.dart';
 import 'src/presentation/core/themes/app_theme.dart';
 import 'src/presentation/features/app_shell/shell_view_model.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
   await dotenv.load(fileName: '.env');
   final pdfrxReady = await _initializePdfrx();
   setupLocator(pdfrxReady: pdfrxReady);
+  await ensureAuthenticatedFilesServiceWorker();
   runApp(const WeldDashboardApp());
 }
 

@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'package:connectrpc/connect.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../../../data/datasources/remote/media_tag_data_source.dart';
 import '../../../domain/entities/auth_user.dart';
 import '../../../domain/entities/sign_in_result.dart';
 import '../../../domain/use_cases/change_password_use_case.dart';
 import '../../../domain/use_cases/restore_auth_session_use_case.dart';
 import '../../../domain/use_cases/sign_in_use_case.dart';
 import '../../../domain/use_cases/sign_out_use_case.dart';
+import '../../core/authenticated_files_sw.dart';
+import '../../core/di/locator.dart';
 
 /// 앱 전역 로그인 세션. AuthService 토큰·계정을 복원한다.
 class AuthSessionViewModel extends ChangeNotifier {
@@ -50,6 +53,7 @@ class AuthSessionViewModel extends ChangeNotifier {
     } catch (_) {
       _user = null;
     } finally {
+      await _syncFilesServiceWorkerToken();
       _isRestoring = false;
       notifyListeners();
     }
@@ -63,6 +67,7 @@ class AuthSessionViewModel extends ChangeNotifier {
     } catch (_) {
       _user = null;
     }
+    await _syncFilesServiceWorkerToken();
     notifyListeners();
   }
 
@@ -91,6 +96,7 @@ class AuthSessionViewModel extends ChangeNotifier {
         return false;
       }
       _user = result.user;
+      await _syncFilesServiceWorkerToken();
       return true;
     } catch (error) {
       _errorMessage = error.toString();
@@ -111,10 +117,17 @@ class AuthSessionViewModel extends ChangeNotifier {
       await _signOutUseCase.execute();
       _user = null;
       _errorMessage = '';
+      await _syncFilesServiceWorkerToken();
     } finally {
       _isBusy = false;
       notifyListeners();
     }
+  }
+
+  Future<void> _syncFilesServiceWorkerToken() {
+    return syncAuthenticatedFilesServiceWorkerToken(
+      locator<MediaTagDataSource>().sessionToken,
+    );
   }
 
   /// 성공하면 null, 실패하면 안내 문구.

@@ -4,7 +4,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:photo_view/photo_view.dart';
 
 import '../../../../domain/entities/asset_lookup_row.dart';
-import '../../../core/authenticated_media.dart';
 import '../../../core/authenticated_network_image.dart';
 import '../../../core/browser_open_url.dart';
 import '../../../core/themes/app_theme.dart';
@@ -58,14 +57,9 @@ class AssetPreviewPane extends StatelessWidget {
               '미리 볼 주소가 없습니다',
             ),
             _AssetPreviewKind.unsupported => _UnsupportedPreview(asset: asset),
-            _AssetPreviewKind.video =>
-              isWebInMemoryMediaTooLarge(asset.sizeBytes)
-                  ? _PreviewMessage(
-                      webInMemoryMediaPreviewMessage(asset.sizeBytes),
-                    )
-                  : WorkDetailMaterialScope(
-                      child: WorkDetailChewieStage(assetPath: url),
-                    ),
+            _AssetPreviewKind.video => WorkDetailMaterialScope(
+              child: WorkDetailChewieStage(assetPath: url),
+            ),
             _AssetPreviewKind.audio => WorkDetailMaterialScope(
               child: AssetJustAudioStage(
                 contentUrl: url,
@@ -245,7 +239,7 @@ class _UnsupportedPreview extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppTheme.STATUS_OFF, fontSize: 13),
             ),
-            if (canOpen && !isWebInMemoryMediaTooLarge(asset.sizeBytes)) ...[
+            if (canOpen) ...[
               const SizedBox(height: 12),
               Button(
                 onPressed: () async {
@@ -272,17 +266,6 @@ class _UnsupportedPreview extends StatelessWidget {
                   );
                 },
                 child: const Text('내려받아 열기'),
-              ),
-            ],
-            if (canOpen && isWebInMemoryMediaTooLarge(asset.sizeBytes)) ...[
-              const SizedBox(height: 8),
-              Text(
-                webInMemoryMediaTooLargeMessage(asset.sizeBytes),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppTheme.STATUS_OFF,
-                  fontSize: 12,
-                ),
               ),
             ],
           ],

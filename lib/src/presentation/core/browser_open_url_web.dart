@@ -1,6 +1,8 @@
 import 'package:web/web.dart' as web;
 
-import 'authenticated_media.dart';
+import '../../data/datasources/remote/media_tag_data_source.dart';
+import 'authenticated_files_sw.dart';
+import 'di/locator.dart';
 
 void openBrowserUrl(String url) {
   if (url.isEmpty) {
@@ -15,30 +17,26 @@ Future<String?> downloadBrowserUrl(String url, {String fileName = ''}) async {
     return '받을 주소가 없습니다';
   }
   final name = fileName.trim().isEmpty ? 'download' : fileName.trim();
-  final trimmed = url.trim();
+  final mediaTag = locator<MediaTagDataSource>();
+  final resolved = mediaTag.resolveContentUrl(url.trim());
   final isNetwork =
-      trimmed.startsWith('http://') || trimmed.startsWith('https://');
+      resolved.startsWith('http://') || resolved.startsWith('https://');
   if (!isNetwork) {
     return '받을 수 있는 주소가 아닙니다';
   }
   try {
-    await ensureAuthenticatedMediaFitsInMemory(trimmed);
-    final bytes = await readAuthenticatedMediaBytes(trimmed);
-    final objectUrl = createAuthenticatedMediaBlobUrl(
-      bytes,
-      mimeType: mimeTypeForMediaUrl(trimmed),
-    );
+    await syncAuthenticatedFilesServiceWorkerToken(mediaTag.sessionToken);
+    await ensureAuthenticatedFilesServiceWorker();
     final anchor = web.document.createElement('a') as web.HTMLAnchorElement
-      ..href = objectUrl
+      ..href = resolved
       ..download = name
+      ..rel = 'noopener'
+      ..target = '_blank'
       ..style.display = 'none';
     web.document.body!.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    revokeAuthenticatedMediaBlobUrl(objectUrl);
     return null;
-  } on AuthenticatedMediaTooLargeException catch (error) {
-    return webInMemoryMediaTooLargeMessage(error.byteLength);
   } catch (_) {
     return '파일을 받지 못했습니다';
   }
