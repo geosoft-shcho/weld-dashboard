@@ -1,7 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../work_detail_view_model.dart';
-import 'work_detail_chewie_stage.dart';
 import 'work_detail_empty_bar.dart';
 import 'work_detail_file_strip.dart';
 import 'work_detail_host.dart';
@@ -19,7 +18,6 @@ class WorkDetailVideoViewer extends StatelessWidget {
     if (attachment == null) {
       return const WorkDetailEmptyBar(message: '이 작업에 비디오 파일이 없습니다');
     }
-    final assetPath = attachment.networkUrl ?? attachment.assetPath;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -31,12 +29,9 @@ class WorkDetailVideoViewer extends StatelessWidget {
             attachment: attachment,
             index: viewModel.selectedFileIndex,
             total: files.length,
-            child: assetPath == null
-                ? const Center(child: Text('재생할 비디오 파일이 없습니다'))
-                : WorkDetailChewieStage(
-                    key: ValueKey(attachment.attachmentId),
-                    assetPath: assetPath,
-                  ),
+            child: const Center(
+              child: Text('이 화면에서는 영상을 재생하지 않습니다'),
+            ),
           ),
         ),
       ],

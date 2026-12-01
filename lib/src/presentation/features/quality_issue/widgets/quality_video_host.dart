@@ -1,7 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../../core/themes/app_theme.dart';
-import '../../work_detail/widgets/work_detail_chewie_stage.dart';
+import '../../../core/widgets/authenticated_chewie_stage.dart';
 
 class QualityVideoHost extends StatefulWidget {
   const QualityVideoHost({
@@ -73,7 +73,7 @@ class _QualityVideoHostState extends State<QualityVideoHost> {
       );
     }
     return _viewport(
-      child: WorkDetailChewieStage(
+      child: AuthenticatedChewieStage(
         key: ValueKey(assetPath),
         assetPath: assetPath,
         seekToMs: widget.seekToMs,

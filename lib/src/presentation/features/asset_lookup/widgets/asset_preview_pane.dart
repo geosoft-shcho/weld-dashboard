@@ -7,9 +7,9 @@ import '../../../../domain/entities/asset_lookup_row.dart';
 import '../../../core/authenticated_network_image.dart';
 import '../../../core/browser_open_url.dart';
 import '../../../core/themes/app_theme.dart';
+import '../../../core/widgets/authenticated_chewie_stage.dart';
 import '../../../core/widgets/authenticated_pdfrx_document.dart';
 import '../../../core/widgets/waveform_material_scope.dart';
-import '../../work_detail/widgets/work_detail_chewie_stage.dart';
 import '../../work_detail/widgets/work_detail_material_scope.dart';
 import 'asset_just_audio_stage.dart';
 
@@ -58,7 +58,7 @@ class AssetPreviewPane extends StatelessWidget {
             ),
             _AssetPreviewKind.unsupported => _UnsupportedPreview(asset: asset),
             _AssetPreviewKind.video => WorkDetailMaterialScope(
-              child: WorkDetailChewieStage(assetPath: url),
+              child: AuthenticatedChewieStage(assetPath: url),
             ),
             _AssetPreviewKind.audio => WorkDetailMaterialScope(
               child: AssetJustAudioStage(
