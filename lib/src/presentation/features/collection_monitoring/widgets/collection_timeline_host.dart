@@ -72,21 +72,11 @@ class _ChromeBar extends StatelessWidget {
             child: _DrillCrumbs(viewModel: viewModel, board: board),
           ),
           const SizedBox(width: 8),
-          Flexible(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const _Legend(),
-                  const SizedBox(width: 12),
-                  _ZoomControl(
-                    zoomHours: board.query.zoomHours,
-                    onChanged: viewModel.didSelectZoom,
-                  ),
-                ],
-              ),
-            ),
+          const _Legend(),
+          const SizedBox(width: 12),
+          _ZoomControl(
+            zoomHours: board.query.zoomHours,
+            onChanged: viewModel.didSelectZoom,
           ),
         ],
       ),
@@ -143,7 +133,9 @@ class _SurfacePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = padding == null ? child : Padding(padding: padding!, child: child);
+    final content = padding == null
+        ? child
+        : Padding(padding: padding!, child: child);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppTheme.SURFACE_RAISED,
@@ -228,10 +220,7 @@ class _CrumbButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Button(
       onPressed: onPressed,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
 }
@@ -265,10 +254,7 @@ class _LevelBadge extends StatelessWidget {
 }
 
 class _ZoomControl extends StatelessWidget {
-  const _ZoomControl({
-    required this.zoomHours,
-    required this.onChanged,
-  });
+  const _ZoomControl({required this.zoomHours, required this.onChanged});
 
   final double zoomHours;
   final ValueChanged<double> onChanged;
@@ -288,10 +274,7 @@ class _ZoomControl extends StatelessWidget {
           value: selected,
           items: [
             for (final option in _zoomHoursOptions)
-              ComboBoxItem<double>(
-                value: option.$1,
-                child: Text(option.$2),
-              ),
+              ComboBoxItem<double>(value: option.$1, child: Text(option.$2)),
           ],
           onChanged: (value) {
             if (value != null) {
@@ -321,10 +304,7 @@ class _Legend extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({
-    required this.label,
-    required this.color,
-  });
+  const _LegendItem({required this.label, required this.color});
 
   final String label;
   final Color color;
