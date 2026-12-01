@@ -493,12 +493,7 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   }
 
   void _applyDateWindow() {
-    if (currentParent.jobId.isNotEmpty) {
-      loadBoard(doesReloadSummary: false);
-      return;
-    }
-    _present();
-    notifyListeners();
+    loadBoard(doesReloadSummary: true);
   }
 
   void _present() {
