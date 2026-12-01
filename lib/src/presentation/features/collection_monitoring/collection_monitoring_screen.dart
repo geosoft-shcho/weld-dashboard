@@ -199,20 +199,23 @@ class _MonitoringTabViewState extends State<_MonitoringTabView> {
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: _line, width: 1)),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _MonitoringTab(
-                label: '적재 파이프라인',
-                isSelected: currentIndex == 0,
-                onPressed: () => setState(() => currentIndex = 0),
-              ),
-              _MonitoringTab(
-                label: '일자별 수집 타임라인',
-                isSelected: currentIndex == 1,
-                onPressed: () => setState(() => currentIndex = 1),
-              ),
-            ],
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _MonitoringTab(
+                  label: '적재 파이프라인',
+                  isSelected: currentIndex == 0,
+                  onPressed: () => setState(() => currentIndex = 0),
+                ),
+                _MonitoringTab(
+                  label: '일자별 수집 타임라인',
+                  isSelected: currentIndex == 1,
+                  onPressed: () => setState(() => currentIndex = 1),
+                ),
+              ],
+            ),
           ),
         ),
         Expanded(

@@ -72,11 +72,21 @@ class _ChromeBar extends StatelessWidget {
             child: _DrillCrumbs(viewModel: viewModel, board: board),
           ),
           const SizedBox(width: 8),
-          const _Legend(),
-          const SizedBox(width: 12),
-          _ZoomControl(
-            zoomHours: board.query.zoomHours,
-            onChanged: viewModel.didSelectZoom,
+          Flexible(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _Legend(),
+                  const SizedBox(width: 12),
+                  _ZoomControl(
+                    zoomHours: board.query.zoomHours,
+                    onChanged: viewModel.didSelectZoom,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
