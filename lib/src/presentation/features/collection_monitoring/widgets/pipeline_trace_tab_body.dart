@@ -216,10 +216,7 @@ class _PaneDragHandle extends StatelessWidget {
     );
     return Draggable<_PipelinePane>(
       data: pane,
-      feedback: _PanelDragGhost(
-        label: label,
-        size: feedbackSize,
-      ),
+      feedback: _PanelDragGhost(label: label, size: feedbackSize),
       childWhenDragging: handle,
       onDragStarted: onDragStarted,
       onDragEnd: (_) => onDragEnded(),
@@ -245,7 +242,9 @@ class _PanelDragGhost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = size.width.isFinite && size.width > 0 ? size.width : 280.0;
-    final height = size.height.isFinite && size.height > 0 ? size.height : 120.0;
+    final height = size.height.isFinite && size.height > 0
+        ? size.height
+        : 120.0;
     return Opacity(
       opacity: 0.92,
       child: SizedBox(
@@ -255,10 +254,7 @@ class _PanelDragGhost extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppTheme.SURFACE_RAISED,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: AppTheme.ACCENT_STEEL,
-              width: 1.5,
-            ),
+            border: Border.all(color: AppTheme.ACCENT_STEEL, width: 1.5),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,10 +315,7 @@ class _GraphPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final feedbackSize = Size(
-          constraints.maxWidth,
-          constraints.maxHeight,
-        );
+        final feedbackSize = Size(constraints.maxWidth, constraints.maxHeight);
         return Container(
           decoration: BoxDecoration(
             border: Border.all(color: _PipelineTraceTabBodyState._panelBorder),
@@ -392,10 +385,7 @@ class _TraceListSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final feedbackSize = Size(
-          constraints.maxWidth,
-          constraints.maxHeight,
-        );
+        final feedbackSize = Size(constraints.maxWidth, constraints.maxHeight);
         return Container(
           decoration: BoxDecoration(
             color: AppTheme.SURFACE_RAISED,
@@ -425,32 +415,22 @@ class _TraceListSection extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           child: Row(
                             children: [
+                              const Text(
+                                '수집 이력',
+                                style: TextStyle(
+                                  color: AppTheme.INK,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               Icon(
                                 expanded
                                     ? FluentIcons.chevron_down
                                     : FluentIcons.chevron_up,
-                                size: 12,
-                                color: AppTheme.STATUS_OFF,
+                                size: 10,
+                                color: AppTheme.INK,
                               ),
-                              const SizedBox(width: 8),
-                              const Expanded(
-                                child: Text(
-                                  '수집 이력',
-                                  style: TextStyle(
-                                    color: AppTheme.INK,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                expanded ? '접기' : '펼치기',
-                                style: const TextStyle(
-                                  color: AppTheme.STATUS_OFF,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
                             ],
                           ),
                         ),
