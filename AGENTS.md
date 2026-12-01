@@ -25,7 +25,7 @@
 
 1. Ask — 읽기·분석만
 2. Plan — 작업 프롬프트 계획, 사용자 확인
-3. `docs/<YYYY-MM-DD>/<작업>_프롬프트.md` 저장
+3. `docs/prompts/<YYYY-MM>/<DD>_<작업>_프롬프트.md` 저장
 4. Agent — 그 문서만 구현
 5. `./scripts/agent_check.sh` + 구현 후 검수
 6. 커밋·푸시는 사용자 요청 시에만
@@ -49,7 +49,7 @@ https://github.com/geosoft-co-kr/guidelines.git 는 **워킹 트리 밖**에서 
 | 주제 | 위치 |
 |------|------|
 | 절차·검수·회고 | `.cursor/skills/work-prompt/SKILL.md` |
-| 방식 설명 | `docs/2026-11-03/Cursor_에이전트_기능구현_방식.md` |
+| 방식 설명 | `docs/agent/Cursor_에이전트_기능구현_방식.md` |
 | Flutter 배치·네이밍 | `.cursor/skills/apply-guidelines/SKILL.md` |
 | 커밋·푸시 | `.cursor/skills/git-commit-push/SKILL.md` |
 | Cursor always-on | `.cursor/rules/*.mdc` |

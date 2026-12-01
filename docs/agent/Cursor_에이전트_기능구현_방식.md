@@ -5,13 +5,13 @@
 - **개발용 코딩 에이전트 하네스(A축)** 이다. 제품 내 LLM 에이전트(B축) 설계 문서가 아니다.
 - 도구 중립 요약: 루트 [`AGENTS.md`](../../AGENTS.md)
 - 절차 스킬: [`.cursor/skills/work-prompt/SKILL.md`](../../.cursor/skills/work-prompt/SKILL.md)
-- 기존(보완 전) 전문: [`docs/2026-11-04/Cursor_에이전트_기능구현_방식_기존.md`](../2026-11-04/Cursor_에이전트_기능구현_방식_기존.md)
+- 기존(보완 전) 전문: [`docs/agent/Cursor_에이전트_기능구현_방식_기존.md`](./Cursor_에이전트_기능구현_방식_기존.md)
 
 ---
 
 ## 1. 한 줄 요약 (현재)
 
-**코드를 바로 고치지 않는다.** Ask에서 읽고 분석하고, Plan에서 작업 프롬프트를 짜고, 사용자가 확인하면 `docs/<날짜>/<작업>_프롬프트.md`로 저장한 뒤, Agent는 **그 마크다운만** 보고 구현한다. 구현 후 `./scripts/agent_check.sh`와 구현 후 검수를 통과하기 전에는 완료로 치지 않는다. 구현 전에는 앱 목적(`README.md`)과 회사 Flutter 코딩 가이드라인(원격 저장소, 읽기 전용)을 맞춘다.
+**코드를 바로 고치지 않는다.** Ask에서 읽고 분석하고, Plan에서 작업 프롬프트를 짜고, 사용자가 확인하면 `docs/prompts/<YYYY-MM>/<DD>_<작업>_프롬프트.md`로 저장한 뒤, Agent는 **그 마크다운만** 보고 구현한다. 구현 후 `./scripts/agent_check.sh`와 구현 후 검수를 통과하기 전에는 완료로 치지 않는다. 구현 전에는 앱 목적(`README.md`)과 회사 Flutter 코딩 가이드라인(원격 저장소, 읽기 전용)을 맞춘다.
 
 에이전트는 “알아서 구현하는 AI”가 아니라, **문서로 고정된 작업 지시서의 실행기**다.
 
@@ -112,7 +112,7 @@
  Plan — 작업 프롬프트 + 사용자 확인
         │
         ▼
- Agent — docs/<YYYY-MM-DD>/<작업>_프롬프트.md 저장
+ Agent — docs/prompts/<YYYY-MM>/<DD>_<작업>_프롬프트.md 저장
         │
         ▼
  Agent — 문서만 구현 (+ guidelines)
@@ -141,7 +141,7 @@
 
 ### 6.3 마크다운 저장
 
-- 확인한 날 기준 `docs/<YYYY-MM-DD>/<작업이름>_프롬프트.md`
+- 확인한 날 기준 `docs/prompts/<YYYY-MM>/<DD>_<작업이름>_프롬프트.md`
 - 채팅과 파일이 다르면 **파일**을 따른다.
 
 ### 6.4 Agent — 구현
@@ -171,7 +171,7 @@
 
 **회고 (선택)**
 
-오판·거절한 diff·반복 실수가 있으면 프롬프트 말미 또는 `docs/<날짜>/회고_<작업>.md`에 남기고, 반복이면 rule/스킬로 승격한다.
+오판·거절한 diff·반복 실수가 있으면 프롬프트 말미 또는 `docs/agent/retros/<YYYY-MM-DD>_회고_<작업>.md`에 남기고, 반복이면 rule/스킬로 승격한다.
 
 ### 6.6 “프롬프트만”
 
@@ -258,9 +258,9 @@ lib/src/presentation/features/<feature>/
 | 산출물 | 위치 |
 |--------|------|
 | 도구 중립 지도 | `AGENTS.md` |
-| 이 문서(현재+개선 설명) | `docs/2026-11-03/Cursor_에이전트_기능구현_방식.md` |
-| 기존 방식 전문 | `docs/2026-11-04/Cursor_에이전트_기능구현_방식_기존.md` |
-| 작업 지시서 | `docs/<YYYY-MM-DD>/<작업>_프롬프트.md` |
+| 이 문서(현재+개선 설명) | `docs/agent/Cursor_에이전트_기능구현_방식.md` |
+| 기존 방식 전문 | `docs/agent/Cursor_에이전트_기능구현_방식_기존.md` |
+| 작업 지시서 | `docs/prompts/<YYYY-MM>/<DD>_<작업>_프롬프트.md` |
 | 검증 스크립트 | `scripts/agent_check.sh` |
 | 절차 스킬 | `.cursor/skills/work-prompt/SKILL.md` |
 | always-on | `.cursor/rules/*.mdc` |
@@ -275,7 +275,7 @@ lib/src/presentation/features/<feature>/
 2. Ask에서 대상·현재 상태만 정리했는가?
 3. Plan에 목표·바꿀 것·유지·비범위·금지·완료 확인(**기본 검증 포함**)이 있는가?
 4. 사용자가 Plan을 확인했는가?
-5. `docs/<오늘>/<이름>_프롬프트.md`를 저장했는가?
+5. `docs/prompts/<YYYY-MM>/<DD>_<이름>_프롬프트.md`를 저장했는가?
 6. README 목적 + guidelines를 읽었는가?
 7. 「바꿀 것」만 건드렸는가?
 8. `./scripts/agent_check.sh`(+관련 테스트)와 **구현 후 검수**를 통과했는가?
