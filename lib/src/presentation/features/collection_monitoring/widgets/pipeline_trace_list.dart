@@ -63,158 +63,189 @@ class _PipelineTraceListState extends State<PipelineTraceList>
         ),
       );
     }
+    final loadingMore = widget.viewModel.isLoadingMore;
+    final itemCount = traces.length + (loadingMore ? 1 : 0);
     return ColoredBox(
       color: AppTheme.SURFACE,
-      child: AnimatedBuilder(
-        animation: _pulse,
-        builder: (context, _) {
-          return ListView.builder(
-            padding: EdgeInsets.zero,
-            itemExtent: 22,
-            itemCount: traces.length,
-            itemBuilder: (context, index) {
-              final trace = traces[index];
-              final selected =
-                  widget.viewModel.selected?.traceId == trace.traceId;
-              final live = trace.status == UploadTraceStatus.running;
-              final pulse =
-                  live ? 0.45 + 0.55 * math.sin(_pulse.value * math.pi * 2) : 0.0;
-              final statusColor = _statusColor(trace.status);
-              final name = trace.fileName.isEmpty
-                  ? '파이프라인 ${trace.traceId}'
-                  : trace.fileName;
-              final wait = trace.run?.queueWaitLabel.trim() ?? '';
-              final lastEvent = trace.lastEvent.trim();
-              final event = [
-                if (lastEvent.isNotEmpty) pipelineEventLabel(lastEvent),
-                if (wait.isNotEmpty) wait,
-              ].join(' · ');
-              final progressLabel = _progressLabel(trace.progressPercent);
-              return HoverButton(
-                onPressed: () =>
-                    widget.viewModel.didSelectTrace(trace.traceId),
-                builder: (context, states) {
-                  final hovered = states.isHovered;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    color: selected
-                        ? AppTheme.ACCENT_STEEL.withValues(alpha: 0.2)
-                        : hovered
-                            ? AppTheme.SURFACE_RAISED.withValues(alpha: 0.55)
-                            : index.isOdd
-                                ? AppTheme.ROW_STRIPE
-                                : const Color(0x00000000),
-                    child: Row(
-                      children: [
-                        Text(
-                          '›',
-                          style: _mono.copyWith(
-                            color: selected
-                                ? AppTheme.ACCENT_STEEL
-                                : AppTheme.STATUS_OFF.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: statusColor.withValues(
-                              alpha: live ? 0.55 + 0.45 * pulse : 1,
-                            ),
-                            boxShadow: live
-                                ? [
-                                    BoxShadow(
-                                      color: statusColor.withValues(
-                                        alpha: 0.35 + 0.4 * pulse,
-                                      ),
-                                      blurRadius: 3,
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          flex: 0,
-                          child: Text(
-                            _statusTag(trace.status),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _mono.copyWith(
-                              color: statusColor,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          flex: 2,
-                          child: Text(
-                            '#${trace.traceId}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _mono.copyWith(
-                              color: AppTheme.STATUS_OFF,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _mono.copyWith(
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          flex: 0,
-                          child: Text(
-                            progressLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: _mono.copyWith(
-                              color: progressLabel == '—'
-                                  ? AppTheme.STATUS_OFF.withValues(alpha: 0.55)
-                                  : AppTheme.ACCENT_STEEL,
-                              fontWeight: progressLabel == '—'
-                                  ? FontWeight.w400
-                                  : FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            event.isEmpty ? '—' : event,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: _mono.copyWith(
-                              color: AppTheme.INK.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ),
-                      ],
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onListScroll,
+        child: AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, _) {
+            return ListView.builder(
+              padding: EdgeInsets.zero,
+              itemExtent: 22,
+              itemCount: itemCount,
+              itemBuilder: (context, index) {
+                if (index >= traces.length) {
+                  return const Center(
+                    child: SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: ProgressRing(strokeWidth: 1.5),
                     ),
                   );
-                },
-              );
-            },
-          );
-        },
+                }
+                final trace = traces[index];
+                final selected =
+                    widget.viewModel.selected?.traceId == trace.traceId;
+                final live = trace.status == UploadTraceStatus.running;
+                final pulse = live
+                    ? 0.45 + 0.55 * math.sin(_pulse.value * math.pi * 2)
+                    : 0.0;
+                final statusColor = _statusColor(trace.status);
+                final name = trace.fileName.isEmpty
+                    ? '파이프라인 ${trace.traceId}'
+                    : trace.fileName;
+                final wait = trace.run?.queueWaitLabel.trim() ?? '';
+                final lastEvent = trace.lastEvent.trim();
+                final event = [
+                  if (lastEvent.isNotEmpty) pipelineEventLabel(lastEvent),
+                  if (wait.isNotEmpty) wait,
+                ].join(' · ');
+                final progressLabel = _progressLabel(trace.progressPercent);
+                return HoverButton(
+                  onPressed: () =>
+                      widget.viewModel.didSelectTrace(trace.traceId),
+                  builder: (context, states) {
+                    final hovered = states.isHovered;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      color: selected
+                          ? AppTheme.ACCENT_STEEL.withValues(alpha: 0.2)
+                          : hovered
+                              ? AppTheme.SURFACE_RAISED.withValues(alpha: 0.55)
+                              : index.isOdd
+                                  ? AppTheme.ROW_STRIPE
+                                  : const Color(0x00000000),
+                      child: Row(
+                        children: [
+                          Text(
+                            '›',
+                            style: _mono.copyWith(
+                              color: selected
+                                  ? AppTheme.ACCENT_STEEL
+                                  : AppTheme.STATUS_OFF.withValues(alpha: 0.5),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: statusColor.withValues(
+                                alpha: live ? 0.55 + 0.45 * pulse : 1,
+                              ),
+                              boxShadow: live
+                                  ? [
+                                      BoxShadow(
+                                        color: statusColor.withValues(
+                                          alpha: 0.35 + 0.4 * pulse,
+                                        ),
+                                        blurRadius: 3,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            flex: 0,
+                            child: Text(
+                              _statusTag(trace.status),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _mono.copyWith(
+                                color: statusColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            flex: 2,
+                            child: Text(
+                              '#${trace.traceId}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _mono.copyWith(
+                                color: AppTheme.STATUS_OFF,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _mono.copyWith(
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            flex: 0,
+                            child: Text(
+                              progressLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: _mono.copyWith(
+                                color: progressLabel == '—'
+                                    ? AppTheme.STATUS_OFF.withValues(
+                                        alpha: 0.55,
+                                      )
+                                    : AppTheme.ACCENT_STEEL,
+                                fontWeight: progressLabel == '—'
+                                    ? FontWeight.w400
+                                    : FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              event.isEmpty ? '—' : event,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: _mono.copyWith(
+                                color: AppTheme.INK.withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
+  }
+
+  bool _onListScroll(ScrollNotification notification) {
+    if (notification.metrics.extentAfter >= 80) {
+      return false;
+    }
+    final viewModel = widget.viewModel;
+    if (!viewModel.doesHaveMore ||
+        viewModel.isLoadingMore ||
+        viewModel.isLoading) {
+      return false;
+    }
+    viewModel.didLoadMore();
+    return false;
   }
 
   /// Trace.progressPercent. 수신 중 등 >0일 때만 `N%`.

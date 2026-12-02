@@ -76,6 +76,7 @@ class _PipelineTraceTabBodyState extends State<PipelineTraceTabBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 칩
           PipelineStageChips(viewModel: viewModel),
           if (viewModel.hasError)
             Padding(
@@ -350,6 +351,7 @@ class _GraphPanel extends StatelessWidget {
                   ),
                 ),
               ),
+              // 그래프
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
@@ -474,7 +476,7 @@ class _TraceListHeader extends StatelessWidget {
       children: [
         const SizedBox(width: 8),
         Text(
-          '최근 ${PipelineTraceViewModel.recentPageSize}',
+          viewModel.listCountLabel,
           style: const TextStyle(color: AppTheme.STATUS_OFF, fontSize: 11),
         ),
         const Spacer(),

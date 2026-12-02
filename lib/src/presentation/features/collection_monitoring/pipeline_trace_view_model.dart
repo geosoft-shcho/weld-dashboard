@@ -11,7 +11,7 @@ class PipelineTraceViewModel extends ChangeNotifier {
     required this._traceUseCase,
   });
 
-  /// ListTraces 최근 창 크기. page_token 페이지네이션 없음.
+  /// ListTraces 한 페이지 크기.
   static const int recentPageSize = 80;
 
   final TraceUseCase _traceUseCase;
@@ -24,20 +24,35 @@ class PipelineTraceViewModel extends ChangeNotifier {
   /// null = 전체(ListTraces status 비움).
   UploadTraceStatus? _statusFilter;
   bool _isLoading = false;
+  bool _isLoadingMore = false;
   bool _hasError = false;
   String _errorMessage = '';
   String _tracesSignature = '';
   String _selectionSignature = '';
+  String _nextPageToken = '';
+  int _totalCount = 0;
 
   List<TraceSnapshot> get traces => List.unmodifiable(_traces);
   TraceSnapshot? get selected => _selected;
   UploadTraceStatus? get statusFilter => _statusFilter;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
   bool get hasError => _hasError;
   String get errorMessage => _errorMessage;
+  int get totalCount => _totalCount;
+  bool get doesHaveMore => _nextPageToken.isNotEmpty;
 
   /// ListTraces 응답 순서(새것부터). 상태별 재정렬하지 않는다.
   List<TraceSnapshot> get visibleTraces => List.unmodifiable(_traces);
+
+  /// 헤더용. total이 있으면 `표시 N / 전체 T`.
+  String get listCountLabel {
+    final shown = _traces.length;
+    if (_totalCount > 0) {
+      return '표시 $shown / 전체 $_totalCount';
+    }
+    return '표시 $shown';
+  }
 
   int get runningCount {
     var n = 0;
@@ -112,28 +127,35 @@ class PipelineTraceViewModel extends ChangeNotifier {
   Future<void> refresh() async {
     final version = ++_pollVersion;
     final showLoading = _traces.isEmpty;
+    _isLoadingMore = false;
     if (showLoading) {
       _isLoading = true;
       notifyListeners();
     }
     try {
-      final listed = await _traceUseCase.listTraces(
+      final page = await _traceUseCase.listTraces(
         pageSize: recentPageSize,
+        pageToken: '',
         status: _statusFilter,
       );
       if (version != _pollVersion) {
         return;
       }
-      final enriched = await _enrichListedWithGetTrace(listed, version: version);
+      final enriched = await _enrichListedWithGetTrace(
+        page.items,
+        version: version,
+      );
       if (version != _pollVersion) {
         return;
       }
       final nextTracesSignature = _signatureOfTraces(enriched);
-      var didChange = nextTracesSignature != _tracesSignature;
-      if (didChange) {
-        _traces = enriched;
-        _tracesSignature = nextTracesSignature;
-      }
+      var didChange = nextTracesSignature != _tracesSignature ||
+          _nextPageToken != page.nextPageToken ||
+          _totalCount != page.totalCount;
+      _traces = enriched;
+      _tracesSignature = nextTracesSignature;
+      _nextPageToken = page.nextPageToken;
+      _totalCount = page.totalCount;
       _hasError = false;
       _errorMessage = '';
 
@@ -174,8 +196,61 @@ class PipelineTraceViewModel extends ChangeNotifier {
         _hasError = true;
         _errorMessage = message;
         _isLoading = false;
+        _isLoadingMore = false;
         notifyListeners();
       }
+    }
+  }
+
+  Future<void> didLoadMore() async {
+    if (!doesHaveMore || _isLoading || _isLoadingMore) {
+      return;
+    }
+    final version = _pollVersion;
+    final pageToken = _nextPageToken;
+    _isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = await _traceUseCase.listTraces(
+        pageSize: recentPageSize,
+        pageToken: pageToken,
+        status: _statusFilter,
+      );
+      if (version != _pollVersion) {
+        return;
+      }
+      final enriched = await _enrichListedWithGetTrace(
+        page.items,
+        version: version,
+      );
+      if (version != _pollVersion) {
+        return;
+      }
+      final existingIds = {for (final trace in _traces) trace.traceId};
+      final appended = [
+        for (final trace in enriched)
+          if (!existingIds.contains(trace.traceId)) trace,
+      ];
+      if (appended.isNotEmpty) {
+        _traces = [..._traces, ...appended];
+        _tracesSignature = _signatureOfTraces(_traces);
+      }
+      _nextPageToken = page.nextPageToken;
+      if (page.totalCount > 0) {
+        _totalCount = page.totalCount;
+      }
+      _isLoadingMore = false;
+      _hasError = false;
+      _errorMessage = '';
+      notifyListeners();
+    } catch (error) {
+      if (version != _pollVersion) {
+        return;
+      }
+      _isLoadingMore = false;
+      _hasError = true;
+      _errorMessage = error.toString();
+      notifyListeners();
     }
   }
 

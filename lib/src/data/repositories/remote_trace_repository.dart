@@ -1,5 +1,6 @@
 import 'package:connectrpc/connect.dart';
 
+import '../../domain/entities/lookup_page.dart';
 import '../../domain/entities/upload_trace.dart';
 import '../../domain/repositories/trace_repository.dart';
 import '../datasources/generated/mediatag/trace/v1/trace.pb.dart' as trace_pb;
@@ -59,19 +60,27 @@ class RemoteTraceRepository implements TraceRepository {
   final MediaTagDataSource _mediaTag;
 
   @override
-  Future<List<TraceSnapshot>> listTraces({
+  Future<LookupPage<TraceSnapshot>> listTraces({
     int pageSize = 50,
+    String pageToken = '',
     UploadTraceStatus? status,
   }) async {
     final size = pageSize < 1 ? 50 : (pageSize > 500 ? 500 : pageSize);
     try {
       // status 비움 = 전부(RUNNING·DONE·FAILED). proto ListTracesRequest 주석.
-      final request = trace_pb.ListTracesRequest(pageSize: size);
+      final request = trace_pb.ListTracesRequest(
+        pageSize: size,
+        pageToken: pageToken,
+      );
       if (status != null) {
         request.status = _protoStatusOf(status);
       }
       final response = await _mediaTag.traceService.listTraces(request);
-      return traceSnapshotsFromListResponse(response);
+      return LookupPage<TraceSnapshot>(
+        items: traceSnapshotsFromListResponse(response),
+        nextPageToken: response.nextPageToken,
+        totalCount: response.totalCount.toInt(),
+      );
     } on ConnectException catch (error) {
       final message = error.message.trim();
       throw TraceException(

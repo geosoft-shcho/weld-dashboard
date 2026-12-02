@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/data/datasources/generated/mediatag/trace/v1/trace.pb.dart'
     as trace_pb;
 import 'package:weld_dashboard/src/data/repositories/remote_trace_repository.dart';
+import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/pipeline_trace_graph.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_trace.dart';
 import 'package:weld_dashboard/src/domain/repositories/trace_repository.dart';
@@ -159,19 +160,24 @@ class _FakeTraceRepository implements TraceRepository {
   int? lastPageSize;
 
   @override
-  Future<List<TraceSnapshot>> listTraces({
+  Future<LookupPage<TraceSnapshot>> listTraces({
     int pageSize = 50,
+    String pageToken = '',
     UploadTraceStatus? status,
   }) async {
     lastPageSize = pageSize;
     lastStatus = status;
-    if (status == null) {
-      return _traces;
-    }
-    return [
-      for (final trace in _traces)
-        if (trace.status == status) trace,
-    ];
+    final items = status == null
+        ? _traces
+        : [
+            for (final trace in _traces)
+              if (trace.status == status) trace,
+          ];
+    return LookupPage<TraceSnapshot>(
+      items: items,
+      nextPageToken: '',
+      totalCount: items.length,
+    );
   }
 
   @override
