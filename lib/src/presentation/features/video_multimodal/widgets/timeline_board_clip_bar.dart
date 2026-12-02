@@ -83,7 +83,7 @@ class TimelineBoardClipBar extends StatelessWidget {
       return Positioned(
         left: left,
         top: 0,
-        width: width < 160 ? 160 : width,
+        width: width,
         height: row.height,
         child: DecoratedBox(
           decoration: BoxDecoration(

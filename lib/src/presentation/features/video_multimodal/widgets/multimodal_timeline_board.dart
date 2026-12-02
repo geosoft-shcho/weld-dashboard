@@ -1,6 +1,8 @@
 import 'dart:ui' show FontFeature, PointerDeviceKind;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/widgets/waveform_material_scope.dart';
 import '../video_multimodal_view_model.dart';
@@ -30,12 +32,16 @@ class MultimodalTimelineBoard extends StatefulWidget {
 
 class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   static const double _RULER_HEIGHT = 22;
+  static const double _ZOOM_STEP =
+      VideoMultimodalViewModel.TIMELINE_ZOOM_STEP;
   final ScrollController _scrollController = ScrollController();
   final ScrollController _trackLabelScrollController = ScrollController();
   final ScrollController _trackScrollController = ScrollController();
   DateTime _lastAutoScrollAt = DateTime.fromMillisecondsSinceEpoch(0);
   double _trackedPlayhead = -1;
   String _trackedClipId = '';
+  String _trackedChartClipId = '';
+  double _trackedPixelsPerSecond = -1;
   TimelineClipEdit? _edit;
   bool _isRulerDragging = false;
   int? _rulerPointer;
@@ -49,6 +55,8 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     super.initState();
     _trackedPlayhead = widget.viewModel.playheadSeconds;
     _trackedClipId = widget.viewModel.selectedClipId;
+    _trackedChartClipId = widget.viewModel.chartExpandedClipId;
+    _trackedPixelsPerSecond = widget.viewModel.pixelsPerSecond;
     _trackLabelScrollController.addListener(_syncTrackRowsFromLabels);
     _trackScrollController.addListener(_syncTrackLabelsFromRows);
   }
@@ -60,10 +68,43 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     _trackedPlayhead = viewModel.playheadSeconds;
     final clipChanged = _trackedClipId != viewModel.selectedClipId;
     _trackedClipId = viewModel.selectedClipId;
+    final chartClipChanged =
+        _trackedChartClipId != viewModel.chartExpandedClipId;
+    _trackedChartClipId = viewModel.chartExpandedClipId;
+    final previousPps = _trackedPixelsPerSecond;
+    final zoomChanged =
+        (previousPps - viewModel.pixelsPerSecond).abs() >= 0.01;
+    final previousScroll = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
+    _trackedPixelsPerSecond = viewModel.pixelsPerSecond;
     if (clipChanged && viewModel.selectedClipId.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _revealSelectedTrackLabel();
+        }
+      });
+    }
+    if (chartClipChanged && viewModel.chartExpandedClipId.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _scrollToPlayhead();
+        }
+      });
+    } else if (zoomChanged) {
+      final anchor = viewModel.takePendingZoomAnchorSeconds();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        if (anchor != null) {
+          _scrollToZoomAnchor(
+            anchorSeconds: anchor,
+            previousPps: previousPps,
+            previousScroll: previousScroll,
+          );
+        } else {
+          _scrollToPlayhead();
         }
       });
     }
@@ -156,10 +197,37 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
       return;
     }
     _lastAutoScrollAt = now;
-    final target = (head - position.viewportDimension * 0.3).clamp(
+    _scrollToPlayhead();
+  }
+
+  void _scrollToPlayhead() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    final position = _scrollController.position;
+    final head = viewModel.playheadSeconds * viewModel.pixelsPerSecond;
+    final target = (head - position.viewportDimension * 0.15).clamp(
       0.0,
       position.maxScrollExtent,
     );
+    _scrollController.jumpTo(target);
+  }
+
+  void _scrollToZoomAnchor({
+    required double anchorSeconds,
+    required double previousPps,
+    required double previousScroll,
+  }) {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    final position = _scrollController.position;
+    final viewportX = anchorSeconds * previousPps - previousScroll;
+    final target =
+        (anchorSeconds * viewModel.pixelsPerSecond - viewportX).clamp(
+          0.0,
+          position.maxScrollExtent,
+        );
     _scrollController.jumpTo(target);
   }
 
@@ -286,37 +354,63 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     );
   }
 
+  void _zoomTimelineByWheel(PointerScrollEvent event, {double? contentX}) {
+    final keys = HardwareKeyboard.instance;
+    if (!keys.isMetaPressed && !keys.isControlPressed) {
+      return;
+    }
+    final delta = event.scrollDelta.dy != 0
+        ? event.scrollDelta.dy
+        : event.scrollDelta.dx;
+    if (delta == 0) {
+      return;
+    }
+    final factor = delta > 0 ? 1 / _ZOOM_STEP : _ZOOM_STEP;
+    final anchor = contentX == null
+        ? viewModel.playheadSeconds
+        : (contentX / viewModel.pixelsPerSecond)
+            .clamp(0.0, viewModel.spanSeconds);
+    viewModel.didZoomTimeline(factor: factor, anchorSeconds: anchor);
+  }
+
   Widget _header() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: const BoxDecoration(
-        color: MultimodalStudioPalette.SAND_0,
-        border: Border(
-          bottom: BorderSide(color: MultimodalStudioPalette.SAND_300),
+    return Listener(
+      onPointerSignal: (PointerSignalEvent signal) {
+        if (signal is PointerScrollEvent) {
+          _zoomTimelineByWheel(signal);
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: const BoxDecoration(
+          color: MultimodalStudioPalette.SAND_0,
+          border: Border(
+            bottom: BorderSide(color: MultimodalStudioPalette.SAND_300),
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          TimelineBoardToolButton(
-            viewModel.isVideoPlaying ? '❚❚' : '▶',
-            onPressed: viewModel.didTapTogglePlayback,
-          ),
-          const SizedBox(width: 8),
-          TimelineBoardToolButton(
-            viewModel.timelinePlaybackRateLabel,
-            onPressed: viewModel.didTapCycleTimelinePlaybackRate,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${viewModel.playheadLabel} | ${viewModel.spanLabel}',
-            style: const TextStyle(
-              color: MultimodalStudioPalette.GRAPE_500,
-              fontSize: 11,
-              fontFeatures: [FontFeature.tabularFigures()],
+        child: Row(
+          children: [
+            TimelineBoardToolButton(
+              viewModel.isVideoPlaying ? '❚❚' : '▶',
+              onPressed: viewModel.didTapTogglePlayback,
             ),
-          ),
-          const Spacer(),
-        ],
+            const SizedBox(width: 8),
+            TimelineBoardToolButton(
+              viewModel.timelinePlaybackRateLabel,
+              onPressed: viewModel.didTapCycleTimelinePlaybackRate,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${viewModel.playheadLabel} | ${viewModel.spanLabel}',
+              style: const TextStyle(
+                color: MultimodalStudioPalette.GRAPE_500,
+                fontSize: 11,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+            const Spacer(),
+          ],
+        ),
       ),
     );
   }
@@ -408,49 +502,76 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   Widget _tracks(List<TimelineBoardRow> rows) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (viewModel.chartExpandedClipId.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) {
+              return;
+            }
+            viewModel.didUpdateTimelineViewportWidth(constraints.maxWidth);
+          });
+        }
         final width = viewModel.trackWidth > constraints.maxWidth
             ? viewModel.trackWidth
             : constraints.maxWidth;
-        return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(
-            dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.trackpad},
-          ),
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: width,
-              height: constraints.maxHeight,
-              child: Stack(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _ruler(width),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          key: const Key('timeline-track-rows'),
-                          controller: _trackScrollController,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (final row in rows) _track(row, width),
-                            ],
+        return Listener(
+          onPointerSignal: (PointerSignalEvent signal) {
+            if (signal is! PointerScrollEvent) {
+              return;
+            }
+            final keys = HardwareKeyboard.instance;
+            if (!keys.isMetaPressed && !keys.isControlPressed) {
+              return;
+            }
+            final contentX = signal.localPosition.dx +
+                (_scrollController.hasClients
+                    ? _scrollController.offset
+                    : 0.0);
+            _zoomTimelineByWheel(signal, contentX: contentX);
+          },
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.trackpad,
+              },
+            ),
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: width,
+                height: constraints.maxHeight,
+                child: Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ruler(width),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            key: const Key('timeline-track-rows'),
+                            controller: _trackScrollController,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final row in rows) _track(row, width),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    left:
-                        viewModel.playheadSeconds * viewModel.pixelsPerSecond -
-                        6,
-                    top: 0,
-                    bottom: 0,
-                    width: 12,
-                    child: const IgnorePointer(child: _PlayheadMarker()),
-                  ),
-                ],
+                      ],
+                    ),
+                    Positioned(
+                      left: viewModel.playheadSeconds *
+                              viewModel.pixelsPerSecond -
+                          6,
+                      top: 0,
+                      bottom: 0,
+                      width: 12,
+                      child: const IgnorePointer(child: _PlayheadMarker()),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

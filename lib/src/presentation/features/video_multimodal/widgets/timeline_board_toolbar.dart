@@ -59,6 +59,16 @@ class TimelineBoardToolbar extends StatelessWidget {
                   ? onConfirmDeleteSelection
                   : null,
             ),
+            TimelineBoardToolButton(
+              '줌 아웃',
+              icon: Icons.remove,
+              onPressed: viewModel.didTapTimelineZoomOut,
+            ),
+            TimelineBoardToolButton(
+              '줌 인',
+              icon: Icons.add,
+              onPressed: viewModel.didTapTimelineZoomIn,
+            ),
           ]),
           const Spacer(),
           TimelineBoardToolGroup([

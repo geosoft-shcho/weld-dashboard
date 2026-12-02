@@ -89,6 +89,8 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   static const double MIN_STAGE_HEIGHT = 248;
   static const double SIDE_WIDTH = 320;
   static const double DEFAULT_PIXELS_PER_SECOND = 10;
+  static const double MAX_PIXELS_PER_SECOND = 200;
+  static const double CHART_ZOOM_TARGET_WIDTH = 640;
   static const double EMPTY_SPAN_SECONDS = 60;
   static const double MIN_TRACK_WIDTH = 640;
   static const double MIN_CLIP_WIDTH = 6;
@@ -223,8 +225,12 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   DateTime _lastDriftSeekAt = DateTime.fromMillisecondsSinceEpoch(0);
   static const Duration _DRIFT_SEEK_COOLDOWN = Duration(milliseconds: 500);
   double _timelineBoardHeight = MIN_TIMELINE_HEIGHT;
+  double _pixelsPerSecond = DEFAULT_PIXELS_PER_SECOND;
+  double _chartZoomViewportWidth = 0;
+  double? _pendingZoomAnchorSeconds;
 
-  double get pixelsPerSecond => DEFAULT_PIXELS_PER_SECOND;
+  double get pixelsPerSecond => _pixelsPerSecond;
+  double? get pendingZoomAnchorSeconds => _pendingZoomAnchorSeconds;
   double get timelineBoardHeight => _timelineBoardHeight;
   double get playheadSeconds => _playhead.playheadSeconds;
 
@@ -551,6 +557,22 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     );
   }
 
+  /// 차트 펼침 중 보드 가로 폭으로 타임라인 줌을 맞춘다.
+  void didUpdateTimelineViewportWidth(double viewportWidth) {
+    if (!_chartSession.isExpanded || viewportWidth <= 0) {
+      return;
+    }
+    if ((viewportWidth - _chartZoomViewportWidth).abs() < 1) {
+      return;
+    }
+    _chartZoomViewportWidth = viewportWidth;
+    final before = _pixelsPerSecond;
+    _zoomTimelineToChartClip(viewportWidth: viewportWidth);
+    if ((before - _pixelsPerSecond).abs() >= 0.01) {
+      notifyListeners();
+    }
+  }
+
   /// GetTimeline까지 블로킹한 뒤 보드를 그리고, 첨·라벨·도구·오버레이는 백그라운드.
   Future<void> openTimeline() async {
     _isLoading = true;
@@ -558,6 +580,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _errorMessage = '';
     _side = VideoMultimodalSide.none;
     _overlayEpoch += 1;
+    _collapseChart();
     notifyListeners();
     if (jobId.isEmpty) {
       _timeline = JobTimeline.empty;
@@ -1986,6 +2009,50 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _didSeekChartTime(timeMs);
   }
 
+  static const double TIMELINE_ZOOM_STEP = 1.1;
+
+  /// 툴바 줌 인. 앵커는 재생 헤드.
+  void didTapTimelineZoomIn() {
+    didZoomTimeline(
+      factor: TIMELINE_ZOOM_STEP,
+      anchorSeconds: playheadSeconds,
+    );
+  }
+
+  /// 툴바 줌 아웃. 앵커는 재생 헤드.
+  void didTapTimelineZoomOut() {
+    didZoomTimeline(
+      factor: 1 / TIMELINE_ZOOM_STEP,
+      anchorSeconds: playheadSeconds,
+    );
+  }
+
+  /// 타임라인 줌. `factor`>1 확대. 앵커는 보드가 스크롤에 쓴 뒤 [takePendingZoomAnchorSeconds]로 비운다.
+  void didZoomTimeline({
+    required double factor,
+    required double anchorSeconds,
+  }) {
+    if (factor <= 0) {
+      return;
+    }
+    final next = (_pixelsPerSecond * factor).clamp(
+      DEFAULT_PIXELS_PER_SECOND,
+      MAX_PIXELS_PER_SECOND,
+    );
+    if ((next - _pixelsPerSecond).abs() < 0.01) {
+      return;
+    }
+    _pendingZoomAnchorSeconds = anchorSeconds.clamp(0.0, spanSeconds);
+    _pixelsPerSecond = next;
+    notifyListeners();
+  }
+
+  double? takePendingZoomAnchorSeconds() {
+    final anchor = _pendingZoomAnchorSeconds;
+    _pendingZoomAnchorSeconds = null;
+    return anchor;
+  }
+
   void _didSeekChartTime(int timeMs) {
     final clip = _timelineClip(_chartSession.clipId);
     if (clip == null) {
@@ -2048,11 +2115,50 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   void _prepareChart(TimelineClip clip, ClipChartKind chartKind) {
     _chartSession.prepare(clipId: clip.clipId, kind: chartKind);
     _selectedClipId = clip.clipId;
-    notifyListeners();
+    _chartZoomViewportWidth = 0;
+    _zoomTimelineToChartClip();
+    didSeekToSeconds(
+      secondsFromNanoseconds(clip.startNanoseconds),
+      resumePlayback: false,
+    );
   }
 
   void _collapseChart() {
     _chartSession.collapse();
+    _chartZoomViewportWidth = 0;
+    _resetTimelineZoom();
+  }
+
+  void _zoomTimelineToChartClip({double viewportWidth = 0}) {
+    final clip = _timelineClip(_chartSession.clipId);
+    if (clip == null) {
+      return;
+    }
+    final start = secondsFromNanoseconds(clip.startNanoseconds);
+    final end = secondsFromNanoseconds(clip.endNanoseconds);
+    final duration = end - start;
+    if (duration <= 0) {
+      return;
+    }
+    final usableWidth = viewportWidth > 48
+        ? (viewportWidth - 48).clamp(160.0, viewportWidth)
+        : CHART_ZOOM_TARGET_WIDTH;
+    var next = usableWidth / duration;
+    if (next < DEFAULT_PIXELS_PER_SECOND) {
+      next = DEFAULT_PIXELS_PER_SECOND;
+    }
+    if (next > MAX_PIXELS_PER_SECOND) {
+      next = MAX_PIXELS_PER_SECOND;
+    }
+    if ((next - _pixelsPerSecond).abs() < 0.01) {
+      return;
+    }
+    _pixelsPerSecond = next;
+  }
+
+  void _resetTimelineZoom() {
+    _pixelsPerSecond = DEFAULT_PIXELS_PER_SECOND;
+    _pendingZoomAnchorSeconds = null;
   }
 
   void _loadChartFor(TimelineClip clip, ClipDetail detail) {

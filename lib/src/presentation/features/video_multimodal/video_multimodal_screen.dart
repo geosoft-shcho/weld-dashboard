@@ -294,6 +294,7 @@ String _stageBoardKey(VideoMultimodalViewModel viewModel) {
     viewModel.timelineBoardHeight,
     viewModel.isLoading,
     viewModel.spanSeconds,
+    viewModel.pixelsPerSecond,
     viewModel.monitoredTrackIds.join(','),
     viewModel.focusedMonitorTrackId,
     viewModel.mutedTrackIdsKey,

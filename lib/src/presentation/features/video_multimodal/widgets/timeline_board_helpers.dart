@@ -378,7 +378,7 @@ String formatTimelineTimecode(double seconds) {
   ].map((part) => part.toString().padLeft(2, '0')).join(':');
 }
 
-/// 시간 눈금. 1초마다 작은 눈금, 1분마다 큰 눈금과 시각 숫자.
+/// 시간 눈금. 기본은 1초 작은 눈금·1분 큰 눈금. 줌인(pps 큼)이면 라벨을 더 촘촘히.
 class TimelineRulerPainter extends CustomPainter {
   const TimelineRulerPainter({
     required this.spanSeconds,
@@ -404,16 +404,18 @@ class TimelineRulerPainter extends CustomPainter {
     final major = Paint()
       ..color = MultimodalStudioPalette.SAND_600
       ..strokeWidth = 1;
+    // 줌인 시 10초마다 큰 눈금·라벨(기본은 1분). 1초 작은 눈금은 유지.
+    final majorEverySeconds = pixelsPerSecond >= 40 ? 10 : MINUTE_SECONDS;
 
     for (var second = 0; second <= spanSeconds.floor(); second++) {
       final x = second * pixelsPerSecond;
-      final isMinute = second % MINUTE_SECONDS == 0;
+      final isMajor = second % majorEverySeconds == 0;
       canvas.drawLine(
-        Offset(x, isMinute ? MAJOR_TICK_TOP : MINOR_TICK_TOP),
+        Offset(x, isMajor ? MAJOR_TICK_TOP : MINOR_TICK_TOP),
         Offset(x, size.height),
-        isMinute ? major : minor,
+        isMajor ? major : minor,
       );
-      if (isMinute) {
+      if (isMajor) {
         _paintLabel(canvas, x, second.toDouble());
       }
     }
