@@ -82,7 +82,7 @@ class TimeseriesClipChart extends StatelessWidget {
             ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
               child: WaveformChannelCharts(
                 series: series,
                 links: const [],

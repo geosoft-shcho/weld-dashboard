@@ -327,6 +327,7 @@ class RemotePassWaveformRepository implements PassWaveformRepository {
       case 'voltage_v':
       case '전압_v':
         return '전압';
+      case 'wire_speed_m_min':
       case 'wire_feed_speed_mpm':
       case 'wire_speed_mpm':
       case '와이어송급속도_m_min':
@@ -416,6 +417,7 @@ class RemotePassWaveformRepository implements PassWaveformRepository {
             case 'voltage_v':
             case '전압_v':
               voltageV = value;
+            case 'wire_speed_m_min':
             case 'wire_feed_speed_mpm':
             case 'wire_speed_mpm':
             case '와이어송급속도_m_min':

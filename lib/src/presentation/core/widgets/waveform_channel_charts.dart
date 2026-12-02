@@ -178,20 +178,39 @@ class _WaveformChannelChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final bars = <LineChartBarData>[];
     if (showMaster) {
-      bars.add(_bar(series.master, AppTheme.CHART_MASTER));
+      bars.add(
+        _bar(
+          series.master,
+          showAxisTitles ? AppTheme.CHART_MASTER : accentColor,
+        ),
+      );
     }
     if (showBeginner) {
-      bars.add(_bar(series.beginner, AppTheme.CHART_BEGINNER));
+      bars.add(
+        _bar(
+          series.beginner,
+          showAxisTitles ? AppTheme.CHART_BEGINNER : accentColor,
+        ),
+      );
     }
     if (showRobot) {
-      bars.add(_bar(series.robot, AppTheme.CHART_ROBOT));
+      bars.add(
+        _bar(
+          series.robot,
+          showAxisTitles ? AppTheme.CHART_ROBOT : accentColor,
+        ),
+      );
     }
     final spots = [for (final bar in bars) ...bar.spots];
     final chartHeight = showAxisTitles ? 140.0 : 96.0;
-    final panelPadding = showAxisTitles ? 12.0 : 8.0;
+    final panelPadding = showAxisTitles
+        ? const EdgeInsets.all(12)
+        : const EdgeInsets.fromLTRB(0, 4, 0, 4);
     final plotPadding = showAxisTitles
         ? const EdgeInsets.fromLTRB(8, 12, 12, 8)
-        : const EdgeInsets.fromLTRB(2, 4, 2, 4);
+        : const EdgeInsets.fromLTRB(0, 4, 0, 4);
+    final titleReservedSize = showAxisTitles ? 40.0 : 0.0;
+    final bottomReservedSize = showAxisTitles ? 44.0 : 0.0;
     final cursorLabel = selectedTimeMs == null
         ? ''
         : (selectedTimeLabel.isNotEmpty
@@ -199,13 +218,15 @@ class _WaveformChannelChart extends StatelessWidget {
             : formatPlayheadClock(selectedTimeMs! / 1000.0));
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(panelPadding),
+      padding: panelPadding,
       decoration: BoxDecoration(
         color: AppTheme.SURFACE_RAISED,
         borderRadius: BorderRadius.circular(4),
-        border: Border(
-          left: BorderSide(color: accentColor, width: 3),
-        ),
+        border: showAxisTitles
+            ? Border(
+                left: BorderSide(color: accentColor, width: 3),
+              )
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,7 +284,7 @@ class _WaveformChannelChart extends StatelessWidget {
                           leftTitles: AxisTitles(
                             sideTitles: SideTitles(
                               showTitles: showAxisTitles,
-                              reservedSize: 40,
+                              reservedSize: titleReservedSize,
                               getTitlesWidget: (value, meta) {
                                 return Text(
                                   value.toStringAsFixed(1),
@@ -275,7 +296,7 @@ class _WaveformChannelChart extends StatelessWidget {
                           bottomTitles: AxisTitles(
                             sideTitles: SideTitles(
                               showTitles: showAxisTitles,
-                              reservedSize: 44,
+                              reservedSize: bottomReservedSize,
                               getTitlesWidget: (value, meta) {
                                 if (value != meta.min && value != meta.max) {
                                   return const SizedBox.shrink();

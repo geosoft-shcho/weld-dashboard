@@ -2083,10 +2083,18 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final sourceStartNs = detail.sourceStartNs.isNotEmpty
+        ? detail.sourceStartNs
+        : clip.sourceStartNs;
+    final sourceEndNs = detail.sourceEndNs.isNotEmpty
+        ? detail.sourceEndNs
+        : clip.sourceEndNs;
     try {
       final load = await _loadTimeseriesWaveformUseCase.execute(
         contentUrl: clip.contentUrl,
         channelNames: detail.channelNames,
+        sourceStartNs: sourceStartNs,
+        sourceEndNs: sourceEndNs,
       );
       if (!_chartSession.isCurrentEpoch(epoch) || _isClosed) {
         return;

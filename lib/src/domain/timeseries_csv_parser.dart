@@ -60,6 +60,7 @@ class TimeseriesCsvParser {
       for (final cell in lines.first.split(',')) cell.trim().toLowerCase(),
     ];
     final timeMatch = _columnMatch(headers, const [
+      't_ns',
       'time_ms',
       't_ms',
       't_offset_ms',
@@ -84,7 +85,14 @@ class TimeseriesCsvParser {
       headers,
       channelNames,
       _isSpeedChannel,
-      const ['wire_feed_speed_mpm', 'speed', 'speed_mpm', '속도'],
+      const [
+        'wire_speed_m_min',
+        'wire_feed_speed_mpm',
+        'wire_speed_mpm',
+        'speed',
+        'speed_mpm',
+        '속도',
+      ],
     );
     final rpmMatch = _fieldMatch(headers, channelNames, _isRpmChannel, const [
       'rotation_speed_rpm',
@@ -175,7 +183,8 @@ class TimeseriesCsvParser {
   }
 
   static bool _isSpeedChannel(String key) {
-    return key == 'wire_feed_speed_mpm' ||
+    return key == 'wire_speed_m_min' ||
+        key == 'wire_feed_speed_mpm' ||
         key == 'wire_speed_mpm' ||
         key == '와이어송급속도_m_min';
   }
