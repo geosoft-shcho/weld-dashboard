@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
+import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
 import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
 import 'package:weld_dashboard/src/domain/repositories/asset_upload_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/camera_recording_repository.dart';
@@ -375,6 +376,45 @@ class _CommentUpload implements AssetUploadRepository {
   @override
   Future<AssetPickResult> pickFiles() => throw UnimplementedError();
 
+
+  @override
+  Future<List<UploadDataType>> listDataTypes({bool includeInactive = false}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<TusUploadSession> startTusUpload({
+    required String jobId,
+    required String passId,
+    required String equipmentId,
+    required DateTime? timeOrigin,
+    required CameraRecordingFile file,
+    String subject = '',
+    String situation = '',
+    String dataTypeId = '',
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<AssetUploadResult> continueTusUpload({
+    required String uploadUrl,
+    required String uploadId,
+    required CameraRecordingFile file,
+    int startOffset = 0,
+    void Function(double progressPercent)? onProgress,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<int> tusUploadOffset({required String uploadUrl}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  String tusUploadUrl({required String uploadId}) => '';
+
   @override
   Future<AssetUploadResult> registerUploaded({
     required String uploadId,
@@ -384,6 +424,7 @@ class _CommentUpload implements AssetUploadRepository {
     required DateTime? timeOrigin,
     String subject = '',
     String situation = '',
+    String dataTypeId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) => throw UnimplementedError();
@@ -401,6 +442,7 @@ class _CommentUpload implements AssetUploadRepository {
     required CameraRecordingFile file,
     String subject = '',
     String situation = '',
+    String dataTypeId = '',
     void Function(double progressPercent)? onProgress,
   }) async {
     return AssetUploadResult(

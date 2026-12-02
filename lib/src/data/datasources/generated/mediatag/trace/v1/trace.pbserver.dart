@@ -15,23 +15,23 @@ import 'dart:core' as $core;
 
 import 'package:protobuf/protobuf.dart' as $pb;
 
-import 'trace.pb.dart' as $3;
+import 'trace.pb.dart' as $4;
 import 'trace.pbjson.dart';
 
 export 'trace.pb.dart';
 
 abstract class TraceServiceBase extends $pb.GeneratedService {
-  $async.Future<$3.ListTracesResponse> listTraces(
-      $pb.ServerContext ctx, $3.ListTracesRequest request);
-  $async.Future<$3.GetTraceResponse> getTrace(
-      $pb.ServerContext ctx, $3.GetTraceRequest request);
+  $async.Future<$4.ListTracesResponse> listTraces(
+      $pb.ServerContext ctx, $4.ListTracesRequest request);
+  $async.Future<$4.GetTraceResponse> getTrace(
+      $pb.ServerContext ctx, $4.GetTraceRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
       case 'ListTraces':
-        return $3.ListTracesRequest();
+        return $4.ListTracesRequest();
       case 'GetTrace':
-        return $3.GetTraceRequest();
+        return $4.GetTraceRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -41,9 +41,9 @@ abstract class TraceServiceBase extends $pb.GeneratedService {
       $core.String methodName, $pb.GeneratedMessage request) {
     switch (methodName) {
       case 'ListTraces':
-        return listTraces(ctx, request as $3.ListTracesRequest);
+        return listTraces(ctx, request as $4.ListTracesRequest);
       case 'GetTrace':
-        return getTrace(ctx, request as $3.GetTraceRequest);
+        return getTrace(ctx, request as $4.GetTraceRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

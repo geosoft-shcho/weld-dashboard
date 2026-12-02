@@ -480,6 +480,17 @@ class _TraceListHeader extends StatelessWidget {
           style: const TextStyle(color: AppTheme.STATUS_OFF, fontSize: 11),
         ),
         const Spacer(),
+        Checkbox(
+          checked: viewModel.mineOnly,
+          content: const Text('내 업로드', style: TextStyle(fontSize: 11)),
+          onChanged: (value) {
+            if (value == null) {
+              return;
+            }
+            viewModel.didToggleMineOnly(value);
+          },
+        ),
+        const SizedBox(width: 8),
         ComboBox<String>(
           value: filterKey,
           items: const [

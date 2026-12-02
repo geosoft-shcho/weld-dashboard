@@ -41,6 +41,15 @@ TraceSnapshot traceSnapshotFrom(
           at: event.hasAt() ? event.at.toDateTime() : null,
         ),
     ],
+    uploadId: trace.uploadId.trim(),
+    stalled: trace.stalled,
+    registrable: trace.registrable,
+    keptUntil: trace.hasKeptUntil() ? trace.keptUntil.toDateTime() : null,
+    totalBytes: trace.totalBytes.toInt(),
+    receivedBytes: trace.receivedBytes.toInt(),
+    createdByName: trace.hasCreatedBy()
+        ? trace.createdBy.displayName.trim()
+        : '',
   );
 }
 
@@ -64,6 +73,7 @@ class RemoteTraceRepository implements TraceRepository {
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
+    bool mine = false,
   }) async {
     final size = pageSize < 1 ? 50 : (pageSize > 500 ? 500 : pageSize);
     try {
@@ -71,6 +81,7 @@ class RemoteTraceRepository implements TraceRepository {
       final request = trace_pb.ListTracesRequest(
         pageSize: size,
         pageToken: pageToken,
+        mine: mine,
       );
       if (status != null) {
         request.status = _protoStatusOf(status);

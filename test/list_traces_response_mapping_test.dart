@@ -164,6 +164,7 @@ class _FakeTraceRepository implements TraceRepository {
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
+    bool mine = false,
   }) async {
     lastPageSize = pageSize;
     lastStatus = status;

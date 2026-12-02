@@ -23,6 +23,7 @@ class PipelineTraceViewModel extends ChangeNotifier {
   TraceSnapshot? _selected;
   /// null = 전체(ListTraces status 비움).
   UploadTraceStatus? _statusFilter;
+  bool _mineOnly = false;
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasError = false;
@@ -35,6 +36,7 @@ class PipelineTraceViewModel extends ChangeNotifier {
   List<TraceSnapshot> get traces => List.unmodifiable(_traces);
   TraceSnapshot? get selected => _selected;
   UploadTraceStatus? get statusFilter => _statusFilter;
+  bool get mineOnly => _mineOnly;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasError => _hasError;
@@ -137,6 +139,7 @@ class PipelineTraceViewModel extends ChangeNotifier {
         pageSize: recentPageSize,
         pageToken: '',
         status: _statusFilter,
+        mine: _mineOnly,
       );
       if (version != _pollVersion) {
         return;
@@ -215,6 +218,7 @@ class PipelineTraceViewModel extends ChangeNotifier {
         pageSize: recentPageSize,
         pageToken: pageToken,
         status: _statusFilter,
+        mine: _mineOnly,
       );
       if (version != _pollVersion) {
         return;
@@ -283,6 +287,15 @@ class PipelineTraceViewModel extends ChangeNotifier {
       return;
     }
     _statusFilter = status;
+    notifyListeners();
+    await refresh();
+  }
+
+  Future<void> didToggleMineOnly(bool value) async {
+    if (_mineOnly == value) {
+      return;
+    }
+    _mineOnly = value;
     notifyListeners();
     await refresh();
   }

@@ -71,6 +71,22 @@ final $typed_data.Uint8List dataTypeJudgeDescriptor = $convert.base64Decode(
     'Cg1EYXRhVHlwZUp1ZGdlEh8KG0RBVEFfVFlQRV9KVURHRV9VTlNQRUNJRklFRBAAEhgKFERBVE'
     'FfVFlQRV9KVURHRV9USU1FEAESGgoWREFUQV9UWVBFX0pVREdFX1JFUE9SVBAC');
 
+@$core.Deprecated('Use dataTypePlacementDescriptor instead')
+const DataTypePlacement$json = {
+  '1': 'DataTypePlacement',
+  '2': [
+    {'1': 'DATA_TYPE_PLACEMENT_UNSPECIFIED', '2': 0},
+    {'1': 'DATA_TYPE_PLACEMENT_RECORDED', '2': 1},
+    {'1': 'DATA_TYPE_PLACEMENT_ANCHOR_START', '2': 2},
+  ],
+};
+
+/// Descriptor for `DataTypePlacement`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List dataTypePlacementDescriptor = $convert.base64Decode(
+    'ChFEYXRhVHlwZVBsYWNlbWVudBIjCh9EQVRBX1RZUEVfUExBQ0VNRU5UX1VOU1BFQ0lGSUVEEA'
+    'ASIAocREFUQV9UWVBFX1BMQUNFTUVOVF9SRUNPUkRFRBABEiQKIERBVEFfVFlQRV9QTEFDRU1F'
+    'TlRfQU5DSE9SX1NUQVJUEAI=');
+
 @$core.Deprecated('Use collectionViewDescriptor instead')
 const CollectionView$json = {
   '1': 'CollectionView',
@@ -1773,6 +1789,14 @@ const DataType$json = {
       '6': '.mediatag.auth.v1.Author',
       '10': 'updatedBy'
     },
+    {
+      '1': 'placement',
+      '3': 11,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.work.v1.DataTypePlacement',
+      '10': 'placement'
+    },
   ],
 };
 
@@ -1785,7 +1809,9 @@ final $typed_data.Uint8List dataTypeDescriptor = $convert.base64Decode(
     'aW5kEiYKD21hdGNoX2ZpbGVfbmFtZRgGIAEoCVINbWF0Y2hGaWxlTmFtZRIgCgtkZXNjcmlwdG'
     'lvbhgHIAEoCVILZGVzY3JpcHRpb24SGgoIaW5hY3RpdmUYCCABKAhSCGluYWN0aXZlEjcKCmNy'
     'ZWF0ZWRfYnkYCSABKAsyGC5tZWRpYXRhZy5hdXRoLnYxLkF1dGhvclIJY3JlYXRlZEJ5EjcKCn'
-    'VwZGF0ZWRfYnkYCiABKAsyGC5tZWRpYXRhZy5hdXRoLnYxLkF1dGhvclIJdXBkYXRlZEJ5');
+    'VwZGF0ZWRfYnkYCiABKAsyGC5tZWRpYXRhZy5hdXRoLnYxLkF1dGhvclIJdXBkYXRlZEJ5EkEK'
+    'CXBsYWNlbWVudBgLIAEoDjIjLm1lZGlhdGFnLndvcmsudjEuRGF0YVR5cGVQbGFjZW1lbnRSCX'
+    'BsYWNlbWVudA==');
 
 @$core.Deprecated('Use listDataTypesRequestDescriptor instead')
 const ListDataTypesRequest$json = {

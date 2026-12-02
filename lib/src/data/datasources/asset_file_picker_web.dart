@@ -23,7 +23,7 @@ Future<AssetPickResult> pickAssetFiles({bool multiple = true}) async {
     ..multiple = multiple;
   final completer = Completer<AssetPickResult>();
   input.onchange = (web.Event _) {
-    unawaited(_readSelectedFiles(input.files).then((result) {
+    unawaited(_mapSelectedFiles(input.files).then((result) {
       if (!completer.isCompleted) {
         completer.complete(result);
       }
@@ -38,7 +38,7 @@ Future<AssetPickResult> pickAssetFiles({bool multiple = true}) async {
   return completer.future;
 }
 
-Future<AssetPickResult> _readSelectedFiles(web.FileList? list) async {
+Future<AssetPickResult> _mapSelectedFiles(web.FileList? list) async {
   if (list == null || list.length == 0) {
     return const AssetPickResult();
   }
@@ -51,22 +51,27 @@ Future<AssetPickResult> _readSelectedFiles(web.FileList? list) async {
     }
     final name = file.name.trim().isEmpty ? '파일' : file.name;
     try {
-      final buffer = await file.arrayBuffer().toDart;
-      files.add(
-        CameraRecordingFile(
-          bytes: buffer.toDart.asUint8List(),
-          mimeType: file.type,
-          fileName: file.name,
-          lastModifiedAt: DateTime.fromMillisecondsSinceEpoch(
-            file.lastModified,
-          ),
-        ),
-      );
+      files.add(_fromWebFile(file));
     } catch (error) {
       warnings.add(_readFailureMessage(name, error));
     }
   }
   return AssetPickResult(files: files, warnings: warnings);
+}
+
+CameraRecordingFile _fromWebFile(web.File file) {
+  final size = file.size;
+  return CameraRecordingFile(
+    mimeType: file.type,
+    fileName: file.name,
+    sizeBytes: size,
+    lastModifiedAt: DateTime.fromMillisecondsSinceEpoch(file.lastModified),
+    readRange: (start, end) async {
+      final blob = file.slice(start, end);
+      final buffer = await blob.arrayBuffer().toDart;
+      return buffer.toDart.asUint8List();
+    },
+  );
 }
 
 String _readFailureMessage(String fileName, Object error) {

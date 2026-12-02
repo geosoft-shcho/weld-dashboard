@@ -58,6 +58,7 @@ import '../../../domain/use_cases/list_screen_comments_use_case.dart';
 import '../../../domain/use_cases/update_screen_comment_use_case.dart';
 import '../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../../data/datasources/remote/media_tag_data_source.dart';
+import '../upload/app_upload_manager.dart';
 import '../../../data/datasources/local/auth_session_local_data_source.dart';
 import '../../../data/repositories/browser_ask_session_store.dart';
 import '../../../data/repositories/remote_account_repository.dart';
@@ -201,6 +202,9 @@ void setupLocator({required bool pdfrxReady}) {
   );
   locator.registerLazySingleton<AssetUploadRepository>(
     () => RemoteAssetUploadRepository(locator()),
+  );
+  locator.registerLazySingleton(
+    () => AppUploadManager(locator<AssetUploadRepository>()),
   );
   locator.registerFactory(() => UploadAssetUseCase(locator()));
   locator.registerFactory(() => CreateScreenCommentUseCase(locator()));

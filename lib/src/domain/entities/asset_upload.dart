@@ -1,5 +1,18 @@
 import 'camera_recording.dart';
 
+/// tus POST /uploads 시작 결과. 조각은 앱 업로드 관리자가 보낸다.
+class TusUploadSession {
+  const TusUploadSession({
+    required this.uploadUrl,
+    required this.uploadId,
+    required this.traceId,
+  });
+
+  final String uploadUrl;
+  final String uploadId;
+  final String traceId;
+}
+
 class AssetUploadResult {
   const AssetUploadResult({
     required this.assetId,

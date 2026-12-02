@@ -4,7 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../../../domain/entities/asset_lookup_kind.dart';
 import '../../../../domain/entities/asset_lookup_row.dart';
+import '../../../../domain/entities/camera_recording.dart';
+import '../../../../domain/use_cases/upload_asset_use_case.dart';
+import '../../../core/di/locator.dart';
 import '../../../core/themes/app_theme.dart';
+import '../../../core/upload/app_upload_manager.dart';
 import '../../../core/widgets/screen_command_bar.dart';
 import '../../../core/widgets/section_empty_placeholder.dart';
 import '../../../navigation/app_coordinator.dart';
@@ -186,6 +190,7 @@ class _JobAttachmentTabState extends State<JobAttachmentTab> {
   }
 
   Future<void> _didTapUploadToJob() async {
+    final uploadAsset = locator<UploadAssetUseCase>();
     final result = await showAssetUploadDialog(
       context,
       jobs: _viewModel.uploadJobs,
@@ -197,8 +202,32 @@ class _JobAttachmentTabState extends State<JobAttachmentTab> {
       pickFiles: _viewModel.pickUploadFiles,
       uploadQueue: _viewModel.uploadAssetQueue,
       retryPostprocess: _viewModel.retryPostprocess,
+      uploadManager: locator<AppUploadManager>(),
+      loadDataTypes: () => uploadAsset.listDataTypes(),
+      startTusUpload:
+          ({
+            required String jobId,
+            required String passId,
+            required String equipmentId,
+            required DateTime? timeOrigin,
+            required CameraRecordingFile file,
+            required String subject,
+            required String situation,
+            required String dataTypeId,
+          }) {
+            return uploadAsset.startTusUpload(
+              jobId: jobId,
+              passId: passId,
+              equipmentId: equipmentId,
+              timeOrigin: timeOrigin,
+              file: file,
+              subject: subject,
+              situation: situation,
+              dataTypeId: dataTypeId,
+            );
+          },
     );
-    if (result == null || !result.hasSuccess || !mounted) return;
+    if (result == null || !mounted) return;
     await _run(_viewModel.didFinishUpload);
     if (!mounted) return;
     final notes = [...result.warningNotes, ...result.failureNotes];

@@ -16,8 +16,9 @@ import 'dart:core' as $core;
 import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
-import '../../../google/protobuf/struct.pb.dart' as $2;
+import '../../../google/protobuf/struct.pb.dart' as $3;
 import '../../../google/protobuf/timestamp.pb.dart' as $0;
+import '../../auth/v1/auth.pb.dart' as $2;
 import '../../run/v1/run.pb.dart' as $1;
 import 'trace.pbenum.dart';
 
@@ -43,6 +44,11 @@ class Trace extends $pb.GeneratedMessage {
     $core.double? progressPercent,
     $core.Iterable<$fixnum.Int64>? embedPendingClipIds,
     $1.Run? run,
+    $core.String? uploadId,
+    $core.bool? stalled,
+    $core.bool? registrable,
+    $0.Timestamp? keptUntil,
+    $2.Author? createdBy,
   }) {
     final result = create();
     if (traceId != null) result.traceId = traceId;
@@ -62,6 +68,11 @@ class Trace extends $pb.GeneratedMessage {
     if (embedPendingClipIds != null)
       result.embedPendingClipIds.addAll(embedPendingClipIds);
     if (run != null) result.run = run;
+    if (uploadId != null) result.uploadId = uploadId;
+    if (stalled != null) result.stalled = stalled;
+    if (registrable != null) result.registrable = registrable;
+    if (keptUntil != null) result.keptUntil = keptUntil;
+    if (createdBy != null) result.createdBy = createdBy;
     return result;
   }
 
@@ -103,6 +114,13 @@ class Trace extends $pb.GeneratedMessage {
     ..p<$fixnum.Int64>(
         16, _omitFieldNames ? '' : 'embedPendingClipIds', $pb.PbFieldType.K6)
     ..aOM<$1.Run>(17, _omitFieldNames ? '' : 'run', subBuilder: $1.Run.create)
+    ..aOS(18, _omitFieldNames ? '' : 'uploadId')
+    ..aOB(19, _omitFieldNames ? '' : 'stalled')
+    ..aOB(20, _omitFieldNames ? '' : 'registrable')
+    ..aOM<$0.Timestamp>(21, _omitFieldNames ? '' : 'keptUntil',
+        subBuilder: $0.Timestamp.create)
+    ..aOM<$2.Author>(22, _omitFieldNames ? '' : 'createdBy',
+        subBuilder: $2.Author.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -269,6 +287,56 @@ class Trace extends $pb.GeneratedMessage {
   void clearRun() => $_clearField(17);
   @$pb.TagNumber(17)
   $1.Run ensureRun() => $_ensure(15);
+
+  /// 이어 올리기(/uploads) — 업로드 창이 아니라 적재 파이프라인에서 이어 올리고 다시 등록한다(2026-12-02).
+  @$pb.TagNumber(18)
+  $core.String get uploadId => $_getSZ(16);
+  @$pb.TagNumber(18)
+  set uploadId($core.String value) => $_setString(16, value);
+  @$pb.TagNumber(18)
+  $core.bool hasUploadId() => $_has(16);
+  @$pb.TagNumber(18)
+  void clearUploadId() => $_clearField(18);
+
+  @$pb.TagNumber(19)
+  $core.bool get stalled => $_getBF(17);
+  @$pb.TagNumber(19)
+  set stalled($core.bool value) => $_setBool(17, value);
+  @$pb.TagNumber(19)
+  $core.bool hasStalled() => $_has(17);
+  @$pb.TagNumber(19)
+  void clearStalled() => $_clearField(19);
+
+  @$pb.TagNumber(20)
+  $core.bool get registrable => $_getBF(18);
+  @$pb.TagNumber(20)
+  set registrable($core.bool value) => $_setBool(18, value);
+  @$pb.TagNumber(20)
+  $core.bool hasRegistrable() => $_has(18);
+  @$pb.TagNumber(20)
+  void clearRegistrable() => $_clearField(20);
+
+  @$pb.TagNumber(21)
+  $0.Timestamp get keptUntil => $_getN(19);
+  @$pb.TagNumber(21)
+  set keptUntil($0.Timestamp value) => $_setField(21, value);
+  @$pb.TagNumber(21)
+  $core.bool hasKeptUntil() => $_has(19);
+  @$pb.TagNumber(21)
+  void clearKeptUntil() => $_clearField(21);
+  @$pb.TagNumber(21)
+  $0.Timestamp ensureKeptUntil() => $_ensure(19);
+
+  @$pb.TagNumber(22)
+  $2.Author get createdBy => $_getN(20);
+  @$pb.TagNumber(22)
+  set createdBy($2.Author value) => $_setField(22, value);
+  @$pb.TagNumber(22)
+  $core.bool hasCreatedBy() => $_has(20);
+  @$pb.TagNumber(22)
+  void clearCreatedBy() => $_clearField(22);
+  @$pb.TagNumber(22)
+  $2.Author ensureCreatedBy() => $_ensure(20);
 }
 
 class TraceEvent extends $pb.GeneratedMessage {
@@ -277,7 +345,7 @@ class TraceEvent extends $pb.GeneratedMessage {
     $core.String? name,
     $core.String? status,
     $fixnum.Int64? runId,
-    $2.Struct? detail,
+    $3.Struct? detail,
     $core.String? errorCode,
     $core.String? errorMessage,
     $0.Timestamp? at,
@@ -312,8 +380,8 @@ class TraceEvent extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..aOS(3, _omitFieldNames ? '' : 'status')
     ..aInt64(4, _omitFieldNames ? '' : 'runId')
-    ..aOM<$2.Struct>(5, _omitFieldNames ? '' : 'detail',
-        subBuilder: $2.Struct.create)
+    ..aOM<$3.Struct>(5, _omitFieldNames ? '' : 'detail',
+        subBuilder: $3.Struct.create)
     ..aOS(6, _omitFieldNames ? '' : 'errorCode')
     ..aOS(7, _omitFieldNames ? '' : 'errorMessage')
     ..aOM<$0.Timestamp>(8, _omitFieldNames ? '' : 'at',
@@ -376,15 +444,15 @@ class TraceEvent extends $pb.GeneratedMessage {
   void clearRunId() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $2.Struct get detail => $_getN(4);
+  $3.Struct get detail => $_getN(4);
   @$pb.TagNumber(5)
-  set detail($2.Struct value) => $_setField(5, value);
+  set detail($3.Struct value) => $_setField(5, value);
   @$pb.TagNumber(5)
   $core.bool hasDetail() => $_has(4);
   @$pb.TagNumber(5)
   void clearDetail() => $_clearField(5);
   @$pb.TagNumber(5)
-  $2.Struct ensureDetail() => $_ensure(4);
+  $3.Struct ensureDetail() => $_ensure(4);
 
   @$pb.TagNumber(6)
   $core.String get errorCode => $_getSZ(5);
@@ -423,6 +491,7 @@ class ListTracesRequest extends $pb.GeneratedMessage {
     $core.Iterable<$fixnum.Int64>? traceIds,
     $core.int? pageSize,
     $core.String? pageToken,
+    $core.bool? mine,
   }) {
     final result = create();
     if (status != null) result.status = status;
@@ -430,6 +499,7 @@ class ListTracesRequest extends $pb.GeneratedMessage {
     if (traceIds != null) result.traceIds.addAll(traceIds);
     if (pageSize != null) result.pageSize = pageSize;
     if (pageToken != null) result.pageToken = pageToken;
+    if (mine != null) result.mine = mine;
     return result;
   }
 
@@ -455,6 +525,7 @@ class ListTracesRequest extends $pb.GeneratedMessage {
     ..p<$fixnum.Int64>(3, _omitFieldNames ? '' : 'traceIds', $pb.PbFieldType.K6)
     ..a<$core.int>(4, _omitFieldNames ? '' : 'pageSize', $pb.PbFieldType.O3)
     ..aOS(5, _omitFieldNames ? '' : 'pageToken')
+    ..aOB(6, _omitFieldNames ? '' : 'mine')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -516,6 +587,15 @@ class ListTracesRequest extends $pb.GeneratedMessage {
   $core.bool hasPageToken() => $_has(4);
   @$pb.TagNumber(5)
   void clearPageToken() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get mine => $_getBF(5);
+  @$pb.TagNumber(6)
+  set mine($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMine() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMine() => $_clearField(6);
 }
 
 class ListTracesResponse extends $pb.GeneratedMessage {

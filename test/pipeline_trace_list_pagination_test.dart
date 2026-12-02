@@ -42,6 +42,7 @@ class _PagingTraceRepository implements TraceRepository {
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
+    bool mine = false,
   }) async {
     pageTokens.add(pageToken);
     if (pageToken.isEmpty) {

@@ -6,6 +6,7 @@ import '../../../../domain/entities/pipeline_trace_graph.dart';
 import '../../../../domain/entities/upload_trace.dart';
 import '../../../core/themes/app_theme.dart';
 import '../pipeline_trace_view_model.dart';
+import 'pipeline_trace_actions.dart';
 
 /// ListTraces 파이프라인 로그. 터미널처럼 조밀한 한 줄.
 class PipelineTraceList extends StatefulWidget {
@@ -26,6 +27,9 @@ class _PipelineTraceListState extends State<PipelineTraceList>
     height: 1.25,
     color: AppTheme.INK,
   );
+
+  /// 재시도 링크와 성공 행의 본문 폭을 같게 두는 오른쪽 칸.
+  static const double _actionSlotWidth = 180;
 
   late final AnimationController _pulse;
 
@@ -74,15 +78,17 @@ class _PipelineTraceListState extends State<PipelineTraceList>
           builder: (context, _) {
             return ListView.builder(
               padding: EdgeInsets.zero,
-              itemExtent: 22,
               itemCount: itemCount,
               itemBuilder: (context, index) {
                 if (index >= traces.length) {
-                  return const Center(
-                    child: SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: ProgressRing(strokeWidth: 1.5),
+                  return const SizedBox(
+                    height: 22,
+                    child: Center(
+                      child: SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: ProgressRing(strokeWidth: 1.5),
+                      ),
                     ),
                   );
                 }
@@ -104,127 +110,165 @@ class _PipelineTraceListState extends State<PipelineTraceList>
                   if (wait.isNotEmpty) wait,
                 ].join(' · ');
                 final progressLabel = _progressLabel(trace.progressPercent);
-                return HoverButton(
-                  onPressed: () =>
-                      widget.viewModel.didSelectTrace(trace.traceId),
-                  builder: (context, states) {
-                    final hovered = states.isHovered;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      color: selected
-                          ? AppTheme.ACCENT_STEEL.withValues(alpha: 0.2)
-                          : hovered
-                              ? AppTheme.SURFACE_RAISED.withValues(alpha: 0.55)
-                              : index.isOdd
-                                  ? AppTheme.ROW_STRIPE
-                                  : const Color(0x00000000),
-                      child: Row(
-                        children: [
-                          Text(
-                            '›',
-                            style: _mono.copyWith(
-                              color: selected
-                                  ? AppTheme.ACCENT_STEEL
-                                  : AppTheme.STATUS_OFF.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: statusColor.withValues(
-                                alpha: live ? 0.55 + 0.45 * pulse : 1,
-                              ),
-                              boxShadow: live
-                                  ? [
-                                      BoxShadow(
-                                        color: statusColor.withValues(
-                                          alpha: 0.35 + 0.4 * pulse,
-                                        ),
-                                        blurRadius: 3,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            flex: 0,
-                            child: Text(
-                              _statusTag(trace.status),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _mono.copyWith(
-                                color: statusColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            flex: 2,
-                            child: Text(
-                              '#${trace.traceId}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _mono.copyWith(
-                                color: AppTheme.STATUS_OFF,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            flex: 3,
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _mono.copyWith(
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            flex: 0,
-                            child: Text(
-                              progressLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                              style: _mono.copyWith(
-                                color: progressLabel == '—'
-                                    ? AppTheme.STATUS_OFF.withValues(
+                final doesShowRetry =
+                    trace.canResumeUpload || trace.canReregister;
+                return SizedBox(
+                  height: 22,
+                  child: ColoredBox(
+                    color: selected
+                        ? AppTheme.ACCENT_STEEL.withValues(alpha: 0.2)
+                        : index.isOdd
+                            ? AppTheme.ROW_STRIPE
+                            : const Color(0x00000000),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: HoverButton(
+                            onPressed: () =>
+                                widget.viewModel.didSelectTrace(trace.traceId),
+                            builder: (context, states) {
+                              final hovered = states.isHovered;
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                color: hovered && !selected
+                                    ? AppTheme.SURFACE_RAISED.withValues(
                                         alpha: 0.55,
                                       )
-                                    : AppTheme.ACCENT_STEEL,
-                                fontWeight: progressLabel == '—'
-                                    ? FontWeight.w400
-                                    : FontWeight.w700,
-                              ),
-                            ),
+                                    : const Color(0x00000000),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '›',
+                                      style: _mono.copyWith(
+                                        color: selected
+                                            ? AppTheme.ACCENT_STEEL
+                                            : AppTheme.STATUS_OFF.withValues(
+                                                alpha: 0.5,
+                                              ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: statusColor.withValues(
+                                          alpha:
+                                              live ? 0.55 + 0.45 * pulse : 1,
+                                        ),
+                                        boxShadow: live
+                                            ? [
+                                                BoxShadow(
+                                                  color: statusColor.withValues(
+                                                    alpha: 0.35 + 0.4 * pulse,
+                                                  ),
+                                                  blurRadius: 3,
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      flex: 0,
+                                      child: Text(
+                                        _statusTag(trace.status),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _mono.copyWith(
+                                          color: statusColor,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      flex: 2,
+                                      child: Text(
+                                        '#${trace.traceId}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _mono.copyWith(
+                                          color: AppTheme.STATUS_OFF,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _mono.copyWith(
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      flex: 0,
+                                      child: Text(
+                                        progressLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.right,
+                                        style: _mono.copyWith(
+                                          color: progressLabel == '—'
+                                              ? AppTheme.STATUS_OFF.withValues(
+                                                  alpha: 0.55,
+                                                )
+                                              : AppTheme.ACCENT_STEEL,
+                                          fontWeight: progressLabel == '—'
+                                              ? FontWeight.w400
+                                              : FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        event.isEmpty ? '—' : event,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.right,
+                                        style: _mono.copyWith(
+                                          color: AppTheme.INK.withValues(
+                                            alpha: 0.7,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              event.isEmpty ? '—' : event,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                              style: _mono.copyWith(
-                                color: AppTheme.INK.withValues(alpha: 0.7),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                        ),
+                        SizedBox(
+                          width: _actionSlotWidth,
+                          child: doesShowRetry
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: PipelineTraceActions(
+                                    selected: trace,
+                                    compact: true,
+                                    onDone: () {
+                                      widget.viewModel.refresh();
+                                    },
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
                 );
               },
             );

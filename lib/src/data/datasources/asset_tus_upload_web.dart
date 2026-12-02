@@ -7,23 +7,20 @@ import 'package:web/web.dart' as web;
 
 import 'asset_json_post_web.dart';
 
-/// tus 1.0 — POST /uploads/ → PATCH 조각 → 마지막 응답(또는 POST /assets {uploadId}).
-/// 시작 응답 헤더 `Upload-Trace-Id`가 있으면 함께 돌려준다.
-Future<({String body, String traceId})> uploadAssetTus({
+const int tusChunkSize = 8 * 1024 * 1024;
+
+/// tus 시작만. 조각은 [patchTusUpload]로 보낸다.
+Future<({String uploadUrl, String uploadId, String traceId})> createTusUpload({
   required String endpoint,
-  required String assetsUrl,
   required String metadataJson,
   required String fileName,
-  required Uint8List bytes,
+  required int totalBytes,
   String? bearerToken,
-  void Function(double progressPercent)? onProgress,
 }) async {
-  // 프록시가 조각 단위로만 본 서버에 넘기므로, 작게 두면 Trace 진행이 더 자주 오른다.
-  const chunkSize = 8 * 1024 * 1024;
   final token = bearerToken?.trim() ?? '';
   final createHeaders = web.Headers();
   createHeaders.set('Tus-Resumable', '1.0.0');
-  createHeaders.set('Upload-Length', '${bytes.length}');
+  createHeaders.set('Upload-Length', '$totalBytes');
   createHeaders.set(
     'Upload-Metadata',
     'filename ${_b64(fileName)},metadata ${_b64(metadataJson)}',
@@ -45,18 +42,60 @@ Future<({String body, String traceId})> uploadAssetTus({
     throw StateError('이어 올리기 주소를 받지 못했습니다.');
   }
   final uploadUrl = _absoluteUrl(endpoint, location);
+  final uploadId = uploadUrl.split('/').where((p) => p.isNotEmpty).last;
   final traceId = (created.headers.get('Upload-Trace-Id') ?? '').trim();
   if (kDebugMode) {
     debugPrint(
-      '[upload] tus Upload-Trace-Id=${traceId.isEmpty ? '(empty)' : traceId}',
+      '[upload] tus create uploadId=$uploadId '
+      'Upload-Trace-Id=${traceId.isEmpty ? '(empty)' : traceId}',
     );
   }
+  return (uploadUrl: uploadUrl, uploadId: uploadId, traceId: traceId);
+}
 
-  var offset = 0;
+Future<int> headTusOffset({
+  required String uploadUrl,
+  String? bearerToken,
+}) async {
+  final token = bearerToken?.trim() ?? '';
+  final headers = web.Headers();
+  headers.set('Tus-Resumable', '1.0.0');
+  if (token.isNotEmpty) {
+    headers.set('Authorization', 'Bearer $token');
+  }
+  final response = await web.window
+      .fetch(
+        uploadUrl.toJS,
+        web.RequestInit(method: 'HEAD', headers: headers),
+      )
+      .toDart;
+  if (!response.ok) {
+    throw StateError(await _errorBody(response, '이어 올리기 위치 조회 실패'));
+  }
+  final offsetText = response.headers.get('Upload-Offset') ?? '0';
+  return int.tryParse(offsetText.trim()) ?? 0;
+}
+
+/// [readRange]로 구간만 읽어 PATCH. 끝나면 등록 본문(또는 빈 문자열).
+Future<String> patchTusUpload({
+  required String uploadUrl,
+  required String assetsUrl,
+  required String uploadId,
+  required int totalBytes,
+  required Future<Uint8List> Function(int start, int end) readRange,
+  int startOffset = 0,
+  String? bearerToken,
+  void Function(double progressPercent)? onProgress,
+}) async {
+  final token = bearerToken?.trim() ?? '';
+  var offset = startOffset < 0 ? 0 : startOffset;
+  if (offset > totalBytes) {
+    offset = totalBytes;
+  }
   var lastBody = '';
-  while (offset < bytes.length) {
-    final end = math.min(offset + chunkSize, bytes.length);
-    final chunk = bytes.sublist(offset, end);
+  while (offset < totalBytes) {
+    final end = math.min(offset + tusChunkSize, totalBytes);
+    final chunk = await readRange(offset, end);
     final patchHeaders = web.Headers();
     patchHeaders.set('Tus-Resumable', '1.0.0');
     patchHeaders.set('Upload-Offset', '$offset');
@@ -81,19 +120,48 @@ Future<({String body, String traceId})> uploadAssetTus({
       );
     }
     offset = end;
-    onProgress?.call(offset * 100.0 / bytes.length);
+    onProgress?.call(totalBytes == 0 ? 100 : offset * 100.0 / totalBytes);
     lastBody = body;
   }
 
   if (lastBody.trim().isEmpty) {
-    final uploadId = uploadUrl.split('/').where((p) => p.isNotEmpty).last;
     lastBody = await postAssetJson(
       url: assetsUrl,
       jsonBody: jsonEncode({'uploadId': uploadId}),
       bearerToken: bearerToken,
     );
   }
-  return (body: lastBody, traceId: traceId);
+  return lastBody;
+}
+
+/// 호환: 전체를 한 번에 보낸다(메모리 본문).
+Future<({String body, String traceId})> uploadAssetTus({
+  required String endpoint,
+  required String assetsUrl,
+  required String metadataJson,
+  required String fileName,
+  required Uint8List bytes,
+  String? bearerToken,
+  void Function(double progressPercent)? onProgress,
+}) async {
+  final created = await createTusUpload(
+    endpoint: endpoint,
+    metadataJson: metadataJson,
+    fileName: fileName,
+    totalBytes: bytes.length,
+    bearerToken: bearerToken,
+  );
+  final body = await patchTusUpload(
+    uploadUrl: created.uploadUrl,
+    assetsUrl: assetsUrl,
+    uploadId: created.uploadId,
+    totalBytes: bytes.length,
+    readRange: (start, end) async =>
+        Uint8List.fromList(bytes.sublist(start, end)),
+    bearerToken: bearerToken,
+    onProgress: onProgress,
+  );
+  return (body: body, traceId: created.traceId);
 }
 
 String _b64(String value) => base64Encode(utf8.encode(value));

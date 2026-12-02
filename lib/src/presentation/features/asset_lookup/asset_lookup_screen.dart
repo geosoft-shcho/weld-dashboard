@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../../domain/entities/asset_lookup_kind.dart';
 import '../../../domain/entities/asset_lookup_row.dart';
+import '../../../domain/entities/camera_recording.dart';
+import '../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../core/browser_open_url.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
+import '../../core/upload/app_upload_manager.dart';
 import '../../core/widgets/catalog_lookup_table.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../navigation/app_coordinator.dart';
@@ -372,6 +375,7 @@ Future<void> _didTapUpload(
   BuildContext context,
   AssetLookupViewModel viewModel,
 ) async {
+  final uploadAsset = locator<UploadAssetUseCase>();
   final result = await showAssetUploadDialog(
     context,
     jobs: viewModel.jobs,
@@ -383,8 +387,35 @@ Future<void> _didTapUpload(
     pickFiles: viewModel.pickUploadFiles,
     uploadQueue: viewModel.uploadAssetQueue,
     retryPostprocess: viewModel.retryPostprocess,
+    uploadManager: locator<AppUploadManager>(),
+    loadDataTypes: () => uploadAsset.listDataTypes(),
+    startTusUpload:
+        ({
+          required String jobId,
+          required String passId,
+          required String equipmentId,
+          required DateTime? timeOrigin,
+          required CameraRecordingFile file,
+          required String subject,
+          required String situation,
+          required String dataTypeId,
+        }) {
+          return uploadAsset.startTusUpload(
+            jobId: jobId,
+            passId: passId,
+            equipmentId: equipmentId,
+            timeOrigin: timeOrigin,
+            file: file,
+            subject: subject,
+            situation: situation,
+            dataTypeId: dataTypeId,
+          );
+        },
   );
-  if (result == null || !result.hasSuccess || !context.mounted) {
+  if (result == null || !context.mounted) {
+    return;
+  }
+  if (!result.hasSuccess && result.items.isEmpty) {
     return;
   }
   await viewModel.load();

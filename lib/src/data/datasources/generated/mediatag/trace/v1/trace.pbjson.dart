@@ -14,8 +14,9 @@ import 'dart:convert' as $convert;
 import 'dart:core' as $core;
 import 'dart:typed_data' as $typed_data;
 
-import '../../../google/protobuf/struct.pbjson.dart' as $2;
+import '../../../google/protobuf/struct.pbjson.dart' as $3;
 import '../../../google/protobuf/timestamp.pbjson.dart' as $0;
+import '../../auth/v1/auth.pbjson.dart' as $2;
 import '../../run/v1/run.pbjson.dart' as $1;
 
 @$core.Deprecated('Use traceStatusDescriptor instead')
@@ -104,6 +105,25 @@ const Trace$json = {
       '6': '.mediatag.run.v1.Run',
       '10': 'run'
     },
+    {'1': 'upload_id', '3': 18, '4': 1, '5': 9, '10': 'uploadId'},
+    {'1': 'stalled', '3': 19, '4': 1, '5': 8, '10': 'stalled'},
+    {'1': 'registrable', '3': 20, '4': 1, '5': 8, '10': 'registrable'},
+    {
+      '1': 'kept_until',
+      '3': 21,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'keptUntil'
+    },
+    {
+      '1': 'created_by',
+      '3': 22,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.auth.v1.Author',
+      '10': 'createdBy'
+    },
   ],
   '8': [
     {'1': '_progress_percent'},
@@ -126,8 +146,12 @@ final $typed_data.Uint8List traceDescriptor = $convert.base64Decode(
     'aW1lc3RhbXBSCWNyZWF0ZWRBdBI5Cgp1cGRhdGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYn'
     'VmLlRpbWVzdGFtcFIJdXBkYXRlZEF0Ei4KEHByb2dyZXNzX3BlcmNlbnQYDyABKAFIAFIPcHJv'
     'Z3Jlc3NQZXJjZW50iAEBEjMKFmVtYmVkX3BlbmRpbmdfY2xpcF9pZHMYECADKANSE2VtYmVkUG'
-    'VuZGluZ0NsaXBJZHMSJgoDcnVuGBEgASgLMhQubWVkaWF0YWcucnVuLnYxLlJ1blIDcnVuQhMK'
-    'EV9wcm9ncmVzc19wZXJjZW50SgQIDhAP');
+    'VuZGluZ0NsaXBJZHMSJgoDcnVuGBEgASgLMhQubWVkaWF0YWcucnVuLnYxLlJ1blIDcnVuEhsK'
+    'CXVwbG9hZF9pZBgSIAEoCVIIdXBsb2FkSWQSGAoHc3RhbGxlZBgTIAEoCFIHc3RhbGxlZBIgCg'
+    'tyZWdpc3RyYWJsZRgUIAEoCFILcmVnaXN0cmFibGUSOQoKa2VwdF91bnRpbBgVIAEoCzIaLmdv'
+    'b2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBSCWtlcHRVbnRpbBI3CgpjcmVhdGVkX2J5GBYgASgLMh'
+    'gubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZWF0ZWRCeUITChFfcHJvZ3Jlc3NfcGVyY2Vu'
+    'dEoECA4QDw==');
 
 @$core.Deprecated('Use traceEventDescriptor instead')
 const TraceEvent$json = {
@@ -182,6 +206,7 @@ const ListTracesRequest$json = {
     {'1': 'trace_ids', '3': 3, '4': 3, '5': 3, '10': 'traceIds'},
     {'1': 'page_size', '3': 4, '4': 1, '5': 5, '10': 'pageSize'},
     {'1': 'page_token', '3': 5, '4': 1, '5': 9, '10': 'pageToken'},
+    {'1': 'mine', '3': 6, '4': 1, '5': 8, '10': 'mine'},
   ],
 };
 
@@ -190,7 +215,7 @@ final $typed_data.Uint8List listTracesRequestDescriptor = $convert.base64Decode(
     'ChFMaXN0VHJhY2VzUmVxdWVzdBI2CgZzdGF0dXMYASABKA4yHi5tZWRpYXRhZy50cmFjZS52MS'
     '5UcmFjZVN0YXR1c1IGc3RhdHVzEhkKCGFzc2V0X2lkGAIgASgDUgdhc3NldElkEhsKCXRyYWNl'
     'X2lkcxgDIAMoA1IIdHJhY2VJZHMSGwoJcGFnZV9zaXplGAQgASgFUghwYWdlU2l6ZRIdCgpwYW'
-    'dlX3Rva2VuGAUgASgJUglwYWdlVG9rZW4=');
+    'dlX3Rva2VuGAUgASgJUglwYWdlVG9rZW4SEgoEbWluZRgGIAEoCFIEbWluZQ==');
 
 @$core.Deprecated('Use listTracesResponseDescriptor instead')
 const ListTracesResponse$json = {
@@ -282,13 +307,14 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.mediatag.run.v1.Run': $1.Run$json,
   '.mediatag.run.v1.RunTarget': $1.RunTarget$json,
   '.mediatag.run.v1.RunWait': $1.RunWait$json,
+  '.mediatag.auth.v1.Author': $2.Author$json,
   '.mediatag.trace.v1.GetTraceRequest': GetTraceRequest$json,
   '.mediatag.trace.v1.GetTraceResponse': GetTraceResponse$json,
   '.mediatag.trace.v1.TraceEvent': TraceEvent$json,
-  '.google.protobuf.Struct': $2.Struct$json,
-  '.google.protobuf.Struct.FieldsEntry': $2.Struct_FieldsEntry$json,
-  '.google.protobuf.Value': $2.Value$json,
-  '.google.protobuf.ListValue': $2.ListValue$json,
+  '.google.protobuf.Struct': $3.Struct$json,
+  '.google.protobuf.Struct.FieldsEntry': $3.Struct_FieldsEntry$json,
+  '.google.protobuf.Value': $3.Value$json,
+  '.google.protobuf.ListValue': $3.ListValue$json,
 };
 
 /// Descriptor for `TraceService`. Decode as a `google.protobuf.ServiceDescriptorProto`.

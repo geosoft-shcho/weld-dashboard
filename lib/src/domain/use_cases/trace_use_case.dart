@@ -11,11 +11,13 @@ class TraceUseCase {
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
+    bool mine = false,
   }) {
     return _repository.listTraces(
       pageSize: pageSize,
       pageToken: pageToken,
       status: status,
+      mine: mine,
     );
   }
 

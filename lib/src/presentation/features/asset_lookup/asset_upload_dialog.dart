@@ -6,8 +6,10 @@ import '../../../domain/entities/asset_lookup_row.dart';
 import '../../../domain/entities/asset_upload.dart';
 import '../../../domain/entities/camera_recording.dart';
 import '../../../domain/entities/equipment.dart';
+import '../../../domain/entities/upload_data_type.dart';
 import '../../../domain/entities/work_history_item.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/upload/app_upload_manager.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 
 typedef AssetUploadQueueRunner =
@@ -26,6 +28,18 @@ typedef AssetRetryPostprocessRunner =
       required String assetId,
       required AssetUploadQueueItem base,
       required void Function(AssetUploadQueueItem item) onItemUpdated,
+    });
+
+typedef AssetStartTusRunner =
+    Future<TusUploadSession> Function({
+      required String jobId,
+      required String passId,
+      required String equipmentId,
+      required DateTime? timeOrigin,
+      required CameraRecordingFile file,
+      required String subject,
+      required String situation,
+      required String dataTypeId,
     });
 
 const _stepLabels = {
@@ -47,6 +61,9 @@ Future<AssetUploadBatchResult?> showAssetUploadDialog(
   required Future<AssetPickResult> Function() pickFiles,
   required AssetUploadQueueRunner uploadQueue,
   required AssetRetryPostprocessRunner retryPostprocess,
+  AssetStartTusRunner? startTusUpload,
+  Future<List<UploadDataType>> Function()? loadDataTypes,
+  AppUploadManager? uploadManager,
   List<CameraRecordingFile> initialFiles = const [],
   DateTime? initialTimeOrigin,
   bool filesLocked = false,
@@ -65,6 +82,9 @@ Future<AssetUploadBatchResult?> showAssetUploadDialog(
       pickFiles: pickFiles,
       uploadQueue: uploadQueue,
       retryPostprocess: retryPostprocess,
+      startTusUpload: startTusUpload,
+      loadDataTypes: loadDataTypes,
+      uploadManager: uploadManager,
       initialFiles: initialFiles,
       initialTimeOrigin: initialTimeOrigin,
       filesLocked: filesLocked,
@@ -73,6 +93,8 @@ Future<AssetUploadBatchResult?> showAssetUploadDialog(
     ),
   );
 }
+
+enum _TimeOriginNeed { hasFileTime, required, notNeeded }
 
 class _DraftRow {
   _DraftRow({
@@ -84,6 +106,10 @@ class _DraftRow {
   final String localId;
   final CameraRecordingFile file;
   final TextEditingController timeOriginController;
+  String dataTypeId = '';
+  String equipmentId = '';
+  String passId = '';
+  _TimeOriginNeed timeNeed = _TimeOriginNeed.required;
   AssetUploadQueueItem? progress;
 
   void dispose() {
@@ -102,6 +128,9 @@ class _AssetUploadDialog extends StatefulWidget {
     required this.pickFiles,
     required this.uploadQueue,
     required this.retryPostprocess,
+    this.startTusUpload,
+    this.loadDataTypes,
+    this.uploadManager,
     this.initialFiles = const [],
     this.initialTimeOrigin,
     this.filesLocked = false,
@@ -118,6 +147,9 @@ class _AssetUploadDialog extends StatefulWidget {
   final Future<AssetPickResult> Function() pickFiles;
   final AssetUploadQueueRunner uploadQueue;
   final AssetRetryPostprocessRunner retryPostprocess;
+  final AssetStartTusRunner? startTusUpload;
+  final Future<List<UploadDataType>> Function()? loadDataTypes;
+  final AppUploadManager? uploadManager;
   final List<CameraRecordingFile> initialFiles;
   final DateTime? initialTimeOrigin;
   final bool filesLocked;
@@ -138,6 +170,7 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
 
   final List<_DraftRow> _rows = [];
   AssetUploadFormats? _formats;
+  List<UploadDataType> _dataTypes = const [];
   List<JobPassOption> _passes = const [];
   String _jobId = '';
   String _passId = '';
@@ -147,6 +180,11 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
   int _idSeq = 0;
   AssetUploadBatchResult? _batchResult;
 
+  bool get _usesManagerEnqueue =>
+      !widget.timelineSaveMode &&
+      widget.uploadManager != null &&
+      widget.startTusUpload != null;
+
   @override
   void initState() {
     super.initState();
@@ -155,23 +193,17 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
         ? ''
         : widget.initialPassId;
     _passes = _passesOf(_jobId);
-    final timeText = widget.initialTimeOrigin == null
-        ? ''
-        : _timeText(widget.initialTimeOrigin!);
+    // 녹화 저장만 촬영 시각을 기본으로. 그 외는 패스/작업 시작을 파일마다 채운다.
+    final seedTime = widget.timelineSaveMode ? widget.initialTimeOrigin : null;
+    final timeText = seedTime == null ? '' : _timeText(seedTime);
     if (timeText.isNotEmpty) {
       _commonTimeOriginController.text = timeText;
     }
     for (final file in widget.initialFiles) {
-      _idSeq += 1;
-      _rows.add(
-        _DraftRow(
-          localId: '$_idSeq',
-          file: file,
-          timeOriginController: TextEditingController(text: timeText),
-        ),
-      );
+      _rows.add(_newRow(file, timeText: timeText));
     }
     _loadFormats();
+    _loadDataTypes();
   }
 
   List<JobPassOption> _passesOf(String jobId) {
@@ -215,6 +247,128 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     }
   }
 
+  Future<void> _loadDataTypes() async {
+    final loader = widget.loadDataTypes;
+    if (loader == null) {
+      return;
+    }
+    try {
+      final types = await loader();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _dataTypes = [
+          for (final type in types)
+            if (!type.inactive) type,
+        ];
+        for (final row in _rows) {
+          _applyDataTypeGuess(row);
+        }
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
+    }
+  }
+
+  _DraftRow _newRow(CameraRecordingFile file, {String timeText = ''}) {
+    _idSeq += 1;
+    final row = _DraftRow(
+      localId: '$_idSeq',
+      file: file,
+      timeOriginController: TextEditingController(text: timeText),
+    );
+    row.equipmentId = _equipmentId;
+    row.passId = _passId;
+    _applyDataTypeGuess(row);
+    _applyDefaultTimeOrigin(row);
+    return row;
+  }
+
+  void _applyDataTypeGuess(_DraftRow row) {
+    if (_dataTypes.isEmpty) {
+      return;
+    }
+    final name = row.file.fileName.toLowerCase();
+    UploadDataType? matched;
+    for (final type in _dataTypes) {
+      final glob = type.matchFileName.trim().toLowerCase();
+      if (glob.isEmpty) {
+        continue;
+      }
+      if (_matchesGlob(name, glob)) {
+        if (matched != null) {
+          matched = null;
+          break;
+        }
+        matched = type;
+      }
+    }
+    row.dataTypeId = matched?.dataTypeId ?? '';
+    row.timeNeed = _timeNeedOf(row);
+  }
+
+  bool _matchesGlob(String name, String glob) {
+    final pattern = RegExp(
+      '^${RegExp.escape(glob).replaceAll('\\*', '.*')}\$',
+      caseSensitive: false,
+    );
+    return pattern.hasMatch(name);
+  }
+
+  UploadDataType? _dataTypeOf(String id) {
+    for (final type in _dataTypes) {
+      if (type.dataTypeId == id) {
+        return type;
+      }
+    }
+    return null;
+  }
+
+  _TimeOriginNeed _timeNeedOf(_DraftRow row) {
+    final type = _dataTypeOf(row.dataTypeId);
+    if (type?.isAnchorStart == true) {
+      return _TimeOriginNeed.notNeeded;
+    }
+    final lower = row.file.fileName.toLowerCase();
+    if (lower.endsWith('.csv') || lower.endsWith('.tsv')) {
+      // 절대 시각 CSV는 서버가 받을 수 있음 — 화면은 선택으로 둔다.
+      return _TimeOriginNeed.hasFileTime;
+    }
+    final format = _formatOf(row.file.fileName);
+    if (format?.timeOriginRequired == false) {
+      return _TimeOriginNeed.hasFileTime;
+    }
+    return _TimeOriginNeed.required;
+  }
+
+  void _applyDefaultTimeOrigin(_DraftRow row) {
+    row.timeNeed = _timeNeedOf(row);
+    if (row.timeNeed == _TimeOriginNeed.notNeeded) {
+      row.timeOriginController.text = '';
+      return;
+    }
+    if (row.timeOriginController.text.trim().isNotEmpty) {
+      return;
+    }
+    final passStart = _passStartedAt(row.passId.isEmpty ? _passId : row.passId);
+    final fallback = passStart ?? _selectedJobStartedAt;
+    if (fallback != null) {
+      row.timeOriginController.text = _timeText(fallback);
+    }
+  }
+
+  DateTime? _passStartedAt(String passId) {
+    for (final pass in _passes) {
+      if (pass.passId == passId) {
+        return pass.startedAt;
+      }
+    }
+    return null;
+  }
+
   AssetUploadFormat? _formatOf(String fileName) {
     return _formats?.formatOf(fileName);
   }
@@ -244,14 +398,10 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
       }
       setState(() {
         for (final file in picked.files) {
-          _idSeq += 1;
           _rows.add(
-            _DraftRow(
-              localId: '$_idSeq',
-              file: file,
-              timeOriginController: TextEditingController(
-                text: _commonTimeOriginController.text,
-              ),
+            _newRow(
+              file,
+              timeText: _commonTimeOriginController.text,
             ),
           );
         }
@@ -338,16 +488,19 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     }
     final maxBytes = _formats?.maxBytes ?? 0;
     for (final row in _rows) {
-      if (maxBytes > 0 && row.file.bytes.length > maxBytes) {
+      if (maxBytes > 0 && row.file.byteLength > maxBytes) {
         return '${row.file.fileName}: 파일이 너무 큽니다. 한도는 $maxBytes bytes입니다.';
       }
       final timeText = row.timeOriginController.text.trim();
       if (timeText.isNotEmpty && _parseTime(timeText) == null) {
         return '${row.file.fileName}: 시간 0의 시각 형식이 올바르지 않습니다. 예: 2026-09-16 13:38:53';
       }
-      final format = _formatOf(row.file.fileName);
-      if (format?.timeOriginRequired == true && timeText.isEmpty) {
-        return '${row.file.fileName}: 시간 자료는 시간 0의 시각이 필요합니다(없으면 400).';
+      final need = _timeNeedOf(row);
+      if (need == _TimeOriginNeed.required && timeText.isEmpty) {
+        return '${row.file.fileName}: 시간 0의 시각이 필요합니다(없으면 400).';
+      }
+      if (row.dataTypeId.isEmpty && _dataTypes.isNotEmpty) {
+        // 미지정 허용 — 눈에 띄게만 하고 막지 않는다.
       }
     }
     return null;
@@ -394,6 +547,10 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     final validationError = _validateBeforeUpload();
     if (validationError != null) {
       setState(() => _error = validationError);
+      return;
+    }
+    if (_usesManagerEnqueue) {
+      await _didTapUploadViaManager();
       return;
     }
     setState(() {
@@ -454,6 +611,61 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     }
   }
 
+  Future<void> _didTapUploadViaManager() async {
+    final startTus = widget.startTusUpload!;
+    final manager = widget.uploadManager!;
+    setState(() {
+      _isUploading = true;
+      _error = '';
+    });
+    final subject = _subjectController.text.trim();
+    final situation = _situationController.text.trim();
+    try {
+      for (final row in _rows) {
+        final session = await startTus(
+          jobId: _jobId,
+          passId: row.passId.isEmpty
+              ? (_passId == jobCommonPassToken ? '' : _passId)
+              : row.passId,
+          equipmentId: row.equipmentId.isEmpty ? _equipmentId : row.equipmentId,
+          timeOrigin: row.timeNeed == _TimeOriginNeed.notNeeded
+              ? null
+              : _parseTime(row.timeOriginController.text),
+          file: row.file,
+          subject: subject,
+          situation: situation,
+          dataTypeId: row.dataTypeId,
+        );
+        manager.enqueueSession(session: session, file: row.file);
+      }
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).pop(
+        _resultWithComment(
+          AssetUploadBatchResult(
+            items: [
+              for (final row in _rows)
+                AssetUploadQueueItem(
+                  localId: row.localId,
+                  fileName: row.file.fileName,
+                  status: AssetUploadItemStatus.uploading,
+                  message: '적재 파이프라인에서 진행·재시도합니다.',
+                ),
+            ],
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _error = error.toString();
+        });
+      }
+    }
+  }
+
   void _didTapClose() {
     final batch = _batchResult;
     if (batch != null && batch.hasSuccess) {
@@ -484,21 +696,27 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildCommonFields(),
-                    const SizedBox(height: 12),
                     _buildQueueHeader(),
                     const SizedBox(height: 8),
                     if (_rows.isEmpty)
-                      const Text(
-                        '파일을 여러 개 고르면 대기열에 넣고, 동시에 최대 3개까지 올립니다. '
-                        '32MB 이상은 이어 올리기(tus)로 보냅니다.',
-                        style: TextStyle(fontSize: 12),
+                      Text(
+                        _usesManagerEnqueue
+                            ? '파일을 먼저 고르세요. [업로드]는 시작만 하고 창을 닫으며, '
+                                '조각 전송·재시도는 적재 파이프라인에서 합니다.'
+                            : '파일을 여러 개 고르면 대기열에 넣고 올립니다.',
+                        style: const TextStyle(fontSize: 12),
                       )
                     else
                       for (final row in _rows) ...[
                         _buildRow(row),
                         const SizedBox(height: 8),
                       ],
+                    if (_rows.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _buildPlacementPreview(),
+                    ],
+                    const SizedBox(height: 12),
+                    _buildCommonFields(),
                     if (_error.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(_error, style: TextStyle(color: Colors.red)),
@@ -753,14 +971,49 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     );
   }
 
+  Widget _buildPlacementPreview() {
+    final jobStart = _selectedJobStartedAt;
+    final passStart = _selectedPassStartedAt ?? jobStart;
+    if (jobStart == null && passStart == null) {
+      return const Text(
+        '놓일 자리: 작업·패스 시작 시각이 없어 미리보기 없음',
+        style: TextStyle(fontSize: 12, color: AppTheme.STATUS_OFF),
+      );
+    }
+    final lines = <String>[];
+    for (final row in _rows) {
+      final origin = row.timeNeed == _TimeOriginNeed.notNeeded
+          ? (passStart ?? jobStart)
+          : (_parseTime(row.timeOriginController.text) ?? passStart ?? jobStart);
+      if (origin == null) {
+        lines.add('${row.file.fileName}: 시각 미정');
+        continue;
+      }
+      lines.add('${row.file.fileName}: ${_timeText(origin)}부터');
+    }
+    return Text(
+      '놓일 자리 미리보기\n${lines.join('\n')}',
+      style: const TextStyle(fontSize: 12),
+    );
+  }
+
   Widget _buildRow(_DraftRow row) {
     final format = _formatOf(row.file.fileName);
     final progress = row.progress;
-    final requiredMark = format?.timeOriginRequired == true ? ' *' : '';
+    final need = _timeNeedOf(row);
+    final requiredMark = need == _TimeOriginNeed.required ? ' *' : '';
+    final needLabel = switch (need) {
+      _TimeOriginNeed.hasFileTime => '파일 안 시각 있음',
+      _TimeOriginNeed.required => '넣어야 함',
+      _TimeOriginNeed.notNeeded => '필요 없음',
+    };
+    final missingType = row.dataTypeId.isEmpty && _dataTypes.isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFF3E424A)),
+        border: Border.all(
+          color: missingType ? AppTheme.STATUS_WARN : const Color(0xFF3E424A),
+        ),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
@@ -791,16 +1044,49 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
               style: const TextStyle(fontSize: 12),
             ),
           ],
+          if (_dataTypes.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            InfoLabel(
+              label: missingType ? '데이터 유형 (미지정)' : '데이터 유형',
+              child: ComboBox<String>(
+                isExpanded: true,
+                value: row.dataTypeId,
+                items: [
+                  const ComboBoxItem(value: '', child: Text('미지정')),
+                  for (final type in _dataTypes)
+                    ComboBoxItem(
+                      value: type.dataTypeId,
+                      child: Text(type.dataTypeName),
+                    ),
+                ],
+                onChanged: _isUploading
+                    ? null
+                    : (value) {
+                        if (value == null) {
+                          return;
+                        }
+                        setState(() {
+                          row.dataTypeId = value;
+                          _applyDefaultTimeOrigin(row);
+                        });
+                      },
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           InfoLabel(
-            label: '시간 0의 시각$requiredMark',
+            label: '시간 0의 시각$requiredMark ($needLabel)',
             child: WaveformMaterialScope(
               child: TextField(
                 controller: row.timeOriginController,
-                enabled: !_isUploading,
+                enabled: !_isUploading && need != _TimeOriginNeed.notNeeded,
                 style: const TextStyle(color: AppTheme.INK, fontSize: 13),
                 cursorColor: AppTheme.ACCENT_STEEL,
-                decoration: _inputDecoration('비우면 서버 규칙(파일 시각·촬영 시각)'),
+                decoration: _inputDecoration(
+                  need == _TimeOriginNeed.notNeeded
+                      ? 'ANCHOR_START — 패스 시작에 배치'
+                      : '기본값은 패스(또는 작업) 시작',
+                ),
               ),
             ),
           ),

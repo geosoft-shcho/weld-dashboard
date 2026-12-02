@@ -24,7 +24,9 @@ import '../../features/video_multimodal/widgets/camera_recording_dialog.dart';
 import '../../features/work_history/work_history_screen.dart';
 import '../../features/worker_lookup/worker_lookup_detail_screen.dart';
 import '../../features/worker_lookup/worker_lookup_screen.dart';
+import '../../core/di/locator.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/upload/app_upload_manager.dart';
 import '../../core/widgets/lookup_search_field.dart';
 import '../../navigation/app_coordinator.dart';
 import 'shell_view_model.dart';
@@ -140,6 +142,8 @@ class _ShellScreenState extends State<ShellScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _ShellUploadSummaryButton(),
+                  SizedBox(width: 8),
                   _ShellRecordButton(),
                   SizedBox(width: 8),
                   _ShellTextCommentButton(),
@@ -593,6 +597,45 @@ class _PaneGroupLabel extends StatelessWidget {
           color: theme.resources.textFillColorSecondary,
         ),
       ),
+    );
+  }
+}
+
+class _ShellUploadSummaryButton extends StatelessWidget {
+  const _ShellUploadSummaryButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final manager = locator<AppUploadManager>();
+    return ListenableBuilder(
+      listenable: manager,
+      builder: (context, _) {
+        final label = manager.summaryLabel;
+        if (label.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Button(
+          onPressed: () {
+            context.read<AppCoordinator>().didSelectPane(
+              AppCoordinator.COLLECTION_PANE_INDEX,
+            );
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                FluentIcons.cloud_upload,
+                size: 16,
+                color: manager.isTransferring
+                    ? AppTheme.ACCENT_STEEL
+                    : AppTheme.INK,
+              ),
+              const SizedBox(width: 8),
+              Text(label),
+            ],
+          ),
+        );
+      },
     );
   }
 }

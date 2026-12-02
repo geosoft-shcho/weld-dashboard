@@ -4741,6 +4741,7 @@ class DataType extends $pb.GeneratedMessage {
     $core.bool? inactive,
     $0.Author? createdBy,
     $0.Author? updatedBy,
+    DataTypePlacement? placement,
   }) {
     final result = create();
     if (dataTypeId != null) result.dataTypeId = dataTypeId;
@@ -4753,6 +4754,7 @@ class DataType extends $pb.GeneratedMessage {
     if (inactive != null) result.inactive = inactive;
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
+    if (placement != null) result.placement = placement;
     return result;
   }
 
@@ -4788,6 +4790,11 @@ class DataType extends $pb.GeneratedMessage {
         subBuilder: $0.Author.create)
     ..aOM<$0.Author>(10, _omitFieldNames ? '' : 'updatedBy',
         subBuilder: $0.Author.create)
+    ..e<DataTypePlacement>(
+        11, _omitFieldNames ? '' : 'placement', $pb.PbFieldType.OE,
+        defaultOrMaker: DataTypePlacement.DATA_TYPE_PLACEMENT_UNSPECIFIED,
+        valueOf: DataTypePlacement.valueOf,
+        enumValues: DataTypePlacement.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4904,6 +4911,15 @@ class DataType extends $pb.GeneratedMessage {
   void clearUpdatedBy() => $_clearField(10);
   @$pb.TagNumber(10)
   $0.Author ensureUpdatedBy() => $_ensure(9);
+
+  @$pb.TagNumber(11)
+  DataTypePlacement get placement => $_getN(10);
+  @$pb.TagNumber(11)
+  set placement(DataTypePlacement value) => $_setField(11, value);
+  @$pb.TagNumber(11)
+  $core.bool hasPlacement() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearPlacement() => $_clearField(11);
 }
 
 class ListDataTypesRequest extends $pb.GeneratedMessage {
@@ -7406,7 +7422,7 @@ class GetPassWaveformRequest extends $pb.GeneratedMessage {
   void clearPassId() => $_clearField(1);
 
   /// 비우면 전체 채널(DTW면 용접 4채널). "imu"를 적으면 앞·뒤 IMU 열두 채널(imu_front_acc_x~imu_back_gyro_z), 축 이름만(gyro_x) 적으면 그 축의 앞·뒤 둘을 뜻한다.
-  /// 이름이 통일되는 채널은 통일 이름(current_a 등)·파일 원본 이름(전류_A 등) 어느 쪽으로 적어도 된다.
+  /// 이름이 통일되는 채널은 표준 이름(current_A 등)·파일 원본 이름(전류_A 등)·예전 통일 이름(current_a 등) 어느 쪽으로 적어도 된다.
   @$pb.TagNumber(2)
   $pb.PbList<$core.String> get channels => $_getList(1);
 

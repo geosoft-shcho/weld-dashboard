@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/entities/asset_upload.dart';
 import '../../domain/entities/camera_recording.dart';
 import '../../domain/entities/screen_comment.dart';
+import '../../domain/entities/upload_data_type.dart';
 import '../../domain/repositories/asset_upload_repository.dart';
 import '../datasources/asset_file_picker.dart';
 import '../datasources/asset_json_post.dart';
@@ -15,6 +16,9 @@ import '../datasources/generated/google/protobuf/struct.pb.dart';
 import '../datasources/generated/google/protobuf/timestamp.pb.dart';
 import '../datasources/generated/mediatag/asset/v1/asset.pb.dart' as asset_pb;
 import '../datasources/generated/mediatag/run/v1/run.pbenum.dart' as run_pb;
+import '../datasources/generated/mediatag/work/v1/work.pb.dart' as work_pb;
+import '../datasources/generated/mediatag/work/v1/work.pbenum.dart'
+    as work_enum;
 import '../datasources/remote/media_tag_data_source.dart';
 import 'proto_id.dart';
 
@@ -33,9 +37,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     this._mediaTag, [
     this._upload = uploadAssetMultipart,
   ]);
-
-  /// 이 크기 이상이면 tus 이어 올리기(§4.3). 작으면 multipart.
-  static const int tusMinBytes = 32 * 1024 * 1024;
 
   final MediaTagDataSource _mediaTag;
   final AssetMultipartUpload _upload;
@@ -75,6 +76,30 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   }
 
   @override
+  Future<List<UploadDataType>> listDataTypes({
+    bool includeInactive = false,
+  }) async {
+    final response = await _mediaTag.workService.listDataTypes(
+      work_pb.ListDataTypesRequest(includeInactive: includeInactive),
+    );
+    return [
+      for (final item in response.dataTypes)
+        UploadDataType(
+          dataTypeId: idText(item.dataTypeId),
+          dataTypeName: item.dataTypeName.trim(),
+          matchFileName: item.matchFileName.trim(),
+          matchKindName: item.matchKind.toString(),
+          placement:
+              item.placement ==
+                  work_enum.DataTypePlacement.DATA_TYPE_PLACEMENT_ANCHOR_START
+              ? UploadDataTypePlacement.anchorStart
+              : UploadDataTypePlacement.recorded,
+          inactive: item.inactive,
+        ),
+    ];
+  }
+
+  @override
   Future<CameraRecordingFile?> pickFile() => pickAssetFile();
 
   @override
@@ -89,6 +114,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     required CameraRecordingFile file,
     String subject = '',
     String situation = '',
+    String dataTypeId = '',
     void Function(double progressPercent)? onProgress,
   }) async {
     try {
@@ -99,6 +125,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         timeOrigin: timeOrigin,
         subject: subject,
         situation: situation,
+        dataTypeId: dataTypeId,
         fileModifiedAt: file.lastModifiedAt,
       );
       final sent = await _send(
@@ -114,6 +141,113 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     }
   }
 
+  @override
+  Future<TusUploadSession> startTusUpload({
+    required String jobId,
+    required String passId,
+    required String equipmentId,
+    required DateTime? timeOrigin,
+    required CameraRecordingFile file,
+    String subject = '',
+    String situation = '',
+    String dataTypeId = '',
+  }) async {
+    if (file.isEmpty) {
+      throw const AssetUploadException('업로드할 파일이 비어 있습니다.');
+    }
+    try {
+      final metadata = _metadataJson(
+        jobId: jobId,
+        passId: passId,
+        equipmentId: equipmentId,
+        timeOrigin: timeOrigin,
+        subject: subject,
+        situation: situation,
+        dataTypeId: dataTypeId,
+        fileModifiedAt: file.lastModifiedAt,
+      );
+      final created = await createTusUpload(
+        endpoint: _mediaTag.resolveContentUrl('/uploads/'),
+        metadataJson: metadata,
+        fileName: file.fileName,
+        totalBytes: file.byteLength,
+        bearerToken: _mediaTag.sessionToken,
+      );
+      return TusUploadSession(
+        uploadUrl: created.uploadUrl,
+        uploadId: created.uploadId,
+        traceId: created.traceId,
+      );
+    } on UnsupportedError {
+      throw const AssetUploadException('이어 올리기는 웹에서만 지원합니다.');
+    } on AssetUploadException {
+      rethrow;
+    } catch (error) {
+      throw AssetUploadException(error.toString());
+    }
+  }
+
+  @override
+  Future<AssetUploadResult> continueTusUpload({
+    required String uploadUrl,
+    required String uploadId,
+    required CameraRecordingFile file,
+    int startOffset = 0,
+    void Function(double progressPercent)? onProgress,
+  }) async {
+    if (uploadId.isEmpty || uploadUrl.isEmpty) {
+      throw const AssetUploadException('uploadId가 없습니다.');
+    }
+    if (file.isEmpty) {
+      throw const AssetUploadException('업로드할 파일이 비어 있습니다.');
+    }
+    try {
+      final body = await patchTusUpload(
+        uploadUrl: uploadUrl,
+        assetsUrl: _mediaTag.resolveContentUrl('/assets'),
+        uploadId: uploadId,
+        totalBytes: file.byteLength,
+        readRange: (start, end) => file.readBytes(start: start, end: end),
+        startOffset: startOffset,
+        bearerToken: _mediaTag.sessionToken,
+        onProgress: onProgress,
+      );
+      return _resultFrom(body, file.fileName);
+    } on UnsupportedError {
+      throw const AssetUploadException('이어 올리기는 웹에서만 지원합니다.');
+    } on AssetUploadException {
+      rethrow;
+    } catch (error) {
+      throw AssetUploadException(error.toString());
+    }
+  }
+
+  @override
+  Future<int> tusUploadOffset({required String uploadUrl}) async {
+    if (uploadUrl.isEmpty) {
+      throw const AssetUploadException('업로드 주소가 없습니다.');
+    }
+    try {
+      return await headTusOffset(
+        uploadUrl: uploadUrl,
+        bearerToken: _mediaTag.sessionToken,
+      );
+    } on UnsupportedError {
+      throw const AssetUploadException('이어 올리기는 웹에서만 지원합니다.');
+    } catch (error) {
+      throw AssetUploadException(error.toString());
+    }
+  }
+
+  @override
+  String tusUploadUrl({required String uploadId}) {
+    final id = uploadId.trim();
+    if (id.isEmpty) {
+      return '';
+    }
+    return _mediaTag.resolveContentUrl('/uploads/$id');
+  }
+
   Future<({String body, String traceId})> _send({
     required CameraRecordingFile file,
     required String metadata,
@@ -121,31 +255,39 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   }) async {
     final assetsUrl = _mediaTag.resolveContentUrl('/assets');
     final bearerToken = _mediaTag.sessionToken;
-    final useTus = file.bytes.length >= tusMinBytes;
-    if (useTus) {
-      try {
-        return await uploadAssetTus(
-          endpoint: _mediaTag.resolveContentUrl('/uploads/'),
-          assetsUrl: assetsUrl,
-          metadataJson: metadata,
-          fileName: file.fileName,
-          bytes: file.bytes,
-          bearerToken: bearerToken,
-          onProgress: onProgress,
-        );
-      } on UnsupportedError {
-        // 비웹 등 — multipart로 이어 간다.
-      }
+    try {
+      final created = await createTusUpload(
+        endpoint: _mediaTag.resolveContentUrl('/uploads/'),
+        metadataJson: metadata,
+        fileName: file.fileName,
+        totalBytes: file.byteLength,
+        bearerToken: bearerToken,
+      );
+      final body = await patchTusUpload(
+        uploadUrl: created.uploadUrl,
+        assetsUrl: assetsUrl,
+        uploadId: created.uploadId,
+        totalBytes: file.byteLength,
+        readRange: (start, end) => file.readBytes(start: start, end: end),
+        bearerToken: bearerToken,
+        onProgress: onProgress,
+      );
+      return (body: body, traceId: created.traceId);
+    } on UnsupportedError {
+      // 비웹 — multipart. 메모리에 없으면 전부 읽는다.
+      final bytes = file.bytes.isNotEmpty
+          ? file.bytes
+          : await file.readAllBytes();
+      final body = await _upload(
+        url: assetsUrl,
+        metadata: metadata,
+        fileName: file.fileName,
+        mimeType: file.mimeType,
+        bytes: bytes,
+        bearerToken: bearerToken,
+      );
+      return (body: body, traceId: '');
     }
-    final body = await _upload(
-      url: assetsUrl,
-      metadata: metadata,
-      fileName: file.fileName,
-      mimeType: file.mimeType,
-      bytes: file.bytes,
-      bearerToken: bearerToken,
-    );
-    return (body: body, traceId: '');
   }
 
   String _metadataJson({
@@ -155,6 +297,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     required DateTime? timeOrigin,
     required String subject,
     required String situation,
+    String dataTypeId = '',
     DateTime? fileModifiedAt,
   }) {
     final subjectText = subject.trim();
@@ -163,6 +306,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       if (_hasId(jobId)) 'jobId': jobId,
       if (_hasId(passId)) 'passId': passId,
       if (_hasId(equipmentId)) 'equipmentId': equipmentId,
+      if (_hasId(dataTypeId)) 'dataTypeId': dataTypeId,
       if (timeOrigin != null)
         'timeOrigin': timeOrigin.toUtc().toIso8601String(),
       if (fileModifiedAt != null)
@@ -226,6 +370,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     required DateTime? timeOrigin,
     String subject = '',
     String situation = '',
+    String dataTypeId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) async {
@@ -243,6 +388,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
                 timeOrigin: timeOrigin,
                 subject: subject,
                 situation: situation,
+                dataTypeId: dataTypeId,
                 fileModifiedAt: fileModifiedAt,
               ),
             )

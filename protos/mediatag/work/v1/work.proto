@@ -585,6 +585,15 @@ enum DataTypeJudge {
   DATA_TYPE_JUDGE_REPORT = 2;      // 작업 성적서 세트에 doc_type 문서가 있나(파일에 붙이지 않음)
 }
 
+// 자동 배치 기준 — 작업 · 패스에 붙인 파일의 Clip을 어디에 놓나.
+enum DataTypePlacement {
+  DATA_TYPE_PLACEMENT_UNSPECIFIED = 0;  // = RECORDED
+  DATA_TYPE_PLACEMENT_RECORDED = 1;     // 기록 시각(recorded_at)대로
+  // 첨부한 패스 시작(패스 없이 붙였으면 작업 시작)에. recorded_at은 실제 촬영 시각 그대로 두고 Clip 위치만 —
+  // 촬영 시각과 보여 줄 위치가 다른 자료(각도로 정렬한 용접 전 · 후 비드 · PT 영상)용. 패스보다 길면 끝이 잘린다.
+  DATA_TYPE_PLACEMENT_ANCHOR_START = 2;
+}
+
 message DataType {
   int64 data_type_id = 1;
   string data_type_name = 2; // '앞 깊이 영상'. 겹치면 안 됨
@@ -598,6 +607,7 @@ message DataType {
   bool inactive = 8;
   mediatag.auth.v1.Author created_by = 9;  // 응답 전용
   mediatag.auth.v1.Author updated_by = 10; // 응답 전용
+  DataTypePlacement placement = 11;        // 자동 배치 기준. 비우면 RECORDED. 바꿔도 이미 놓인 Clip은 그대로
 }
 
 message ListDataTypesRequest {
@@ -614,7 +624,7 @@ message CreateDataTypeResponse {
 }
 message UpdateDataTypeRequest {
   DataType data_type = 1;                    // data_type.data_type_id 필수
-  google.protobuf.FieldMask update_mask = 2; // data_type_name, judge, doc_type, match_kind, match_file_name, description, inactive
+  google.protobuf.FieldMask update_mask = 2; // data_type_name, judge, doc_type, match_kind, match_file_name, description, inactive, placement
 }
 message UpdateDataTypeResponse {
   DataType data_type = 1;
@@ -868,7 +878,7 @@ message CollectionSummary {
 message GetPassWaveformRequest {
   int64 pass_id = 1;
   // 비우면 전체 채널(DTW면 용접 4채널). "imu"를 적으면 앞·뒤 IMU 열두 채널(imu_front_acc_x~imu_back_gyro_z), 축 이름만(gyro_x) 적으면 그 축의 앞·뒤 둘을 뜻한다.
-  // 이름이 통일되는 채널은 통일 이름(current_a 등)·파일 원본 이름(전류_A 등) 어느 쪽으로 적어도 된다.
+  // 이름이 통일되는 채널은 표준 이름(current_A 등)·파일 원본 이름(전류_A 등)·예전 통일 이름(current_a 등) 어느 쪽으로 적어도 된다.
   repeated string channels = 2;
   int32 max_points = 3;         // 시리즈당 점 상한(화면용 줄이기). 0이면 서버 기본값
   // 비교할 패스. 화면이 비교 작업(지금은 명장 작업을 직접 고름 — ListJobs worker_type = MASTER, 추천 알고리즘이 생기면
@@ -879,14 +889,14 @@ message GetPassWaveformRequest {
 }
 
 enum WaveformNormalize {
-  // = 원본. 파일마다 시리즈 하나, 시각은 패스 시작 기준. 채널 이름은 여기서도 current_a·voltage_v·
-  // wire_feed_speed_mpm·rotation_speed_rpm·angular_velocity_dps·pipe_angle_deg로 통일된다(파일에는 전류_A,
-  // current_A 등으로 적혀 있다). IMU는 앞·뒤를 이름으로 구분한다: imu_front_acc_x~imu_back_gyro_z.
+  // = 원본. 파일마다 시리즈 하나, 시각은 패스 시작 기준. 채널 이름은 여기서도 표준 이름(기본 형식 CSV의 이름)
+  // current_A·voltage_V·wire_speed_m_min·rpm·omega_deg_s·theta_rel_deg(예전 상대각)로 통일된다(예전 파일에는 전류_A 등으로
+  // 적혀 있다). 기본 형식의 절대각은 theta_deg. IMU는 앞·뒤를 이름으로 구분한다: imu_front_acc_x~imu_back_gyro_z.
   WAVEFORM_NORMALIZE_UNSPECIFIED = 0;
   // 비교 파형을 대상 파형의 시간축에 DTW로 맞춘다(DTW 서버 호출, 저장 안 함 — 채널마다 따로 맞춤). 비교 패스가 있을 때만 쓰인다.
   // 대상·비교 모두 시리즈 하나로 온다(파일들을 한 격자로 모은 것, asset_id 없음). 대상은 그대로이고 비교가 대상의
   // 시간축에 맞춰져, 두 시리즈는 시각·길이가 같다. 정렬은 원본 간격(30fps)으로 하고 max_points로 줄이는 것은 맞춘 뒤다.
-  // 용접 채널 current_a·voltage_v·wire_feed_speed_mpm·rotation_speed_rpm은 항상 들어 있고, 그 밖의 채널(IMU
+  // 용접 채널 current_A·voltage_V·wire_speed_m_min·rpm은 항상 들어 있고, 그 밖의 채널(IMU
   // 자이로 등)은 channels에 적은 것만 맞춰 준다(두 패스에 다 있는 채널만 온다) — 이름은 원본 보기와 같다.
   WAVEFORM_NORMALIZE_DTW = 1;
 }
@@ -928,7 +938,7 @@ message WaveformSeries {
 }
 
 message WaveformChannel {
-  string name = 1;              // 'current_a', 'voltage_v', 'rotation_speed_rpm' 등
+  string name = 1;              // 'current_A', 'voltage_V', 'rpm' 등
   string unit = 2;              // 통일되는 채널만: A, V, m/min, rpm, deg/s, deg. 그 밖(IMU 등)은 빈 값
   repeated double values = 3;   // t_offset_ns와 같은 길이. 결측은 NaN
 }

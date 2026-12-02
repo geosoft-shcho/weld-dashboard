@@ -1,5 +1,6 @@
 import '../entities/asset_upload.dart';
 import '../entities/camera_recording.dart';
+import '../entities/upload_data_type.dart';
 import '../repositories/asset_upload_repository.dart';
 
 class UploadAssetUseCase {
@@ -15,7 +16,7 @@ class UploadAssetUseCase {
     if (jobId.isEmpty) {
       throw const AssetUploadException('작업을 열지 못했습니다.');
     }
-    if (file.bytes.isEmpty) {
+    if (file.isEmpty) {
       throw const AssetUploadException('업로드할 파일이 비어 있습니다.');
     }
     return _repository.upload(jobId: jobId, timeOrigin: timeOrigin, file: file);
@@ -25,6 +26,10 @@ class UploadAssetUseCase {
 
   Future<AssetPickResult> pickFiles() => _repository.pickFiles();
 
+  Future<List<UploadDataType>> listDataTypes({bool includeInactive = false}) {
+    return _repository.listDataTypes(includeInactive: includeInactive);
+  }
+
   Future<AssetUploadResult> uploadFile({
     required String jobId,
     required String passId,
@@ -33,9 +38,10 @@ class UploadAssetUseCase {
     required CameraRecordingFile file,
     String subject = '',
     String situation = '',
+    String dataTypeId = '',
     void Function(double progressPercent)? onProgress,
   }) {
-    if (file.bytes.isEmpty) {
+    if (file.isEmpty) {
       throw const AssetUploadException('업로드할 파일이 비어 있습니다.');
     }
     return _repository.uploadFile(
@@ -46,7 +52,30 @@ class UploadAssetUseCase {
       file: file,
       subject: subject,
       situation: situation,
+      dataTypeId: dataTypeId,
       onProgress: onProgress,
+    );
+  }
+
+  Future<TusUploadSession> startTusUpload({
+    required String jobId,
+    required String passId,
+    required String equipmentId,
+    required DateTime? timeOrigin,
+    required CameraRecordingFile file,
+    String subject = '',
+    String situation = '',
+    String dataTypeId = '',
+  }) {
+    return _repository.startTusUpload(
+      jobId: jobId,
+      passId: passId,
+      equipmentId: equipmentId,
+      timeOrigin: timeOrigin,
+      file: file,
+      subject: subject,
+      situation: situation,
+      dataTypeId: dataTypeId,
     );
   }
 
@@ -58,6 +87,7 @@ class UploadAssetUseCase {
     required DateTime? timeOrigin,
     String subject = '',
     String situation = '',
+    String dataTypeId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) {
@@ -69,6 +99,7 @@ class UploadAssetUseCase {
       timeOrigin: timeOrigin,
       subject: subject,
       situation: situation,
+      dataTypeId: dataTypeId,
       fallbackFileName: fallbackFileName,
       fileModifiedAt: fileModifiedAt,
     );

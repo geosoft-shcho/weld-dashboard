@@ -216,6 +216,7 @@ class _RecordingTraceRepository implements TraceRepository {
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
+    bool mine = false,
   }) async {
     listCallCount++;
     final items = status == null

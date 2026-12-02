@@ -6,6 +6,7 @@ abstract class TraceRepository {
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
+    bool mine = false,
   });
 
   /// KPI용 — page_size=1로 조건에 맞는 전체 건수만 본다.
