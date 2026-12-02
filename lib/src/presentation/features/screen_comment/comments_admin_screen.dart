@@ -1,12 +1,14 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../domain/entities/screen_comment.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/catalog_lookup_table.dart';
 import '../../navigation/app_coordinator.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
+import 'edit_screen_comment_dialog.dart';
 import 'screen_comment_binder.dart';
 import 'screen_comment_session.dart';
 
@@ -104,20 +106,57 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
         ],
         actionsHeader: '동작',
         actionsBuilder: (context, index) {
-          final assetId = comments[index].contextMediaAssetId;
-          return Tooltip(
-            message: '파일',
-            child: IconButton(
-              icon: const Icon(FluentIcons.open_file, size: 14),
-              onPressed: assetId.isEmpty
-                  ? null
-                  : () => context.read<AppCoordinator>().didTapOpenAssetDetail(
-                      assetId,
-                    ),
-            ),
+          final comment = comments[index];
+          final assetId = comment.contextMediaAssetId;
+          final isBusy = viewModel.isBusy(comment.commentId);
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Button(
+                onPressed: isBusy
+                    ? null
+                    : () => _didTapEdit(context, viewModel, comment),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(FluentIcons.edit, size: 12),
+                    SizedBox(width: 6),
+                    Text('수정'),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Button(
+                onPressed: assetId.isEmpty
+                    ? null
+                    : () => context
+                          .read<AppCoordinator>()
+                          .didTapOpenAssetDetail(assetId),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(FluentIcons.open_file, size: 12),
+                    SizedBox(width: 6),
+                    Text('파일 상세'),
+                  ],
+                ),
+              ),
+            ],
           );
         },
       ),
     );
+  }
+
+  Future<void> _didTapEdit(
+    BuildContext context,
+    ScreenCommentListViewModel viewModel,
+    ScreenComment comment,
+  ) async {
+    final body = await showEditScreenCommentDialog(context, comment);
+    if (body == null || !context.mounted) {
+      return;
+    }
+    await viewModel.updateBody(commentId: comment.commentId, body: body);
   }
 }
