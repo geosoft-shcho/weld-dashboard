@@ -54,9 +54,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
     );
   }
 
-  List<({double width, Widget child})> _timeFields(
-    CollectionBoardQuery query,
-  ) {
+  List<({double width, Widget child})> _timeFields(CollectionBoardQuery query) {
     return [
       (width: 200, child: _buildDateNavigationField(query)),
       (
@@ -116,10 +114,6 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
         child: InfoLabel(label: '막대 단위', child: _buildSegmentUnitComboBox()),
       ),
       (
-        width: 140,
-        child: InfoLabel(label: '작업자', child: _buildWorkerFilterComboBox()),
-      ),
-      (
         width: 240,
         child: InfoLabel(
           label: '공사',
@@ -127,14 +121,14 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
         ),
       ),
       (
-        width: 260,
+        width: 240,
         child: InfoLabel(
           label: '품목',
           child: _buildLevelComboBox(CollectedNodeLevel.item),
         ),
       ),
       (
-        width: 280,
+        width: 240,
         child: InfoLabel(
           label: '작업',
           child: _buildLevelComboBox(CollectedNodeLevel.job),
@@ -168,7 +162,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('고급 옵션'),
+              const Text('고급 필터'),
               const SizedBox(width: 6),
               Icon(
                 _doesShowAdvanced
@@ -266,34 +260,6 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildWorkerFilterComboBox() {
-    final workers = widget.viewModel.workerOptions;
-    final selected = widget.viewModel.workerId;
-    final hasSelected =
-        selected.isEmpty ||
-        workers.any((worker) => worker.workerId == selected);
-    return ComboBox<String>(
-      isExpanded: true,
-      value: hasSelected ? (selected.isEmpty ? 'all' : selected) : 'all',
-      items: [
-        const ComboBoxItem(value: 'all', child: Text('전체')),
-        for (final worker in workers)
-          ComboBoxItem(
-            value: worker.workerId,
-            child: Text(
-              worker.workerName.isEmpty ? worker.workerId : worker.workerName,
-            ),
-          ),
-      ],
-      onChanged: (value) {
-        if (value == null) {
-          return;
-        }
-        widget.viewModel.didSelectWorkerFilter(value == 'all' ? '' : value);
-      },
     );
   }
 
@@ -413,19 +379,6 @@ class CollectionFilterChips extends StatelessWidget {
     if (query.equipmentIds.isNotEmpty) {
       for (final equipmentId in query.equipmentIds) {
         chips.add(_chip('장비 $equipmentId'));
-      }
-    }
-
-    if (query.workerIds.isNotEmpty) {
-      for (final workerId in query.workerIds) {
-        var label = workerId;
-        for (final worker in board?.options.workers ?? const []) {
-          if (worker.workerId == workerId) {
-            label = worker.workerName;
-            break;
-          }
-        }
-        chips.add(_chip('작업자 $label'));
       }
     }
 

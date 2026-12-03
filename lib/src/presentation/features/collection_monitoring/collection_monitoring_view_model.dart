@@ -7,11 +7,9 @@ import '../../../domain/entities/collection_board.dart';
 import '../../../domain/entities/collection_board_query.dart';
 import '../../../domain/entities/collection_summary.dart';
 import '../../../domain/entities/kpi_card_kind.dart';
-import '../../../domain/entities/worker.dart';
 import '../../../domain/use_cases/get_collection_summary_use_case.dart';
 import '../../../domain/use_cases/list_collected_nodes_use_case.dart';
 import '../../../domain/use_cases/list_project_lookup_use_case.dart';
-import '../../../domain/use_cases/list_worker_lookup_use_case.dart';
 import '../../../domain/use_cases/present_collection_nodes_use_case.dart';
 
 class CollectionMonitoringViewModel extends ChangeNotifier {
@@ -20,7 +18,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     required this._presentCollectionNodesUseCase,
     required this._listProjectLookupUseCase,
     required this._getCollectionSummaryUseCase,
-    required this._listWorkerLookupUseCase,
     this.onAfterBoardLoaded,
     this.onSelectedDateChanged,
     DateTime? initialSelectedDate,
@@ -38,20 +35,17 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   final PresentCollectionNodesUseCase _presentCollectionNodesUseCase;
   final ListProjectLookupUseCase _listProjectLookupUseCase;
   final GetCollectionSummaryUseCase _getCollectionSummaryUseCase;
-  final ListWorkerLookupUseCase _listWorkerLookupUseCase;
   final ValueChanged<DateTime>? onAfterBoardLoaded;
   final ValueChanged<DateTime>? onSelectedDateChanged;
 
   CollectionBoardQuery _query;
   CollectedTimeBasis _basis = CollectedTimeBasis.work;
   CollectedSegmentUnit _segmentUnit = CollectedSegmentUnit.job;
-  String _workerId = '';
   final List<CollectedNode> _ancestors = [];
   final Map<String, List<CollectedNode>> _nodesByParentKey = {};
   List<CollectedNode> _nodes = const [];
   CollectionBoard? _board;
   CollectionKpi _kpi = CollectionKpi.empty;
-  List<Worker> _workerOptions = const [];
   bool _isLoading = false;
   bool _hasError = false;
   String _errorMessage = '';
@@ -61,8 +55,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   CollectionBoardQuery get query => _query;
   CollectionBoard? get board => _board;
   CollectionKpi get kpi => _kpi;
-  List<Worker> get workerOptions => List.unmodifiable(_workerOptions);
-  String get workerId => _workerId;
 
   List<CollectedNode> get nodes => List.unmodifiable(_nodes);
 
@@ -140,13 +132,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _errorMessage = '';
     notifyListeners();
     try {
-      if (_workerOptions.isEmpty) {
-        final page = await _listWorkerLookupUseCase.execute();
-        if (version != _loadVersion) {
-          return;
-        }
-        _workerOptions = page.items;
-      }
       final range = _queryRange();
       final nodesFuture = _listCollectedNodesUseCase.execute(
         parent,
@@ -154,11 +139,9 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
         to: range.$2,
         basis: _basis,
         segmentUnit: _segmentUnit,
-        workerId: _workerId,
       );
       final summaryFuture = doesReloadSummary
           ? _getCollectionSummaryUseCase.execute(
-              workerId: _workerId,
               from: range.$1,
               to: range.$2,
             )
@@ -227,16 +210,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
       }
     }
     return null;
-  }
-
-  void didSelectWorkerFilter(String? workerId) {
-    final next = workerId ?? '';
-    if (_workerId == next) {
-      return;
-    }
-    _workerId = next;
-    _clearTreeCache();
-    loadBoard(doesReloadSummary: true);
   }
 
   void didSelectTimeBasis(CollectedTimeBasis basis) {
@@ -390,7 +363,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _query = CollectionBoardQuery.initial();
     _basis = CollectedTimeBasis.work;
     _segmentUnit = CollectedSegmentUnit.job;
-    _workerId = '';
     _ancestors.clear();
     _nodesByParentKey.clear();
     _nodes = const [];

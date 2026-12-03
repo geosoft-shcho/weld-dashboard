@@ -548,7 +548,6 @@ void setupLocator({required bool pdfrxReady}) {
       presentCollectionNodesUseCase: locator(),
       listProjectLookupUseCase: locator(),
       getCollectionSummaryUseCase: locator(),
-      listWorkerLookupUseCase: locator(),
       onAfterBoardLoaded: locator<AppCoordinator>().didRefreshDashboardData,
       initialSelectedDate: locator<AppCoordinator>().dashboardSelectedDate,
       onSelectedDateChanged:
