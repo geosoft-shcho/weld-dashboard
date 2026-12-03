@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:neon_timeline_flutter/timeline_v16.dart' hide TimelineViewKind;
 
@@ -78,6 +80,75 @@ class CollectionEventTimelineMapper {
       CollectionEventPlannerAdapter();
 
   static const double HOUR_PX = 48;
+
+  /// neon `ResourceTimelineView` 기본값과 동일. 행높이 계산에 쓴다.
+  static const double minimumEntryHeight = 28;
+  static const double entryGap = 4;
+  static const double minimumRowHeight = 64;
+
+  /// 리소스별 구간 겹침 레인 수 최댓값. 맞닿는 `[start, end)`는 겹침이 아니다.
+  static int maxOverlapLanes({
+    required List<CollectionEvent> events,
+    required String Function(CollectionEvent event) resourceIdOf,
+  }) {
+    if (events.isEmpty) {
+      return 1;
+    }
+    final byResource = <String, List<CollectionEvent>>{};
+    for (final event in events) {
+      byResource.putIfAbsent(resourceIdOf(event), () => []).add(event);
+    }
+    var maxLanes = 1;
+    for (final group in byResource.values) {
+      final lanes = _laneCountFor(group);
+      if (lanes > maxLanes) {
+        maxLanes = lanes;
+      }
+    }
+    return maxLanes;
+  }
+
+  /// neon assert(`rowHeight >= 64`, `minEntry + gap <= rowHeight`)에 맞춤.
+  static double rowHeightFor(int maxLanes) {
+    final lanes = maxLanes < 1 ? 1 : maxLanes;
+    return math.max(
+      minimumRowHeight,
+      lanes * (minimumEntryHeight + entryGap),
+    );
+  }
+
+  static int _laneCountFor(List<CollectionEvent> events) {
+    final ordered = [...events]
+      ..sort((left, right) {
+        final byStart = left.eventAt.compareTo(right.eventAt);
+        if (byStart != 0) {
+          return byStart;
+        }
+        return left.eventId.compareTo(right.eventId);
+      });
+    final laneEnds = <DateTime>[];
+    for (final event in ordered) {
+      final start = event.eventAt;
+      final end = event.isPoint
+          ? start.add(const Duration(minutes: 1))
+          : (event.endedAt.isAfter(start)
+                ? event.endedAt
+                : start.add(const Duration(seconds: 1)));
+      var lane = -1;
+      for (var index = 0; index < laneEnds.length; index++) {
+        if (!laneEnds[index].isAfter(start)) {
+          lane = index;
+          break;
+        }
+      }
+      if (lane < 0) {
+        laneEnds.add(end);
+      } else {
+        laneEnds[lane] = end;
+      }
+    }
+    return laneEnds.isEmpty ? 1 : laneEnds.length;
+  }
 
   /// API summary.asset_count / asset 유무로만 정한 수집·기록 없음 색.
   /// estimated 막대는 액센트만 다르게 둔다(점선 패턴 미지원).

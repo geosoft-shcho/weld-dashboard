@@ -28,7 +28,6 @@ class CollectionTimelineBoardView extends StatefulWidget {
 
 class _CollectionTimelineBoardViewState
     extends State<CollectionTimelineBoardView> {
-  static const double _rowHeight = 64;
   static const double _timeHeaderHeight = 48;
 
   /// neon_timeline `resourceColumnWidth` 하한(≥120). 화면에는 클립으로 숨긴다.
@@ -178,6 +177,11 @@ class _CollectionTimelineBoardViewState
           resourceId: timeline.resourceIdOf(event),
         ),
     ];
+    final maxLanes = CollectionEventTimelineMapper.maxOverlapLanes(
+      events: timeline.events,
+      resourceIdOf: timeline.resourceIdOf,
+    );
+    final rowHeight = CollectionEventTimelineMapper.rowHeightFor(maxLanes);
     final stickyColumnWidth = CollectionEventTimelineMapper.columnWidthOf(
       timeline.depth,
     );
@@ -193,7 +197,7 @@ class _CollectionTimelineBoardViewState
             child: _StickyResourceColumn(
               label: timeline.resourceHeaderLabel,
               timeHeaderHeight: _timeHeaderHeight,
-              rowHeight: _rowHeight,
+              rowHeight: rowHeight,
               verticalController: _stickyVerticalController,
               resources: resources,
               headerBuilder: _buildResourceHeader,
@@ -240,11 +244,15 @@ class _CollectionTimelineBoardViewState
                     timeline.resources.length,
                     viewWidth.round(),
                     pixelsPerMinute,
+                    rowHeight.round(),
                   ),
                   startHour: startHour,
                   endHour: endHour,
                   pixelsPerMinute: pixelsPerMinute,
-                  rowHeight: _rowHeight,
+                  rowHeight: rowHeight,
+                  minimumEntryHeight:
+                      CollectionEventTimelineMapper.minimumEntryHeight,
+                  entryGap: CollectionEventTimelineMapper.entryGap,
                   resourceColumnWidth: _packageResourceColumnWidth,
                   timeHeaderHeight: _timeHeaderHeight,
                   showCapacityConflicts: false,
