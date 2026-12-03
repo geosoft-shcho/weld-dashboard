@@ -72,7 +72,15 @@ class _ChromeBar extends StatelessWidget {
             child: _DrillCrumbs(viewModel: viewModel, board: board),
           ),
           const SizedBox(width: 8),
-          const _Legend(),
+          Text(
+            _basisSegmentModeLabel(
+              viewModel.timeBasis,
+              viewModel.segmentUnit,
+            ),
+            style: TextStyle(fontSize: 12, color: AppTheme.STATUS_OFF),
+          ),
+          const SizedBox(width: 12),
+          _Legend(timeBasis: viewModel.timeBasis),
           const SizedBox(width: 12),
           _ZoomControl(
             zoomHours: board.query.zoomHours,
@@ -82,6 +90,19 @@ class _ChromeBar extends StatelessWidget {
       ),
     );
   }
+}
+
+String _basisSegmentModeLabel(
+  CollectedTimeBasis basis,
+  CollectedSegmentUnit segmentUnit,
+) {
+  if (basis == CollectedTimeBasis.collection) {
+    return '수집 구간 · 기록 막대';
+  }
+  if (segmentUnit == CollectedSegmentUnit.pass) {
+    return '작업 구간 · 패스 막대';
+  }
+  return '작업 구간 · 작업 막대';
 }
 
 class _BoardBody extends StatelessWidget {
@@ -288,16 +309,25 @@ class _ZoomControl extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({required this.timeBasis});
+
+  final CollectedTimeBasis timeBasis;
 
   @override
   Widget build(BuildContext context) {
+    final primaryLabel = timeBasis == CollectedTimeBasis.collection
+        ? '기록 구간'
+        : '작업 구간';
     return Wrap(
       spacing: 12,
       runSpacing: 4,
-      children: const [
-        _LegendItem(label: '수집', color: AppTheme.STATUS_OK),
-        _LegendItem(label: '기록 없음', color: AppTheme.STATUS_WARN),
+      children: [
+        _LegendItem(label: primaryLabel, color: AppTheme.STATUS_OK),
+        const _LegendItem(label: '기록 없음', color: AppTheme.STATUS_WARN),
+        _LegendItem(
+          label: '추정',
+          color: AppTheme.ACCENT_STEEL.withValues(alpha: 0.72),
+        ),
       ],
     );
   }
