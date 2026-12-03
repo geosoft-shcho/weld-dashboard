@@ -30,6 +30,9 @@ class _CollectionTimelineBoardViewState
     extends State<CollectionTimelineBoardView> {
   static const double _timeHeaderHeight = 48;
 
+  /// neon 가로 Scrollbar thumb 띠. sticky·보드 하단에 같이 비워 가림을 막는다.
+  static const double _horizontalScrollbarGutter = 14;
+
   /// neon_timeline `resourceColumnWidth` 하한(≥120). 화면에는 클립으로 숨긴다.
   static const double _packageResourceColumnWidth = 120;
 
@@ -198,6 +201,7 @@ class _CollectionTimelineBoardViewState
               label: timeline.resourceHeaderLabel,
               timeHeaderHeight: _timeHeaderHeight,
               rowHeight: rowHeight,
+              horizontalScrollbarGutter: _horizontalScrollbarGutter,
               verticalController: _stickyVerticalController,
               resources: resources,
               headerBuilder: _buildResourceHeader,
@@ -212,6 +216,11 @@ class _CollectionTimelineBoardViewState
                 final viewHeight = constraints.maxHeight.isFinite
                     ? constraints.maxHeight
                     : 0.0;
+                final boardHeight =
+                    (viewHeight - _horizontalScrollbarGutter).clamp(
+                      0.0,
+                      double.infinity,
+                    );
                 final pixelsPerMinute =
                     CollectionEventTimelineMapper.pixelsPerMinuteForViewport(
                       zoomHours: query.zoomHours,
@@ -266,26 +275,40 @@ class _CollectionTimelineBoardViewState
                   onEntryTap: _handleEntryTap,
                   itemBuilder: _buildEntry,
                 );
-                return Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    // 패키지 하한 120px 리소스 열은 왼쪽으로 밀어 보이지 않게 한다.
-                    Positioned(
-                      left: -_packageResourceColumnWidth,
-                      top: 0,
-                      width: viewWidth + _packageResourceColumnWidth,
-                      height: viewHeight,
-                      child: board,
+                // neon Scrollbar는 숨긴 리소스 열(120)까지 트랙에 넣어 00:00과 어긋난다.
+                // 내부 바는 숨기고, 캔버스 폭 Stack 기준으로 호스트 스크롤바를 그린다.
+                return Scrollbar(
+                  controller: _horizontalController,
+                  thumbVisibility: true,
+                  child: ScrollbarTheme(
+                    data: const ScrollbarThemeData(
+                      thickness: WidgetStatePropertyAll(0),
+                      thumbVisibility: WidgetStatePropertyAll(false),
+                      trackVisibility: WidgetStatePropertyAll(false),
                     ),
-                    if (nowLeft != null)
-                      Positioned(
-                        left: nowLeft - 6,
-                        top: 0,
-                        bottom: 0,
-                        width: 12,
-                        child: const IgnorePointer(child: _NowMarker()),
-                      ),
-                  ],
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        // 패키지 하한 120px 리소스 열은 왼쪽으로 밀어 보이지 않게 한다.
+                        // 하단 gut터는 sticky와 맞춰 가로 스크롤바가 열에 가리지 않게 둔다.
+                        Positioned(
+                          left: -_packageResourceColumnWidth,
+                          top: 0,
+                          width: viewWidth + _packageResourceColumnWidth,
+                          height: boardHeight,
+                          child: board,
+                        ),
+                        if (nowLeft != null)
+                          Positioned(
+                            left: nowLeft - 6,
+                            top: 0,
+                            height: boardHeight,
+                            width: 12,
+                            child: const IgnorePointer(child: _NowMarker()),
+                          ),
+                      ],
+                    ),
+                  ),
                 );
               },
             ),
@@ -422,6 +445,7 @@ class _StickyResourceColumn extends StatelessWidget {
     required this.label,
     required this.timeHeaderHeight,
     required this.rowHeight,
+    required this.horizontalScrollbarGutter,
     required this.verticalController,
     required this.resources,
     required this.headerBuilder,
@@ -430,6 +454,7 @@ class _StickyResourceColumn extends StatelessWidget {
   final String label;
   final double timeHeaderHeight;
   final double rowHeight;
+  final double horizontalScrollbarGutter;
   final ScrollController verticalController;
   final List<TimelineResource> resources;
   final TimelineResourceHeaderBuilder headerBuilder;
@@ -483,6 +508,7 @@ class _StickyResourceColumn extends StatelessWidget {
               ),
             ),
           ),
+          SizedBox(height: horizontalScrollbarGutter),
         ],
       ),
     );
