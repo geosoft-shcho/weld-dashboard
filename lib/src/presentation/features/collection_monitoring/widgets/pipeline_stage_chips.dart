@@ -43,10 +43,16 @@ class PipelineStageChips extends StatelessWidget {
     final running = viewModel.runningCount;
     final done = viewModel.doneCount;
     final failedCount = viewModel.failedCount;
-    final stages = [
+    // collect는 서버 TraceStage·집계 없음 → 선행 라벨만(수치 없음).
+    // 이어 ListTraces stage_counts 다섯 단계(받기·등록·후처리·임베딩·완료).
+    final collectStage = pipelineStages.firstWhere((s) => s.id == 'collect');
+    final countedStages = [
       for (final stage in pipelineStages)
-        if ((stage.id != 'tool' || viewModel.doesShowToolStage) &&
-            (stage.id != 'embed' || viewModel.doesShowEmbedStage))
+        if (stage.id == 'receive' ||
+            stage.id == 'register' ||
+            stage.id == 'postprocess' ||
+            stage.id == 'embed' ||
+            stage.id == 'done')
           stage,
     ];
     return Row(
@@ -56,7 +62,13 @@ class PipelineStageChips extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (final stage in stages) ...[
+                _StageChip(
+                  label: collectStage.label,
+                  accent: pipelineStageAccent(collectStage.id),
+                  compact: compact,
+                ),
+                const SizedBox(width: 8),
+                for (final stage in countedStages) ...[
                   _StageChip(
                     label: stage.label,
                     count: counts[stage.id] ?? 0,
@@ -153,20 +165,23 @@ class _StatusDot extends StatelessWidget {
 class _StageChip extends StatelessWidget {
   const _StageChip({
     required this.label,
-    required this.count,
     required this.accent,
-    required this.hasFailed,
     required this.compact,
+    this.count,
+    this.hasFailed = false,
   });
 
   final String label;
-  final int count;
+
+  /// null이면 수치 없이 라벨만(서버 집계 없는 선행 Stage).
+  final int? count;
   final Color accent;
   final bool hasFailed;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final text = count == null ? label : '$label $count개';
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 10,
@@ -187,7 +202,7 @@ class _StageChip extends StatelessWidget {
           Icon(FluentIcons.circle_fill, size: 10, color: accent),
           const SizedBox(width: 6),
           Text(
-            '$label $count개',
+            text,
             style: TextStyle(
               color: AppTheme.INK,
               fontSize: compact ? 11 : 12,

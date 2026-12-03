@@ -35,8 +35,8 @@ class PipelineNodeDef {
 const pipelineStages = <PipelineStageDef>[
   PipelineStageDef(
     id: 'collect',
-    label: '현장/수집',
-    nodeIds: ['collect.field', 'collect.capture'],
+    label: '수집',
+    nodeIds: ['collect.capture'],
   ),
   PipelineStageDef(
     id: 'receive',
@@ -76,7 +76,6 @@ const pipelineStages = <PipelineStageDef>[
 ];
 
 const pipelineNodeLabels = <String, String>{
-  'collect.field': '현장',
   'collect.capture': '수집',
   'receive.started': '받기 시작',
   'receive.screened': '검사',
@@ -105,8 +104,6 @@ String pipelineEventLabel(String name) {
 /// 노드별 아이콘 키(UI에서 FluentIcons로 매핑).
 String pipelineNodeIconKey(String nodeId) {
   switch (nodeId) {
-    case 'collect.field':
-      return 'field';
     case 'collect.capture':
       return 'capture';
     case 'receive.started':
@@ -202,7 +199,7 @@ Map<String, int> pipelineStageCounts(Iterable<TraceSnapshot> traces) {
     if (stage.isEmpty) {
       continue;
     }
-    // Trace에 올라온 건은 현장/수집을 지난 것으로 센다(하드코딩 선행 단계).
+    // Trace에 올라온 건은 수집(선행)을 지난 것으로 센다(하드코딩 선행 단계).
     counts['collect'] = (counts['collect'] ?? 0) + 1;
     counts[stage] = (counts[stage] ?? 0) + 1;
   }

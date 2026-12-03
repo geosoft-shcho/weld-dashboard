@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_trace.dart';
 import 'package:weld_dashboard/src/domain/repositories/trace_repository.dart';
 import 'package:weld_dashboard/src/domain/use_cases/trace_use_case.dart';
@@ -212,7 +211,7 @@ class _RecordingTraceRepository implements TraceRepository {
   final List<String> getTraceIds = [];
 
   @override
-  Future<LookupPage<TraceSnapshot>> listTraces({
+  Future<TraceListPage> listTraces({
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
@@ -225,15 +224,20 @@ class _RecordingTraceRepository implements TraceRepository {
             for (final trace in listed)
               if (trace.status == status) trace,
           ];
-    return LookupPage<TraceSnapshot>(
+    return TraceListPage(
       items: items,
       nextPageToken: '',
       totalCount: items.length,
+      runningCount: items
+          .where((t) => t.status == UploadTraceStatus.running)
+          .length,
+      doneCount:
+          items.where((t) => t.status == UploadTraceStatus.done).length,
+      failedCount:
+          items.where((t) => t.status == UploadTraceStatus.failed).length,
     );
   }
 
-  @override
-  
   @override
   Future<int> countTraces({required UploadTraceStatus status}) async => 0;
 

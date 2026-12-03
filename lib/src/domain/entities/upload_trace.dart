@@ -47,6 +47,48 @@ TraceEventSnapshot? traceEventNamed(
   return lastTerminal ?? last;
 }
 
+/// ListTracesResponse.stage_counts 한 줄. stageId는 receive·register·postprocess·embed·done.
+class TraceStageCountSnapshot {
+  const TraceStageCountSnapshot({
+    required this.stageId,
+    this.running = 0,
+    this.done = 0,
+    this.failed = 0,
+  });
+
+  final String stageId;
+  final int running;
+  final int done;
+  final int failed;
+
+  int get total => running + done + failed;
+
+  bool get hasFailed => failed > 0;
+}
+
+/// ListTraces 한 응답. 집계는 page_size·page_token과 무관한 조건 전체.
+class TraceListPage {
+  const TraceListPage({
+    required this.items,
+    required this.nextPageToken,
+    this.totalCount = 0,
+    this.runningCount = 0,
+    this.doneCount = 0,
+    this.failedCount = 0,
+    this.stageCounts = const [],
+  });
+
+  final List<TraceSnapshot> items;
+  final String nextPageToken;
+  final int totalCount;
+  final int runningCount;
+  final int doneCount;
+  final int failedCount;
+  final List<TraceStageCountSnapshot> stageCounts;
+
+  bool get doesHaveMore => nextPageToken.isNotEmpty;
+}
+
 class TraceSnapshot {
   const TraceSnapshot({
     required this.traceId,
@@ -64,6 +106,7 @@ class TraceSnapshot {
     this.totalBytes = 0,
     this.receivedBytes = 0,
     this.createdByName = '',
+    this.stage = '',
   });
 
   final String traceId;
@@ -82,6 +125,9 @@ class TraceSnapshot {
   final int receivedBytes;
   final String createdByName;
 
+  /// Trace.stage 매핑(receive·register·…). 비면 lastEvent로 stageId를 낸다.
+  final String stage;
+
   bool get isTerminal {
     return status == UploadTraceStatus.done ||
         status == UploadTraceStatus.failed;
@@ -92,6 +138,9 @@ class TraceSnapshot {
   bool get canReregister => registrable && uploadId.isNotEmpty;
 
   String get stageId {
+    if (stage.isNotEmpty) {
+      return stage;
+    }
     final event = lastEvent.trim();
     if (event.isEmpty) {
       return '';
@@ -117,6 +166,7 @@ class TraceSnapshot {
       totalBytes,
       receivedBytes,
       createdByName,
+      stage,
       if (run != null) run.pollSignature,
       for (final event in events)
         '${event.name}|${event.status}|${event.errorMessage}|${event.runId}',

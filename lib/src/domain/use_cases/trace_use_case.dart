@@ -1,4 +1,3 @@
-import '../entities/lookup_page.dart';
 import '../entities/upload_trace.dart';
 import '../repositories/trace_repository.dart';
 
@@ -7,7 +6,7 @@ class TraceUseCase {
 
   final TraceRepository _repository;
 
-  Future<LookupPage<TraceSnapshot>> listTraces({
+  Future<TraceListPage> listTraces({
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,

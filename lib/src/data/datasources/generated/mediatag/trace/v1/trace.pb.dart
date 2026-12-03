@@ -49,6 +49,7 @@ class Trace extends $pb.GeneratedMessage {
     $core.bool? registrable,
     $0.Timestamp? keptUntil,
     $2.Author? createdBy,
+    TraceStage? stage,
   }) {
     final result = create();
     if (traceId != null) result.traceId = traceId;
@@ -73,6 +74,7 @@ class Trace extends $pb.GeneratedMessage {
     if (registrable != null) result.registrable = registrable;
     if (keptUntil != null) result.keptUntil = keptUntil;
     if (createdBy != null) result.createdBy = createdBy;
+    if (stage != null) result.stage = stage;
     return result;
   }
 
@@ -121,6 +123,10 @@ class Trace extends $pb.GeneratedMessage {
         subBuilder: $0.Timestamp.create)
     ..aOM<$2.Author>(22, _omitFieldNames ? '' : 'createdBy',
         subBuilder: $2.Author.create)
+    ..e<TraceStage>(23, _omitFieldNames ? '' : 'stage', $pb.PbFieldType.OE,
+        defaultOrMaker: TraceStage.TRACE_STAGE_UNSPECIFIED,
+        valueOf: TraceStage.valueOf,
+        enumValues: TraceStage.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -337,6 +343,112 @@ class Trace extends $pb.GeneratedMessage {
   void clearCreatedBy() => $_clearField(22);
   @$pb.TagNumber(22)
   $2.Author ensureCreatedBy() => $_ensure(20);
+
+  @$pb.TagNumber(23)
+  TraceStage get stage => $_getN(21);
+  @$pb.TagNumber(23)
+  set stage(TraceStage value) => $_setField(23, value);
+  @$pb.TagNumber(23)
+  $core.bool hasStage() => $_has(21);
+  @$pb.TagNumber(23)
+  void clearStage() => $_clearField(23);
+}
+
+/// 단계 하나의 여정 수, 상태별.
+class TraceStageCount extends $pb.GeneratedMessage {
+  factory TraceStageCount({
+    TraceStage? stage,
+    $fixnum.Int64? running,
+    $fixnum.Int64? done,
+    $fixnum.Int64? failed,
+  }) {
+    final result = create();
+    if (stage != null) result.stage = stage;
+    if (running != null) result.running = running;
+    if (done != null) result.done = done;
+    if (failed != null) result.failed = failed;
+    return result;
+  }
+
+  TraceStageCount._();
+
+  factory TraceStageCount.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory TraceStageCount.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TraceStageCount',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.trace.v1'),
+      createEmptyInstance: create)
+    ..e<TraceStage>(1, _omitFieldNames ? '' : 'stage', $pb.PbFieldType.OE,
+        defaultOrMaker: TraceStage.TRACE_STAGE_UNSPECIFIED,
+        valueOf: TraceStage.valueOf,
+        enumValues: TraceStage.values)
+    ..aInt64(2, _omitFieldNames ? '' : 'running')
+    ..aInt64(3, _omitFieldNames ? '' : 'done')
+    ..aInt64(4, _omitFieldNames ? '' : 'failed')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TraceStageCount clone() => TraceStageCount()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TraceStageCount copyWith(void Function(TraceStageCount) updates) =>
+      super.copyWith((message) => updates(message as TraceStageCount))
+          as TraceStageCount;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static TraceStageCount create() => TraceStageCount._();
+  @$core.override
+  TraceStageCount createEmptyInstance() => create();
+  static $pb.PbList<TraceStageCount> createRepeated() =>
+      $pb.PbList<TraceStageCount>();
+  @$core.pragma('dart2js:noInline')
+  static TraceStageCount getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TraceStageCount>(create);
+  static TraceStageCount? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  TraceStage get stage => $_getN(0);
+  @$pb.TagNumber(1)
+  set stage(TraceStage value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasStage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearStage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get running => $_getI64(1);
+  @$pb.TagNumber(2)
+  set running($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRunning() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRunning() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get done => $_getI64(2);
+  @$pb.TagNumber(3)
+  set done($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDone() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDone() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get failed => $_getI64(3);
+  @$pb.TagNumber(4)
+  set failed($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFailed() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFailed() => $_clearField(4);
 }
 
 class TraceEvent extends $pb.GeneratedMessage {
@@ -492,6 +604,8 @@ class ListTracesRequest extends $pb.GeneratedMessage {
     $core.int? pageSize,
     $core.String? pageToken,
     $core.bool? mine,
+    $0.Timestamp? createdFrom,
+    $0.Timestamp? createdTo,
   }) {
     final result = create();
     if (status != null) result.status = status;
@@ -500,6 +614,8 @@ class ListTracesRequest extends $pb.GeneratedMessage {
     if (pageSize != null) result.pageSize = pageSize;
     if (pageToken != null) result.pageToken = pageToken;
     if (mine != null) result.mine = mine;
+    if (createdFrom != null) result.createdFrom = createdFrom;
+    if (createdTo != null) result.createdTo = createdTo;
     return result;
   }
 
@@ -526,6 +642,10 @@ class ListTracesRequest extends $pb.GeneratedMessage {
     ..a<$core.int>(4, _omitFieldNames ? '' : 'pageSize', $pb.PbFieldType.O3)
     ..aOS(5, _omitFieldNames ? '' : 'pageToken')
     ..aOB(6, _omitFieldNames ? '' : 'mine')
+    ..aOM<$0.Timestamp>(7, _omitFieldNames ? '' : 'createdFrom',
+        subBuilder: $0.Timestamp.create)
+    ..aOM<$0.Timestamp>(8, _omitFieldNames ? '' : 'createdTo',
+        subBuilder: $0.Timestamp.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -596,6 +716,28 @@ class ListTracesRequest extends $pb.GeneratedMessage {
   $core.bool hasMine() => $_has(5);
   @$pb.TagNumber(6)
   void clearMine() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $0.Timestamp get createdFrom => $_getN(6);
+  @$pb.TagNumber(7)
+  set createdFrom($0.Timestamp value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasCreatedFrom() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearCreatedFrom() => $_clearField(7);
+  @$pb.TagNumber(7)
+  $0.Timestamp ensureCreatedFrom() => $_ensure(6);
+
+  @$pb.TagNumber(8)
+  $0.Timestamp get createdTo => $_getN(7);
+  @$pb.TagNumber(8)
+  set createdTo($0.Timestamp value) => $_setField(8, value);
+  @$pb.TagNumber(8)
+  $core.bool hasCreatedTo() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearCreatedTo() => $_clearField(8);
+  @$pb.TagNumber(8)
+  $0.Timestamp ensureCreatedTo() => $_ensure(7);
 }
 
 class ListTracesResponse extends $pb.GeneratedMessage {
@@ -603,11 +745,19 @@ class ListTracesResponse extends $pb.GeneratedMessage {
     $core.Iterable<Trace>? traces,
     $core.String? nextPageToken,
     $fixnum.Int64? totalCount,
+    $core.Iterable<TraceStageCount>? stageCounts,
+    $fixnum.Int64? runningCount,
+    $fixnum.Int64? doneCount,
+    $fixnum.Int64? failedCount,
   }) {
     final result = create();
     if (traces != null) result.traces.addAll(traces);
     if (nextPageToken != null) result.nextPageToken = nextPageToken;
     if (totalCount != null) result.totalCount = totalCount;
+    if (stageCounts != null) result.stageCounts.addAll(stageCounts);
+    if (runningCount != null) result.runningCount = runningCount;
+    if (doneCount != null) result.doneCount = doneCount;
+    if (failedCount != null) result.failedCount = failedCount;
     return result;
   }
 
@@ -629,6 +779,12 @@ class ListTracesResponse extends $pb.GeneratedMessage {
         subBuilder: Trace.create)
     ..aOS(2, _omitFieldNames ? '' : 'nextPageToken')
     ..aInt64(3, _omitFieldNames ? '' : 'totalCount')
+    ..pc<TraceStageCount>(
+        4, _omitFieldNames ? '' : 'stageCounts', $pb.PbFieldType.PM,
+        subBuilder: TraceStageCount.create)
+    ..aInt64(5, _omitFieldNames ? '' : 'runningCount')
+    ..aInt64(6, _omitFieldNames ? '' : 'doneCount')
+    ..aInt64(7, _omitFieldNames ? '' : 'failedCount')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -672,6 +828,37 @@ class ListTracesResponse extends $pb.GeneratedMessage {
   $core.bool hasTotalCount() => $_has(2);
   @$pb.TagNumber(3)
   void clearTotalCount() => $_clearField(3);
+
+  /// 아래는 같은 조건의 여정 전체(page_size · page_token과 상관없음)를 센 것 — 적재 파이프라인 칩 · 단계 그래프용.
+  @$pb.TagNumber(4)
+  $pb.PbList<TraceStageCount> get stageCounts => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get runningCount => $_getI64(4);
+  @$pb.TagNumber(5)
+  set runningCount($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasRunningCount() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearRunningCount() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $fixnum.Int64 get doneCount => $_getI64(5);
+  @$pb.TagNumber(6)
+  set doneCount($fixnum.Int64 value) => $_setInt64(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasDoneCount() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearDoneCount() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get failedCount => $_getI64(6);
+  @$pb.TagNumber(7)
+  set failedCount($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasFailedCount() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearFailedCount() => $_clearField(7);
 }
 
 class GetTraceRequest extends $pb.GeneratedMessage {

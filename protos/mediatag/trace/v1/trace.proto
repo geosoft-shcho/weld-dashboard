@@ -10,7 +10,7 @@
 //
 // 작성자: geosoft-Server
 // 최초 작성: 2026-11-16
-// 수정: 2026-12-02 geosoft-Server: Trace.upload_id · stalled · registrable · kept_until(적재 파이프라인에서 이어 올리기 · 다시 등록), Trace.created_by · ListTracesRequest.mine(내 업로드)
+// 수정: 2026-12-02 geosoft-Server: Trace.upload_id · stalled · registrable · kept_until(적재 파이프라인에서 이어 올리기 · 다시 등록), Trace.created_by · ListTracesRequest.mine(내 업로드), ListTraces 기간(created_from · created_to) · 단계 × 상태 집계(stage_counts), Trace.stage
 //
 // 이벤트 이름(TraceEvent.name, 바꾸지 않는다):
 //   receive.started · receive.screened · receive.done · receive.abandoned(오래 멈춘 업로드를 지움)
@@ -75,6 +75,25 @@ message Trace {
   bool registrable = 20;                            // 다 받았는데 등록하다 실패(기록 시각을 정할 수 없음 등) — POST /assets {"uploadId", 고친 metadata}로 다시 보내지 않고 등록
   google.protobuf.Timestamp kept_until = 21;        // 받은 파일을 서버에 두는 기한(받는 중 · registrable일 때만). 지나면 지워 receive.abandoned — 처음부터 다시 올린다
   mediatag.auth.v1.Author created_by = 22;          // 업로드를 시작한 사람. 비면 계정 없이 올렸거나 2026-12-02 전에 등록 전 상태로 남은 여정
+  TraceStage stage = 23;                            // 지금 단계(last_event의 앞 조각). 실패한 여정은 실패한 단계 — ListTracesResponse.stage_counts와 같은 기준
+}
+
+// 여정의 단계. last_event 이름의 앞 조각이다(tool.run은 후처리).
+enum TraceStage {
+  TRACE_STAGE_UNSPECIFIED = 0;
+  TRACE_STAGE_RECEIVE = 1;     // receive.* — 받기
+  TRACE_STAGE_REGISTER = 2;    // register.* — 등록
+  TRACE_STAGE_POSTPROCESS = 3; // postprocess.* · tool.run — 후처리
+  TRACE_STAGE_EMBED = 4;       // embed.* — 임베딩(검색에 쓰이게)
+  TRACE_STAGE_DONE = 5;        // done.* — 완료
+}
+
+// 단계 하나의 여정 수, 상태별.
+message TraceStageCount {
+  TraceStage stage = 1;
+  int64 running = 2;
+  int64 done = 3;   // 완료 단계에만 있다
+  int64 failed = 4; // 이 단계에서 실패한 것
 }
 
 message TraceEvent {
@@ -95,12 +114,19 @@ message ListTracesRequest {
   int32 page_size = 4;          // 기본 50, 최대 500
   string page_token = 5;        // 앞 응답의 next_page_token
   bool mine = 6;                // 로그인한 계정이 올린 것만(적재 파이프라인 "내 업로드")
+  google.protobuf.Timestamp created_from = 7; // 업로드를 시작한 시각이 이 시각 이상인 것만. 비우면 처음부터
+  google.protobuf.Timestamp created_to = 8;   // 업로드를 시작한 시각이 이 시각 미만인 것만. 비우면 지금까지
 }
 
 message ListTracesResponse {
   repeated Trace traces = 1;
   string next_page_token = 2; // 더 없으면 비움
-  int64 total_count = 3;      // 조건(status · asset_id · trace_ids)에 맞는 전체 건수 — KPI 카드는 page_size=1로 이것만 본다
+  int64 total_count = 3;      // 조건(status · asset_id · trace_ids · mine · 기간)에 맞는 전체 건수 — KPI 카드는 page_size=1로 이것만 본다
+  // 아래는 같은 조건의 여정 전체(page_size · page_token과 상관없음)를 센 것 — 적재 파이프라인 칩 · 단계 그래프용.
+  repeated TraceStageCount stage_counts = 4; // 단계 다섯 개(받기 · 등록 · 후처리 · 임베딩 · 완료) 순서대로, 0이어도 준다
+  int64 running_count = 5;
+  int64 done_count = 6;
+  int64 failed_count = 7;
 }
 
 message GetTraceRequest {

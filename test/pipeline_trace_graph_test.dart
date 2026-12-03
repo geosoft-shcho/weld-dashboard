@@ -35,7 +35,8 @@ void main() {
 
   test('hardcoded collect stage is first and done after receive', () {
     expect(pipelineStages.first.id, 'collect');
-    expect(pipelineStages.first.label, '현장/수집');
+    expect(pipelineStages.first.label, '수집');
+    expect(pipelineStages.first.nodeIds, ['collect.capture']);
     const running = TraceSnapshot(
       traceId: '1',
       lastEvent: 'receive.done',
@@ -52,7 +53,7 @@ void main() {
     );
     expect(
       pipelineNodeVisual(
-        nodeId: 'collect.field',
+        nodeId: 'collect.capture',
         selected: running,
         traces: const [running],
       ),

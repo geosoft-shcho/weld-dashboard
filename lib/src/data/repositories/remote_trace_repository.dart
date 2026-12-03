@@ -1,6 +1,5 @@
 import 'package:connectrpc/connect.dart';
 
-import '../../domain/entities/lookup_page.dart';
 import '../../domain/entities/upload_trace.dart';
 import '../../domain/repositories/trace_repository.dart';
 import '../datasources/generated/mediatag/trace/v1/trace.pb.dart' as trace_pb;
@@ -17,6 +16,27 @@ List<TraceSnapshot> traceSnapshotsFromListResponse(
   return [
     for (final trace in response.traces) traceSnapshotFrom(trace),
   ];
+}
+
+TraceListPage traceListPageFromResponse(trace_pb.ListTracesResponse response) {
+  return TraceListPage(
+    items: traceSnapshotsFromListResponse(response),
+    nextPageToken: response.nextPageToken,
+    totalCount: response.totalCount.toInt(),
+    runningCount: response.runningCount.toInt(),
+    doneCount: response.doneCount.toInt(),
+    failedCount: response.failedCount.toInt(),
+    stageCounts: [
+      for (final row in response.stageCounts)
+        if (traceStageIdFrom(row.stage).isNotEmpty)
+          TraceStageCountSnapshot(
+            stageId: traceStageIdFrom(row.stage),
+            running: row.running.toInt(),
+            done: row.done.toInt(),
+            failed: row.failed.toInt(),
+          ),
+    ],
+  );
 }
 
 TraceSnapshot traceSnapshotFrom(
@@ -50,7 +70,26 @@ TraceSnapshot traceSnapshotFrom(
     createdByName: trace.hasCreatedBy()
         ? trace.createdBy.displayName.trim()
         : '',
+    stage: traceStageIdFrom(trace.stage),
   );
+}
+
+String traceStageIdFrom(trace_enum.TraceStage stage) {
+  switch (stage) {
+    case trace_enum.TraceStage.TRACE_STAGE_RECEIVE:
+      return 'receive';
+    case trace_enum.TraceStage.TRACE_STAGE_REGISTER:
+      return 'register';
+    case trace_enum.TraceStage.TRACE_STAGE_POSTPROCESS:
+      return 'postprocess';
+    case trace_enum.TraceStage.TRACE_STAGE_EMBED:
+      return 'embed';
+    case trace_enum.TraceStage.TRACE_STAGE_DONE:
+      return 'done';
+    case trace_enum.TraceStage.TRACE_STAGE_UNSPECIFIED:
+    default:
+      return '';
+  }
 }
 
 UploadTraceStatus traceStatusFrom(trace_enum.TraceStatus status) {
@@ -69,7 +108,7 @@ class RemoteTraceRepository implements TraceRepository {
   final MediaTagDataSource _mediaTag;
 
   @override
-  Future<LookupPage<TraceSnapshot>> listTraces({
+  Future<TraceListPage> listTraces({
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
@@ -87,11 +126,7 @@ class RemoteTraceRepository implements TraceRepository {
         request.status = _protoStatusOf(status);
       }
       final response = await _mediaTag.traceService.listTraces(request);
-      return LookupPage<TraceSnapshot>(
-        items: traceSnapshotsFromListResponse(response),
-        nextPageToken: response.nextPageToken,
-        totalCount: response.totalCount.toInt(),
-      );
+      return traceListPageFromResponse(response);
     } on ConnectException catch (error) {
       final message = error.message.trim();
       throw TraceException(

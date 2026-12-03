@@ -36,6 +36,26 @@ final $typed_data.Uint8List traceStatusDescriptor = $convert.base64Decode(
     'FUVVNfUlVOTklORxABEhUKEVRSQUNFX1NUQVRVU19ET05FEAISFwoTVFJBQ0VfU1RBVFVTX0ZB'
     'SUxFRBAD');
 
+@$core.Deprecated('Use traceStageDescriptor instead')
+const TraceStage$json = {
+  '1': 'TraceStage',
+  '2': [
+    {'1': 'TRACE_STAGE_UNSPECIFIED', '2': 0},
+    {'1': 'TRACE_STAGE_RECEIVE', '2': 1},
+    {'1': 'TRACE_STAGE_REGISTER', '2': 2},
+    {'1': 'TRACE_STAGE_POSTPROCESS', '2': 3},
+    {'1': 'TRACE_STAGE_EMBED', '2': 4},
+    {'1': 'TRACE_STAGE_DONE', '2': 5},
+  ],
+};
+
+/// Descriptor for `TraceStage`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List traceStageDescriptor = $convert.base64Decode(
+    'CgpUcmFjZVN0YWdlEhsKF1RSQUNFX1NUQUdFX1VOU1BFQ0lGSUVEEAASFwoTVFJBQ0VfU1RBR0'
+    'VfUkVDRUlWRRABEhgKFFRSQUNFX1NUQUdFX1JFR0lTVEVSEAISGwoXVFJBQ0VfU1RBR0VfUE9T'
+    'VFBST0NFU1MQAxIVChFUUkFDRV9TVEFHRV9FTUJFRBAEEhQKEFRSQUNFX1NUQUdFX0RPTkUQBQ'
+    '==');
+
 @$core.Deprecated('Use traceDescriptor instead')
 const Trace$json = {
   '1': 'Trace',
@@ -124,6 +144,14 @@ const Trace$json = {
       '6': '.mediatag.auth.v1.Author',
       '10': 'createdBy'
     },
+    {
+      '1': 'stage',
+      '3': 23,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.trace.v1.TraceStage',
+      '10': 'stage'
+    },
   ],
   '8': [
     {'1': '_progress_percent'},
@@ -150,8 +178,33 @@ final $typed_data.Uint8List traceDescriptor = $convert.base64Decode(
     'CXVwbG9hZF9pZBgSIAEoCVIIdXBsb2FkSWQSGAoHc3RhbGxlZBgTIAEoCFIHc3RhbGxlZBIgCg'
     'tyZWdpc3RyYWJsZRgUIAEoCFILcmVnaXN0cmFibGUSOQoKa2VwdF91bnRpbBgVIAEoCzIaLmdv'
     'b2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBSCWtlcHRVbnRpbBI3CgpjcmVhdGVkX2J5GBYgASgLMh'
-    'gubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZWF0ZWRCeUITChFfcHJvZ3Jlc3NfcGVyY2Vu'
-    'dEoECA4QDw==');
+    'gubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZWF0ZWRCeRIzCgVzdGFnZRgXIAEoDjIdLm1l'
+    'ZGlhdGFnLnRyYWNlLnYxLlRyYWNlU3RhZ2VSBXN0YWdlQhMKEV9wcm9ncmVzc19wZXJjZW50Sg'
+    'QIDhAP');
+
+@$core.Deprecated('Use traceStageCountDescriptor instead')
+const TraceStageCount$json = {
+  '1': 'TraceStageCount',
+  '2': [
+    {
+      '1': 'stage',
+      '3': 1,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.trace.v1.TraceStage',
+      '10': 'stage'
+    },
+    {'1': 'running', '3': 2, '4': 1, '5': 3, '10': 'running'},
+    {'1': 'done', '3': 3, '4': 1, '5': 3, '10': 'done'},
+    {'1': 'failed', '3': 4, '4': 1, '5': 3, '10': 'failed'},
+  ],
+};
+
+/// Descriptor for `TraceStageCount`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List traceStageCountDescriptor = $convert.base64Decode(
+    'Cg9UcmFjZVN0YWdlQ291bnQSMwoFc3RhZ2UYASABKA4yHS5tZWRpYXRhZy50cmFjZS52MS5Ucm'
+    'FjZVN0YWdlUgVzdGFnZRIYCgdydW5uaW5nGAIgASgDUgdydW5uaW5nEhIKBGRvbmUYAyABKANS'
+    'BGRvbmUSFgoGZmFpbGVkGAQgASgDUgZmYWlsZWQ=');
 
 @$core.Deprecated('Use traceEventDescriptor instead')
 const TraceEvent$json = {
@@ -207,6 +260,22 @@ const ListTracesRequest$json = {
     {'1': 'page_size', '3': 4, '4': 1, '5': 5, '10': 'pageSize'},
     {'1': 'page_token', '3': 5, '4': 1, '5': 9, '10': 'pageToken'},
     {'1': 'mine', '3': 6, '4': 1, '5': 8, '10': 'mine'},
+    {
+      '1': 'created_from',
+      '3': 7,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'createdFrom'
+    },
+    {
+      '1': 'created_to',
+      '3': 8,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'createdTo'
+    },
   ],
 };
 
@@ -215,7 +284,9 @@ final $typed_data.Uint8List listTracesRequestDescriptor = $convert.base64Decode(
     'ChFMaXN0VHJhY2VzUmVxdWVzdBI2CgZzdGF0dXMYASABKA4yHi5tZWRpYXRhZy50cmFjZS52MS'
     '5UcmFjZVN0YXR1c1IGc3RhdHVzEhkKCGFzc2V0X2lkGAIgASgDUgdhc3NldElkEhsKCXRyYWNl'
     'X2lkcxgDIAMoA1IIdHJhY2VJZHMSGwoJcGFnZV9zaXplGAQgASgFUghwYWdlU2l6ZRIdCgpwYW'
-    'dlX3Rva2VuGAUgASgJUglwYWdlVG9rZW4SEgoEbWluZRgGIAEoCFIEbWluZQ==');
+    'dlX3Rva2VuGAUgASgJUglwYWdlVG9rZW4SEgoEbWluZRgGIAEoCFIEbWluZRI9CgxjcmVhdGVk'
+    'X2Zyb20YByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wUgtjcmVhdGVkRnJvbRI5Cg'
+    'pjcmVhdGVkX3RvGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcFIJY3JlYXRlZFRv');
 
 @$core.Deprecated('Use listTracesResponseDescriptor instead')
 const ListTracesResponse$json = {
@@ -231,6 +302,17 @@ const ListTracesResponse$json = {
     },
     {'1': 'next_page_token', '3': 2, '4': 1, '5': 9, '10': 'nextPageToken'},
     {'1': 'total_count', '3': 3, '4': 1, '5': 3, '10': 'totalCount'},
+    {
+      '1': 'stage_counts',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.trace.v1.TraceStageCount',
+      '10': 'stageCounts'
+    },
+    {'1': 'running_count', '3': 5, '4': 1, '5': 3, '10': 'runningCount'},
+    {'1': 'done_count', '3': 6, '4': 1, '5': 3, '10': 'doneCount'},
+    {'1': 'failed_count', '3': 7, '4': 1, '5': 3, '10': 'failedCount'},
   ],
 };
 
@@ -238,7 +320,10 @@ const ListTracesResponse$json = {
 final $typed_data.Uint8List listTracesResponseDescriptor = $convert.base64Decode(
     'ChJMaXN0VHJhY2VzUmVzcG9uc2USMAoGdHJhY2VzGAEgAygLMhgubWVkaWF0YWcudHJhY2Uudj'
     'EuVHJhY2VSBnRyYWNlcxImCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAlSDW5leHRQYWdlVG9rZW4S'
-    'HwoLdG90YWxfY291bnQYAyABKANSCnRvdGFsQ291bnQ=');
+    'HwoLdG90YWxfY291bnQYAyABKANSCnRvdGFsQ291bnQSRQoMc3RhZ2VfY291bnRzGAQgAygLMi'
+    'IubWVkaWF0YWcudHJhY2UudjEuVHJhY2VTdGFnZUNvdW50UgtzdGFnZUNvdW50cxIjCg1ydW5u'
+    'aW5nX2NvdW50GAUgASgDUgxydW5uaW5nQ291bnQSHQoKZG9uZV9jb3VudBgGIAEoA1IJZG9uZU'
+    'NvdW50EiEKDGZhaWxlZF9jb3VudBgHIAEoA1ILZmFpbGVkQ291bnQ=');
 
 @$core.Deprecated('Use getTraceRequestDescriptor instead')
 const GetTraceRequest$json = {
@@ -301,13 +386,14 @@ const $core.Map<$core.String, $core.dynamic> TraceServiceBase$json = {
 const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
     TraceServiceBase$messageJson = {
   '.mediatag.trace.v1.ListTracesRequest': ListTracesRequest$json,
+  '.google.protobuf.Timestamp': $0.Timestamp$json,
   '.mediatag.trace.v1.ListTracesResponse': ListTracesResponse$json,
   '.mediatag.trace.v1.Trace': Trace$json,
-  '.google.protobuf.Timestamp': $0.Timestamp$json,
   '.mediatag.run.v1.Run': $1.Run$json,
   '.mediatag.run.v1.RunTarget': $1.RunTarget$json,
   '.mediatag.run.v1.RunWait': $1.RunWait$json,
   '.mediatag.auth.v1.Author': $2.Author$json,
+  '.mediatag.trace.v1.TraceStageCount': TraceStageCount$json,
   '.mediatag.trace.v1.GetTraceRequest': GetTraceRequest$json,
   '.mediatag.trace.v1.GetTraceResponse': GetTraceResponse$json,
   '.mediatag.trace.v1.TraceEvent': TraceEvent$json,

@@ -32,6 +32,10 @@ class PipelineTraceViewModel extends ChangeNotifier {
   String _selectionSignature = '';
   String _nextPageToken = '';
   int _totalCount = 0;
+  int _runningCount = 0;
+  int _doneCount = 0;
+  int _failedCount = 0;
+  List<TraceStageCountSnapshot> _stageCountRows = const [];
 
   List<TraceSnapshot> get traces => List.unmodifiable(_traces);
   TraceSnapshot? get selected => _selected;
@@ -56,39 +60,20 @@ class PipelineTraceViewModel extends ChangeNotifier {
     return '표시 $shown';
   }
 
-  int get runningCount {
-    var n = 0;
-    for (final trace in _traces) {
-      if (trace.status == UploadTraceStatus.running) {
-        n++;
-      }
-    }
-    return n;
-  }
+  /// ListTracesResponse 조건 전체 집계(목록 page와 무관).
+  int get runningCount => _runningCount;
 
-  int get doneCount {
-    var n = 0;
-    for (final trace in _traces) {
-      if (trace.status == UploadTraceStatus.done) {
-        n++;
-      }
-    }
-    return n;
-  }
+  int get doneCount => _doneCount;
 
-  int get failedCount {
-    var n = 0;
-    for (final trace in _traces) {
-      if (trace.status == UploadTraceStatus.failed) {
-        n++;
-      }
-    }
-    return n;
-  }
+  int get failedCount => _failedCount;
 
-  Map<String, int> get stageCounts => pipelineStageCounts(visibleTraces);
+  Map<String, int> get stageCounts => {
+        for (final row in _stageCountRows) row.stageId: row.total,
+      };
 
-  Map<String, bool> get stageHasFailed => pipelineStageHasFailed(visibleTraces);
+  Map<String, bool> get stageHasFailed => {
+        for (final row in _stageCountRows) row.stageId: row.hasFailed,
+      };
 
   bool get doesShowToolStage => pipelineListHasToolStage(visibleTraces);
 
@@ -152,13 +137,15 @@ class PipelineTraceViewModel extends ChangeNotifier {
         return;
       }
       final nextTracesSignature = _signatureOfTraces(enriched);
+      final nextAggSignature = _signatureOfAggregates(page);
       var didChange = nextTracesSignature != _tracesSignature ||
           _nextPageToken != page.nextPageToken ||
-          _totalCount != page.totalCount;
+          _totalCount != page.totalCount ||
+          nextAggSignature != _signatureOfAggregatesStored();
       _traces = enriched;
       _tracesSignature = nextTracesSignature;
       _nextPageToken = page.nextPageToken;
-      _totalCount = page.totalCount;
+      _applyAggregates(page);
       _hasError = false;
       _errorMessage = '';
 
@@ -240,9 +227,7 @@ class PipelineTraceViewModel extends ChangeNotifier {
         _tracesSignature = _signatureOfTraces(_traces);
       }
       _nextPageToken = page.nextPageToken;
-      if (page.totalCount > 0) {
-        _totalCount = page.totalCount;
-      }
+      _applyAggregates(page);
       _isLoadingMore = false;
       _hasError = false;
       _errorMessage = '';
@@ -256,6 +241,36 @@ class PipelineTraceViewModel extends ChangeNotifier {
       _errorMessage = error.toString();
       notifyListeners();
     }
+  }
+
+  void _applyAggregates(TraceListPage page) {
+    _totalCount = page.totalCount;
+    _runningCount = page.runningCount;
+    _doneCount = page.doneCount;
+    _failedCount = page.failedCount;
+    _stageCountRows = page.stageCounts;
+  }
+
+  String _signatureOfAggregates(TraceListPage page) {
+    return [
+      page.totalCount,
+      page.runningCount,
+      page.doneCount,
+      page.failedCount,
+      for (final row in page.stageCounts)
+        '${row.stageId}:${row.running}:${row.done}:${row.failed}',
+    ].join('|');
+  }
+
+  String _signatureOfAggregatesStored() {
+    return [
+      _totalCount,
+      _runningCount,
+      _doneCount,
+      _failedCount,
+      for (final row in _stageCountRows)
+        '${row.stageId}:${row.running}:${row.done}:${row.failed}',
+    ].join('|');
   }
 
   /// 목록 선택: 항상 GetTrace로 상세(events)를 받아 그래프 path에 쓴다.
@@ -379,6 +394,14 @@ class PipelineTraceViewModel extends ChangeNotifier {
       progressPercent: listed.progressPercent,
       run: listed.run ?? prior.run,
       events: prior.events,
+      uploadId: listed.uploadId,
+      stalled: listed.stalled,
+      registrable: listed.registrable,
+      keptUntil: listed.keptUntil,
+      totalBytes: listed.totalBytes,
+      receivedBytes: listed.receivedBytes,
+      createdByName: listed.createdByName,
+      stage: listed.stage.isNotEmpty ? listed.stage : prior.stage,
     );
   }
 

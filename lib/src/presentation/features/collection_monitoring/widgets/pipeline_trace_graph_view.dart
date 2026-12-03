@@ -241,8 +241,11 @@ class _PipelineTraceGraphViewState extends State<PipelineTraceGraphView>
                                         children: [
                                           Flexible(
                                             child: Text(
-                                              '${stage.label} · '
-                                              '${viewModel.stageCounts[stage.id] ?? 0}',
+                                              // collect는 서버 stage_counts 없음 → · 0 표기 금지.
+                                              stage.id == 'collect'
+                                                  ? stage.label
+                                                  : '${stage.label} · '
+                                                      '${viewModel.stageCounts[stage.id] ?? 0}',
                                               textAlign: TextAlign.center,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,

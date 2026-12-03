@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_trace.dart';
 import 'package:weld_dashboard/src/domain/repositories/trace_repository.dart';
 import 'package:weld_dashboard/src/domain/use_cases/trace_use_case.dart';
@@ -32,13 +31,39 @@ void main() {
 
     viewModel.dispose();
   });
+
+  test('chip counts use ListTraces aggregates not loaded page size', () async {
+    final repo = _PagingTraceRepository();
+    final viewModel = PipelineTraceViewModel(
+      traceUseCase: TraceUseCase(repo),
+    );
+
+    await viewModel.refresh();
+    expect(viewModel.visibleTraces, hasLength(2));
+    expect(viewModel.runningCount, 3);
+    expect(viewModel.doneCount, 6);
+    expect(viewModel.failedCount, 1);
+    expect(viewModel.stageCounts['register'], 3);
+    expect(viewModel.stageHasFailed['register'], isTrue);
+    expect(viewModel.stageCounts['done'], 6);
+
+    viewModel.dispose();
+  });
 }
 
 class _PagingTraceRepository implements TraceRepository {
   final List<String> pageTokens = [];
 
+  static const _aggregates = [
+    TraceStageCountSnapshot(stageId: 'receive', running: 1),
+    TraceStageCountSnapshot(stageId: 'register', running: 2, failed: 1),
+    TraceStageCountSnapshot(stageId: 'postprocess'),
+    TraceStageCountSnapshot(stageId: 'embed'),
+    TraceStageCountSnapshot(stageId: 'done', done: 6),
+  ];
+
   @override
-  Future<LookupPage<TraceSnapshot>> listTraces({
+  Future<TraceListPage> listTraces({
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
@@ -46,7 +71,7 @@ class _PagingTraceRepository implements TraceRepository {
   }) async {
     pageTokens.add(pageToken);
     if (pageToken.isEmpty) {
-      return const LookupPage<TraceSnapshot>(
+      return const TraceListPage(
         items: [
           TraceSnapshot(
             traceId: '1',
@@ -54,6 +79,7 @@ class _PagingTraceRepository implements TraceRepository {
             lastEvent: 'done.stored',
             status: UploadTraceStatus.done,
             errorMessage: '',
+            stage: 'done',
           ),
           TraceSnapshot(
             traceId: '2',
@@ -61,13 +87,18 @@ class _PagingTraceRepository implements TraceRepository {
             lastEvent: 'done.stored',
             status: UploadTraceStatus.done,
             errorMessage: '',
+            stage: 'done',
           ),
         ],
         nextPageToken: 'page-2',
         totalCount: 4,
+        runningCount: 3,
+        doneCount: 6,
+        failedCount: 1,
+        stageCounts: _aggregates,
       );
     }
-    return const LookupPage<TraceSnapshot>(
+    return const TraceListPage(
       items: [
         TraceSnapshot(
           traceId: '3',
@@ -75,6 +106,7 @@ class _PagingTraceRepository implements TraceRepository {
           lastEvent: 'done.stored',
           status: UploadTraceStatus.done,
           errorMessage: '',
+          stage: 'done',
         ),
         TraceSnapshot(
           traceId: '4',
@@ -82,10 +114,15 @@ class _PagingTraceRepository implements TraceRepository {
           lastEvent: 'done.stored',
           status: UploadTraceStatus.done,
           errorMessage: '',
+          stage: 'done',
         ),
       ],
       nextPageToken: '',
       totalCount: 4,
+      runningCount: 3,
+      doneCount: 6,
+      failedCount: 1,
+      stageCounts: _aggregates,
     );
   }
 

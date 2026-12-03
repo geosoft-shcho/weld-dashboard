@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/data/datasources/generated/mediatag/trace/v1/trace.pb.dart'
     as trace_pb;
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/trace/v1/trace.pbenum.dart'
+    as trace_enum;
 import 'package:weld_dashboard/src/data/repositories/remote_trace_repository.dart';
-import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/pipeline_trace_graph.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_trace.dart';
 import 'package:weld_dashboard/src/domain/repositories/trace_repository.dart';
@@ -77,6 +78,81 @@ void main() {
     expect(pipelineStageCounts(listed)['done'], 1);
     expect(pipelineStageCounts(listed)['receive'], 1);
     expect(pipelineStageCounts(listed)['postprocess'], 1);
+  });
+
+  test('ListTracesResponse aggregates map to TraceListPage', () {
+    final response = trace_pb.ListTracesResponse()
+      ..mergeFromProto3Json({
+        'traces': [
+          {
+            'traceId': '1',
+            'lastEvent': 'receive.done',
+            'status': 'TRACE_STATUS_RUNNING',
+            'stage': 'TRACE_STAGE_RECEIVE',
+          },
+        ],
+        'totalCount': '10',
+        'runningCount': '4',
+        'doneCount': '5',
+        'failedCount': '1',
+        'stageCounts': [
+          {
+            'stage': 'TRACE_STAGE_RECEIVE',
+            'running': '2',
+            'done': '0',
+            'failed': '0',
+          },
+          {
+            'stage': 'TRACE_STAGE_REGISTER',
+            'running': '1',
+            'done': '0',
+            'failed': '1',
+          },
+          {
+            'stage': 'TRACE_STAGE_POSTPROCESS',
+            'running': '1',
+            'done': '0',
+            'failed': '0',
+          },
+          {
+            'stage': 'TRACE_STAGE_EMBED',
+            'running': '0',
+            'done': '0',
+            'failed': '0',
+          },
+          {
+            'stage': 'TRACE_STAGE_DONE',
+            'running': '0',
+            'done': '5',
+            'failed': '0',
+          },
+        ],
+      });
+
+    final page = traceListPageFromResponse(response);
+    expect(page.items, hasLength(1));
+    expect(page.items.single.stage, 'receive');
+    expect(page.items.single.stageId, 'receive');
+    expect(page.totalCount, 10);
+    expect(page.runningCount, 4);
+    expect(page.doneCount, 5);
+    expect(page.failedCount, 1);
+    expect(page.stageCounts.map((r) => r.stageId).toList(), [
+      'receive',
+      'register',
+      'postprocess',
+      'embed',
+      'done',
+    ]);
+    expect(
+      page.stageCounts.firstWhere((r) => r.stageId == 'register').total,
+      2,
+    );
+    expect(
+      page.stageCounts.firstWhere((r) => r.stageId == 'register').hasFailed,
+      isTrue,
+    );
+    expect(traceStageIdFrom(trace_enum.TraceStage.TRACE_STAGE_DONE), 'done');
   });
 
   test('PipelineTraceViewModel keeps DONE traces in visibleTraces', () async {
@@ -160,7 +236,7 @@ class _FakeTraceRepository implements TraceRepository {
   int? lastPageSize;
 
   @override
-  Future<LookupPage<TraceSnapshot>> listTraces({
+  Future<TraceListPage> listTraces({
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
@@ -174,15 +250,39 @@ class _FakeTraceRepository implements TraceRepository {
             for (final trace in _traces)
               if (trace.status == status) trace,
           ];
-    return LookupPage<TraceSnapshot>(
+    final stageTotals = <String, TraceStageCountSnapshot>{};
+    for (final trace in items) {
+      final stageId = trace.stageId;
+      if (stageId.isEmpty) {
+        continue;
+      }
+      final prior = stageTotals[stageId] ??
+          TraceStageCountSnapshot(stageId: stageId);
+      stageTotals[stageId] = TraceStageCountSnapshot(
+        stageId: stageId,
+        running: prior.running +
+            (trace.status == UploadTraceStatus.running ? 1 : 0),
+        done: prior.done +
+            (trace.status == UploadTraceStatus.done ? 1 : 0),
+        failed: prior.failed +
+            (trace.status == UploadTraceStatus.failed ? 1 : 0),
+      );
+    }
+    return TraceListPage(
       items: items,
       nextPageToken: '',
       totalCount: items.length,
+      runningCount: items
+          .where((t) => t.status == UploadTraceStatus.running)
+          .length,
+      doneCount:
+          items.where((t) => t.status == UploadTraceStatus.done).length,
+      failedCount:
+          items.where((t) => t.status == UploadTraceStatus.failed).length,
+      stageCounts: stageTotals.values.toList(),
     );
   }
 
-  @override
-  
   @override
   Future<int> countTraces({required UploadTraceStatus status}) async => 0;
 

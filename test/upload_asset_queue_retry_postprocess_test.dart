@@ -4,7 +4,6 @@ import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
 import 'package:weld_dashboard/src/domain/entities/tool_run.dart';
-import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_trace.dart';
 import 'package:weld_dashboard/src/domain/repositories/asset_upload_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/tool_run_repository.dart';
@@ -294,7 +293,7 @@ class _FakeToolRunRepository implements ToolRunRepository {
 
 class _FakeTraceRepository implements TraceRepository {
   @override
-  Future<LookupPage<TraceSnapshot>> listTraces({
+  Future<TraceListPage> listTraces({
     int pageSize = 50,
     String pageToken = '',
     UploadTraceStatus? status,
@@ -303,8 +302,6 @@ class _FakeTraceRepository implements TraceRepository {
     throw UnimplementedError();
   }
 
-  @override
-  
   @override
   Future<int> countTraces({required UploadTraceStatus status}) async => 0;
 
