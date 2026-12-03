@@ -30,6 +30,7 @@ void main() {
             'assetId': '23715',
             'lastEvent': 'done.stored',
             'status': 'TRACE_STATUS_DONE',
+            'stage': 'TRACE_STAGE_DONE',
             'createdAt': '2026-11-17T06:33:34.600510Z',
             'updatedAt': '2026-11-17T06:33:34.824852Z',
           },
@@ -42,6 +43,7 @@ void main() {
             'assetId': '0',
             'lastEvent': 'receive.done',
             'status': 'TRACE_STATUS_RUNNING',
+            'stage': 'TRACE_STAGE_RECEIVE',
             'progressPercent': 40,
           },
           {
@@ -50,6 +52,7 @@ void main() {
             'fileName': 'failed.bin',
             'lastEvent': 'postprocess.run',
             'status': 'TRACE_STATUS_FAILED',
+            'stage': 'TRACE_STAGE_POSTPROCESS',
             'errorMessage': 'boom',
           },
         ],
@@ -163,6 +166,7 @@ void main() {
         lastEvent: 'done.stored',
         status: UploadTraceStatus.done,
         errorMessage: '',
+        stage: 'done',
       ),
       const TraceSnapshot(
         traceId: '7',
@@ -170,6 +174,7 @@ void main() {
         lastEvent: 'receive.done',
         status: UploadTraceStatus.running,
         errorMessage: '',
+        stage: 'receive',
       ),
     ]);
     final viewModel = PipelineTraceViewModel(

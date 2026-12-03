@@ -125,7 +125,7 @@ class TraceSnapshot {
   final int receivedBytes;
   final String createdByName;
 
-  /// Trace.stage 매핑(receive·register·…). 비면 lastEvent로 stageId를 낸다.
+  /// Trace.stage 매핑(receive·register·postprocess·embed·done).
   final String stage;
 
   bool get isTerminal {
@@ -137,17 +137,8 @@ class TraceSnapshot {
 
   bool get canReregister => registrable && uploadId.isNotEmpty;
 
-  String get stageId {
-    if (stage.isNotEmpty) {
-      return stage;
-    }
-    final event = lastEvent.trim();
-    if (event.isEmpty) {
-      return '';
-    }
-    final dot = event.indexOf('.');
-    return dot <= 0 ? event : event.substring(0, dot);
-  }
+  /// 서버 Trace.stage만. lastEvent로 추정하지 않는다.
+  String get stageId => stage;
 
   /// 폴링 UI 갱신 여부 비교용. 바뀐 칸만 반영할 때 쓴다.
   String get pollSignature {

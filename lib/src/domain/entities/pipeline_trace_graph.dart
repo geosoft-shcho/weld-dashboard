@@ -23,13 +23,6 @@ class PipelineStageDef {
   final List<String> nodeIds;
 }
 
-class PipelineNodeDef {
-  const PipelineNodeDef({required this.id, required this.label});
-
-  final String id;
-  final String label;
-}
-
 /// Trace 이벤트 골격 + 받기 이전 하드코딩 선행 단계.
 /// `collect`는 TraceService 이벤트가 없다. 받기 이후 last_event면 통과(done)로만 그린다.
 const pipelineStages = <PipelineStageDef>[
@@ -147,6 +140,7 @@ String pipelineNodeIconKey(String nodeId) {
   }
 }
 
+/// 이벤트/노드 id의 Stage 열(예: receive.done → receive). Trace.stage 추정용이 아님.
 String pipelineStageOf(String eventName) {
   final event = eventName.trim();
   if (event.isEmpty) {
@@ -157,7 +151,7 @@ String pipelineStageOf(String eventName) {
 }
 
 bool pipelineTraceTouchesStage(TraceSnapshot trace, String stageId) {
-  if (pipelineStageOf(trace.lastEvent) == stageId) {
+  if (trace.stageId == stageId) {
     return true;
   }
   for (final event in trace.events) {
@@ -169,17 +163,16 @@ bool pipelineTraceTouchesStage(TraceSnapshot trace, String stageId) {
 }
 
 bool pipelineListHasToolStage(Iterable<TraceSnapshot> traces) {
-  for (final trace in traces) {
-    if (pipelineTraceTouchesStage(trace, 'tool')) {
-      return true;
-    }
-  }
-  return false;
+  return pipelineListHasStage(traces, 'tool');
 }
 
 bool pipelineListHasEmbedStage(Iterable<TraceSnapshot> traces) {
+  return pipelineListHasStage(traces, 'embed');
+}
+
+bool pipelineListHasStage(Iterable<TraceSnapshot> traces, String stageId) {
   for (final trace in traces) {
-    if (pipelineTraceTouchesStage(trace, 'embed')) {
+    if (pipelineTraceTouchesStage(trace, stageId)) {
       return true;
     }
   }
@@ -189,6 +182,24 @@ bool pipelineListHasEmbedStage(Iterable<TraceSnapshot> traces) {
 /// 순서만으로 완료를 추론하지 않는 선택 단계(이벤트 증거가 필요).
 bool _isEvidenceOnlyStage(String stageId) =>
     stageId == 'embed' || stageId == 'tool';
+
+/// embed/tool을 순서만으로 지나간 것으로 보면 안 될 때.
+bool _lacksEvidenceForPastStage(String stageId, TraceSnapshot trace) {
+  return _isEvidenceOnlyStage(stageId) &&
+      !pipelineTraceTouchesStage(trace, stageId);
+}
+
+/// 여정이 stage보다 앞설 때: 증거 없으면 [missingEvidence], 있으면 done.
+PipelineNodeVisual _visualForPassedStage({
+  required String stageId,
+  required TraceSnapshot trace,
+  required PipelineNodeVisual missingEvidence,
+}) {
+  if (_lacksEvidenceForPastStage(stageId, trace)) {
+    return missingEvidence;
+  }
+  return PipelineNodeVisual.done;
+}
 
 Map<String, int> pipelineStageCounts(Iterable<TraceSnapshot> traces) {
   final counts = <String, int>{
@@ -443,11 +454,11 @@ PipelineNodeVisual _stageVisualForTrace({
     return PipelineNodeVisual.idle;
   }
   if (stageOrder < lastOrder) {
-    if (_isEvidenceOnlyStage(stageId) &&
-        !pipelineTraceTouchesStage(trace, stageId)) {
-      return PipelineNodeVisual.skipped;
-    }
-    return PipelineNodeVisual.done;
+    return _visualForPassedStage(
+      stageId: stageId,
+      trace: trace,
+      missingEvidence: PipelineNodeVisual.skipped,
+    );
   }
   if (stageOrder > lastOrder) {
     return PipelineNodeVisual.idle;
@@ -470,8 +481,7 @@ PipelineNodeVisual _stageVisualAggregate({
       continue;
     }
     if (lastOrder > stageOrder) {
-      if (_isEvidenceOnlyStage(stageId) &&
-          !pipelineTraceTouchesStage(trace, stageId)) {
+      if (_lacksEvidenceForPastStage(stageId, trace)) {
         continue;
       }
       hasDone = true;
@@ -480,16 +490,18 @@ PipelineNodeVisual _stageVisualAggregate({
     if (lastOrder < stageOrder) {
       continue;
     }
-    if (trace.status == UploadTraceStatus.failed) {
-      hasFailed = true;
-    } else if (trace.status == UploadTraceStatus.running) {
-      if (trace.run?.status == ToolRunStatus.queued) {
+    switch (_currentStageVisual(trace)) {
+      case PipelineNodeVisual.queued:
         hasQueued = true;
-      } else {
+      case PipelineNodeVisual.running:
+      case PipelineNodeVisual.active:
         hasRunning = true;
-      }
-    } else {
-      hasDone = true;
+      case PipelineNodeVisual.failed:
+        hasFailed = true;
+      case PipelineNodeVisual.done:
+      case PipelineNodeVisual.skipped:
+      case PipelineNodeVisual.idle:
+        hasDone = true;
     }
   }
   if (hasQueued) {
@@ -552,7 +564,7 @@ PipelineNodeVisual _nodeVisualAggregate({
   for (final trace in traces) {
     if (trace.status == UploadTraceStatus.failed &&
         (trace.lastEvent == nodeId ||
-            pipelineStageOf(trace.lastEvent) == pipelineStageOf(nodeId))) {
+            trace.stageId == pipelineStageOf(nodeId))) {
       return PipelineNodeVisual.failed;
     }
   }
@@ -562,13 +574,12 @@ PipelineNodeVisual _nodeVisualAggregate({
       return PipelineNodeVisual.done;
     }
   }
+  final nodeStage = pipelineStageOf(nodeId);
+  final nodeOrder = _stageOrder(nodeStage);
   for (final trace in traces) {
-    final nodeStage = pipelineStageOf(nodeId);
     final lastOrder = _stageOrder(trace.stageId);
-    final nodeOrder = _stageOrder(nodeStage);
     if (lastOrder > nodeOrder && nodeOrder >= 0) {
-      if (_isEvidenceOnlyStage(nodeStage) &&
-          !pipelineTraceTouchesStage(trace, nodeStage)) {
+      if (_lacksEvidenceForPastStage(nodeStage, trace)) {
         continue;
       }
       return PipelineNodeVisual.done;
@@ -603,26 +614,19 @@ PipelineNodeVisual _visualForSelected({
     return PipelineNodeVisual.done;
   }
   if (trace.lastEvent == nodeId) {
-    if (trace.status == UploadTraceStatus.failed) {
-      return PipelineNodeVisual.failed;
-    }
-    if (trace.status == UploadTraceStatus.running) {
-      return _liveVisualFromRun(trace.run);
-    }
-    return PipelineNodeVisual.done;
+    return _currentStageVisual(trace);
   }
-  // last_event가 이 노드보다 뒤 stage면 이전 노드는 done으로 본다.
+  // stageId가 이 노드 Stage보다 뒤면 이전 노드는 done.
   // embed/tool은 이벤트 증거가 없으면 skipped(거짓 완료 금지).
   final nodeStage = pipelineStageOf(nodeId);
-  final lastStage = trace.stageId;
   final nodeOrder = _stageOrder(nodeStage);
-  final lastOrder = _stageOrder(lastStage);
+  final lastOrder = _stageOrder(trace.stageId);
   if (lastOrder > nodeOrder && nodeOrder >= 0) {
-    if (_isEvidenceOnlyStage(nodeStage) &&
-        !pipelineTraceTouchesStage(trace, nodeStage)) {
-      return PipelineNodeVisual.skipped;
-    }
-    return PipelineNodeVisual.done;
+    return _visualForPassedStage(
+      stageId: nodeStage,
+      trace: trace,
+      missingEvidence: PipelineNodeVisual.skipped,
+    );
   }
   if (lastOrder == nodeOrder &&
       _nodeIndex(nodeId) >= 0 &&

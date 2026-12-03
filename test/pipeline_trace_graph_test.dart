@@ -8,18 +8,21 @@ void main() {
       const TraceSnapshot(
         traceId: '1',
         lastEvent: 'receive.done',
+        stage: 'receive',
         status: UploadTraceStatus.running,
         errorMessage: '',
       ),
       const TraceSnapshot(
         traceId: '2',
         lastEvent: 'postprocess.run',
+        stage: 'postprocess',
         status: UploadTraceStatus.failed,
         errorMessage: 'x',
       ),
       const TraceSnapshot(
         traceId: '3',
         lastEvent: 'done.searchable',
+        stage: 'done',
         status: UploadTraceStatus.done,
         errorMessage: '',
       ),
@@ -40,6 +43,7 @@ void main() {
     const running = TraceSnapshot(
       traceId: '1',
       lastEvent: 'receive.done',
+      stage: 'receive',
       status: UploadTraceStatus.running,
       errorMessage: '',
     );
@@ -65,6 +69,7 @@ void main() {
     const selected = TraceSnapshot(
       traceId: '9',
       lastEvent: 'register.asset',
+      stage: 'register',
       status: UploadTraceStatus.running,
       errorMessage: '',
       events: [
@@ -105,18 +110,21 @@ void main() {
       const TraceSnapshot(
         traceId: '1',
         lastEvent: 'receive.done',
+        stage: 'receive',
         status: UploadTraceStatus.running,
         errorMessage: '',
       ),
       const TraceSnapshot(
         traceId: '2',
         lastEvent: 'postprocess.run',
+        stage: 'postprocess',
         status: UploadTraceStatus.failed,
         errorMessage: 'x',
       ),
       const TraceSnapshot(
         traceId: '3',
         lastEvent: 'done.stored',
+        stage: 'done',
         status: UploadTraceStatus.done,
         errorMessage: '',
       ),
@@ -181,6 +189,7 @@ void main() {
     const storedOnly = TraceSnapshot(
       traceId: '3',
       lastEvent: 'done.stored',
+      stage: 'done',
       status: UploadTraceStatus.done,
       errorMessage: '',
     );
@@ -204,6 +213,7 @@ void main() {
     const withEmbed = TraceSnapshot(
       traceId: '4',
       lastEvent: 'done.searchable',
+      stage: 'done',
       status: UploadTraceStatus.done,
       errorMessage: '',
       events: [
@@ -227,12 +237,14 @@ void main() {
       const TraceSnapshot(
         traceId: 'old',
         lastEvent: 'register.asset',
+        stage: 'register',
         status: UploadTraceStatus.failed,
         errorMessage: 'x',
       ),
       const TraceSnapshot(
         traceId: '76',
         lastEvent: 'register.stored',
+        stage: 'register',
         status: UploadTraceStatus.running,
         errorMessage: '',
       ),
@@ -260,6 +272,7 @@ void main() {
     const running = TraceSnapshot(
       traceId: '9',
       lastEvent: 'register.asset',
+      stage: 'register',
       status: UploadTraceStatus.running,
       errorMessage: '',
       events: [
@@ -304,6 +317,7 @@ void main() {
     const jumped = TraceSnapshot(
       traceId: '42',
       lastEvent: 'done.searchable',
+      stage: 'done',
       status: UploadTraceStatus.done,
       errorMessage: '',
       events: [
@@ -340,6 +354,7 @@ void main() {
     const runningA = TraceSnapshot(
       traceId: '9',
       lastEvent: 'register.asset',
+      stage: 'register',
       status: UploadTraceStatus.running,
       errorMessage: '',
       events: [
@@ -352,6 +367,7 @@ void main() {
     const runningB = TraceSnapshot(
       traceId: '10',
       lastEvent: 'receive.started',
+      stage: 'receive',
       status: UploadTraceStatus.running,
       errorMessage: '',
       events: [
@@ -406,6 +422,7 @@ void main() {
     const doneTrace = TraceSnapshot(
       traceId: '143',
       lastEvent: 'done.stored',
+      stage: 'done',
       status: UploadTraceStatus.done,
       errorMessage: '',
       events: events,
@@ -422,6 +439,7 @@ void main() {
     const queuedOnly = TraceSnapshot(
       traceId: '9',
       lastEvent: 'postprocess.run',
+      stage: 'postprocess',
       status: UploadTraceStatus.running,
       errorMessage: '',
       events: [
