@@ -21,12 +21,4 @@ abstract class CollectionCatalogRepository {
     DateTime? from,
     DateTime? to,
   });
-
-  Future<List<AssetCountRow>> listAssetCounts({
-    CollectedNodePath? parent,
-    String workerId = '',
-    AssetCountTimeBasis basis = AssetCountTimeBasis.collected,
-    DateTime? from,
-    DateTime? to,
-  });
 }

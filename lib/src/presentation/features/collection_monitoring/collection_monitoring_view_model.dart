@@ -9,7 +9,6 @@ import '../../../domain/entities/collection_summary.dart';
 import '../../../domain/entities/kpi_card_kind.dart';
 import '../../../domain/entities/worker.dart';
 import '../../../domain/use_cases/get_collection_summary_use_case.dart';
-import '../../../domain/use_cases/list_asset_counts_use_case.dart';
 import '../../../domain/use_cases/list_collected_nodes_use_case.dart';
 import '../../../domain/use_cases/list_project_lookup_use_case.dart';
 import '../../../domain/use_cases/list_worker_lookup_use_case.dart';
@@ -21,7 +20,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     required this._presentCollectionNodesUseCase,
     required this._listProjectLookupUseCase,
     required this._getCollectionSummaryUseCase,
-    required this._listAssetCountsUseCase,
     required this._listWorkerLookupUseCase,
     this.onAfterBoardLoaded,
     this.onSelectedDateChanged,
@@ -40,7 +38,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   final PresentCollectionNodesUseCase _presentCollectionNodesUseCase;
   final ListProjectLookupUseCase _listProjectLookupUseCase;
   final GetCollectionSummaryUseCase _getCollectionSummaryUseCase;
-  final ListAssetCountsUseCase _listAssetCountsUseCase;
   final ListWorkerLookupUseCase _listWorkerLookupUseCase;
   final ValueChanged<DateTime>? onAfterBoardLoaded;
   final ValueChanged<DateTime>? onSelectedDateChanged;
@@ -54,8 +51,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   List<CollectedNode> _nodes = const [];
   CollectionBoard? _board;
   CollectionKpi _kpi = CollectionKpi.empty;
-  List<AssetCountRow> _assetCounts = const [];
-  AssetCountTimeBasis _assetCountBasis = AssetCountTimeBasis.collected;
   List<Worker> _workerOptions = const [];
   bool _isLoading = false;
   bool _hasError = false;
@@ -66,8 +61,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
   CollectionBoardQuery get query => _query;
   CollectionBoard? get board => _board;
   CollectionKpi get kpi => _kpi;
-  List<AssetCountRow> get assetCounts => List.unmodifiable(_assetCounts);
-  AssetCountTimeBasis get assetCountBasis => _assetCountBasis;
   List<Worker> get workerOptions => List.unmodifiable(_workerOptions);
   String get workerId => _workerId;
 
@@ -170,20 +163,13 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
               to: range.$2,
             )
           : Future<CollectionSummaryLoad?>.value(null);
-      final countsFuture = _listAssetCountsUseCase.execute(
-        parent: parent.level == CollectedNodeLevel.unspecified ? null : parent,
-        workerId: _workerId,
-        basis: _assetCountBasis,
-      );
       final nodes = await nodesFuture;
       final summaryLoad = await summaryFuture;
-      final counts = await countsFuture;
       if (version != _loadVersion) {
         return;
       }
       _nodesByParentKey[parent.key] = nodes;
       _nodes = nodes;
-      _assetCounts = counts;
       if (summaryLoad != null) {
         _kpi = CollectionKpi(
           summary: summaryLoad.summary,
@@ -251,14 +237,6 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _workerId = next;
     _clearTreeCache();
     loadBoard(doesReloadSummary: true);
-  }
-
-  void didSelectAssetCountBasis(AssetCountTimeBasis basis) {
-    if (_assetCountBasis == basis) {
-      return;
-    }
-    _assetCountBasis = basis;
-    loadBoard(doesReloadSummary: false);
   }
 
   void didSelectTimeBasis(CollectedTimeBasis basis) {
@@ -413,12 +391,10 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
     _basis = CollectedTimeBasis.work;
     _segmentUnit = CollectedSegmentUnit.job;
     _workerId = '';
-    _assetCountBasis = AssetCountTimeBasis.collected;
     _ancestors.clear();
     _nodesByParentKey.clear();
     _nodes = const [];
     _kpi = CollectionKpi.empty;
-    _assetCounts = const [];
     _notifySelectedDateChanged();
     _restartTimer();
     loadBoard(doesReloadSummary: true);

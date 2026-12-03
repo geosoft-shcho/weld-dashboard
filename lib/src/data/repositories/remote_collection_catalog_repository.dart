@@ -12,8 +12,6 @@ import '../../domain/entities/time_sync_status.dart';
 import '../../domain/entities/worker.dart';
 import '../../domain/repositories/collection_catalog_repository.dart';
 import '../datasources/generated/google/protobuf/timestamp.pb.dart' as ts;
-import '../datasources/generated/mediatag/asset/v1/asset.pbenum.dart'
-    as asset_pb;
 import '../datasources/generated/mediatag/work/v1/work.pb.dart' as pb;
 import '../datasources/remote/media_tag_data_source.dart';
 import 'proto_id.dart';
@@ -328,45 +326,6 @@ class RemoteCollectionCatalogRepository implements CollectionCatalogRepository {
     );
   }
 
-  @override
-  Future<List<AssetCountRow>> listAssetCounts({
-    CollectedNodePath? parent,
-    String workerId = '',
-    AssetCountTimeBasis basis = AssetCountTimeBasis.collected,
-    DateTime? from,
-    DateTime? to,
-  }) async {
-    final worker = protoIdOrNull(workerId);
-    final request = pb.ListAssetCountsRequest(
-      basis: switch (basis) {
-        AssetCountTimeBasis.collected =>
-          pb.AssetTimeBasis.ASSET_TIME_BASIS_COLLECTED,
-        AssetCountTimeBasis.recorded =>
-          pb.AssetTimeBasis.ASSET_TIME_BASIS_RECORDED,
-      },
-      workerId: worker,
-    );
-    if (parent != null) {
-      request.parent = _pathToProto(parent);
-    }
-    if (from != null) {
-      request.from = ts.Timestamp.fromDateTime(from.toUtc());
-    }
-    if (to != null) {
-      request.to = ts.Timestamp.fromDateTime(to.toUtc());
-    }
-    final response = await _source.workService.listAssetCounts(request);
-    return [
-      for (final row in response.counts)
-        AssetCountRow(
-          date: row.date,
-          kind: _assetKindFromProto(row.kind),
-          assetCount: row.assetCount.toInt(),
-          totalSizeBytes: row.totalSizeBytes.toInt(),
-        ),
-    ];
-  }
-
   pb.CollectionPath _pathToProto(CollectedNodePath path) {
     final message = pb.CollectionPath(
       view: pb.CollectionView.COLLECTION_VIEW_PROJECT,
@@ -491,23 +450,5 @@ class RemoteCollectionCatalogRepository implements CollectionCatalogRepository {
       commentCount: summary.commentCount.toInt(),
       embeddedCommentCount: summary.embeddedCommentCount.toInt(),
     );
-  }
-
-  CollectionAssetKind _assetKindFromProto(asset_pb.AssetKind kind) {
-    return switch (kind) {
-      asset_pb.AssetKind.ASSET_KIND_VIDEO => CollectionAssetKind.video,
-      asset_pb.AssetKind.ASSET_KIND_AUDIO => CollectionAssetKind.audio,
-      asset_pb.AssetKind.ASSET_KIND_IMAGE => CollectionAssetKind.image,
-      asset_pb.AssetKind.ASSET_KIND_DOCUMENT => CollectionAssetKind.document,
-      asset_pb.AssetKind.ASSET_KIND_POSE => CollectionAssetKind.pose,
-      asset_pb.AssetKind.ASSET_KIND_SUBTITLE => CollectionAssetKind.subtitle,
-      asset_pb.AssetKind.ASSET_KIND_TIMESERIES =>
-        CollectionAssetKind.timeseries,
-      asset_pb.AssetKind.ASSET_KIND_POINTCLOUD =>
-        CollectionAssetKind.pointcloud,
-      asset_pb.AssetKind.ASSET_KIND_OCR_JSON => CollectionAssetKind.ocrJson,
-      asset_pb.AssetKind.ASSET_KIND_REGION => CollectionAssetKind.region,
-      _ => CollectionAssetKind.unspecified,
-    };
   }
 }

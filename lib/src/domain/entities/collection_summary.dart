@@ -1,17 +1,3 @@
-enum CollectionAssetKind {
-  unspecified,
-  video,
-  audio,
-  image,
-  document,
-  pose,
-  subtitle,
-  timeseries,
-  pointcloud,
-  ocrJson,
-  region,
-}
-
 enum DataTypeJudgeKind { unspecified, time, report }
 
 class DataTypeCoverageRow {
@@ -116,19 +102,3 @@ class CollectionSummaryLoad {
   /// trace_failed_count — 실패 누적(0이면 응답에서 칸 없음)
   final int failedTraceCount;
 }
-
-class AssetCountRow {
-  const AssetCountRow({
-    required this.date,
-    required this.kind,
-    required this.assetCount,
-    required this.totalSizeBytes,
-  });
-
-  final String date;
-  final CollectionAssetKind kind;
-  final int assetCount;
-  final int totalSizeBytes;
-}
-
-enum AssetCountTimeBasis { collected, recorded }

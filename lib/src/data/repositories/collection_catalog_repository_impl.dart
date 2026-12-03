@@ -79,17 +79,6 @@ class CollectionCatalogRepositoryImpl implements CollectionCatalogRepository {
     return CollectionSummaryLoad.empty;
   }
 
-  @override
-  Future<List<AssetCountRow>> listAssetCounts({
-    CollectedNodePath? parent,
-    String workerId = '',
-    AssetCountTimeBasis basis = AssetCountTimeBasis.collected,
-    DateTime? from,
-    DateTime? to,
-  }) async {
-    return const [];
-  }
-
   static CollectionEvent _eventFrom(
     Map<String, String> row,
     Map<String, Equipment> equipmentById,
