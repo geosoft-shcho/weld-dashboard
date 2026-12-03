@@ -466,8 +466,15 @@ class AppCoordinator extends ChangeNotifier {
     _popOrGoToPrevious();
   }
 
-  void didTapOpenWorkDetail(BuildContext context, {required String jobId}) {
+  void didTapOpenWorkDetail(
+    BuildContext context, {
+    required String jobId,
+    String passId = '',
+  }) {
     _jobId = jobId;
+    if (passId.isNotEmpty) {
+      _passId = passId;
+    }
     _selectedPaneIndex = WORK_HISTORY_PANE_INDEX;
     _pushWorkHistoryStack(WorkHistoryStack.detail);
     notifyListeners();

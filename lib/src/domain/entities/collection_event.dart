@@ -18,6 +18,8 @@ class CollectionEvent {
     this.isEstimated = false,
     this.continuesBeforeStart = false,
     this.continuesAfterEnd = false,
+    this.jobId = '',
+    this.passId = '',
   });
 
   final String eventId;
@@ -35,6 +37,8 @@ class CollectionEvent {
   final bool isEstimated;
   final bool continuesBeforeStart;
   final bool continuesAfterEnd;
+  final String jobId;
+  final String passId;
 
   DateTime get endedAt => eventAt.add(Duration(seconds: durationSec));
 

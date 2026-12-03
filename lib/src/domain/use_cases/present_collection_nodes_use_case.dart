@@ -155,6 +155,8 @@ class PresentCollectionNodesUseCase {
             timeSyncStatus: TimeSyncStatus.synced,
             clockOffsetMs: null,
             isEstimated: range.isEstimated,
+            jobId: range.jobId,
+            passId: range.passId,
           ),
         );
         continue;
@@ -191,6 +193,8 @@ class PresentCollectionNodesUseCase {
           isEstimated: range.isEstimated,
           continuesBeforeStart: continuesBeforeStart,
           continuesAfterEnd: continuesAfterEnd,
+          jobId: range.jobId,
+          passId: range.passId,
         ),
       );
     }

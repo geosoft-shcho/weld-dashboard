@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/entities/collected_node.dart';
 import '../../../domain/entities/collection_board.dart';
 import '../../../domain/entities/collection_board_query.dart';
+import '../../../domain/entities/collection_event.dart';
 import '../../../domain/entities/collection_summary.dart';
 import '../../../domain/entities/kpi_card_kind.dart';
 import '../../../domain/use_cases/get_collection_summary_use_case.dart';
@@ -63,6 +64,23 @@ class CollectionMonitoringViewModel extends ChangeNotifier {
         ? _query.selectedEquipmentId
         : _query.selectedEventId;
     return _nodeByKey(nodeKey);
+  }
+
+  CollectionEvent? get selectedEvent {
+    final eventId = _query.selectedEventId;
+    if (eventId.isEmpty) {
+      return null;
+    }
+    final events = _board?.timeline.events;
+    if (events == null) {
+      return null;
+    }
+    for (final event in events) {
+      if (event.eventId == eventId) {
+        return event;
+      }
+    }
+    return null;
   }
 
   /// 작업 하위에 파일이 없고(선택일 필터 포함) 선택된 행이 없을 때 조상 작업을 인스펙터에 쓴다.

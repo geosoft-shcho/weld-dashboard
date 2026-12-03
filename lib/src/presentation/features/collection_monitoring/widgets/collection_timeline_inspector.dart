@@ -2,6 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../domain/entities/collected_node.dart';
+import '../../../../domain/entities/collection_event.dart';
 import '../../../core/formatters/dashboard_formatters.dart';
 import '../../../navigation/app_coordinator.dart';
 import '../collection_monitoring_view_model.dart';
@@ -20,8 +21,9 @@ class CollectionTimelineInspector extends StatelessWidget {
         child: Text('타임라인에서 항목을 선택하세요'),
       );
     }
-    final fields = _fieldsOf(node, viewModel.jobDayEmptyHint);
-    final detail = _detailActionOf(node);
+    final selectedEvent = viewModel.selectedEvent;
+    final fields = _fieldsOf(node, viewModel.jobDayEmptyHint, selectedEvent);
+    final detail = _detailActionOf(node, selectedEvent);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -53,7 +55,8 @@ class CollectionTimelineInspector extends StatelessWidget {
                         Text('자세히', style: TextStyle(fontSize: 12)),
                       ],
                     ),
-                    onPressed: () => _openDetail(context, node, detail),
+                    onPressed: () =>
+                        _openDetail(context, node, detail, selectedEvent),
                   ),
                 ),
             ],
@@ -81,6 +84,7 @@ class CollectionTimelineInspector extends StatelessWidget {
     BuildContext context,
     CollectedNode node,
     _DetailAction detail,
+    CollectionEvent? selectedEvent,
   ) async {
     final coordinator = context.read<AppCoordinator>();
     switch (detail.kind) {
@@ -91,13 +95,27 @@ class CollectionTimelineInspector extends StatelessWidget {
         }
         coordinator.didTapOpenProjectDetail(projectId);
       case _DetailKind.job:
-        coordinator.didTapOpenWorkDetail(context, jobId: node.path.jobId);
+        final eventJobId = selectedEvent?.jobId ?? '';
+        final eventPassId = selectedEvent?.passId ?? '';
+        final jobId = eventJobId.isNotEmpty ? eventJobId : node.path.jobId;
+        final passId = eventPassId.isNotEmpty ? eventPassId : node.path.passId;
+        coordinator.didTapOpenWorkDetail(
+          context,
+          jobId: jobId,
+          passId: passId,
+        );
       case _DetailKind.asset:
         coordinator.didTapOpenAssetDetail(node.assetId);
     }
   }
 
-  _DetailAction? _detailActionOf(CollectedNode node) {
+  _DetailAction? _detailActionOf(
+    CollectedNode node,
+    CollectionEvent? selectedEvent,
+  ) {
+    if (selectedEvent != null && selectedEvent.jobId.isNotEmpty) {
+      return const _DetailAction(kind: _DetailKind.job, tooltip: '작업 상세');
+    }
     final path = node.path;
     if (node.assetId.isNotEmpty) {
       return const _DetailAction(kind: _DetailKind.asset, tooltip: '파일 상세');
@@ -122,17 +140,22 @@ class CollectionTimelineInspector extends StatelessWidget {
   List<(String, String)> _fieldsOf(
     CollectedNode node,
     JobDayEmptyHint? dayEmptyHint,
+    CollectionEvent? selectedEvent,
   ) {
     final path = node.path;
+    final eventJobId = selectedEvent?.jobId ?? '';
+    final eventPassId = selectedEvent?.passId ?? '';
+    final jobId = path.jobId.isNotEmpty ? path.jobId : eventJobId;
+    final passId = path.passId.isNotEmpty ? path.passId : eventPassId;
     return [
       ('보기', '공사'),
       ('단계', _levelLabel(path.level)),
       if (path.projectNo.isNotEmpty) ('공사', path.projectNo),
       if (path.commonKey.isNotEmpty) ('품목', path.commonKey),
-      if (path.jobId.isNotEmpty) ('작업', path.jobId),
-      if (path.passId.isNotEmpty)
-        ('패스', path.passId)
-      else if (path.jobId.isNotEmpty && node.contentUrl.isNotEmpty)
+      if (jobId.isNotEmpty) ('작업', jobId),
+      if (passId.isNotEmpty)
+        ('패스', passId)
+      else if (jobId.isNotEmpty && node.contentUrl.isNotEmpty)
         ('패스', '작업 공용'),
       ('하위', node.hasChildren ? '있음' : '없음'),
       ('시작', DashboardFormatters.dateTime(node.startedAt)),
