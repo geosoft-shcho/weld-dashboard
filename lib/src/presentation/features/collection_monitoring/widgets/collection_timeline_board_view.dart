@@ -398,7 +398,7 @@ class _CollectionTimelineBoardViewState
           child: Text(
             event.isPoint
                 ? _pointBarLabel(event)
-                : '${event.connectionStatus.label} · ${DashboardFormatters.durationLabel(event.durationSec)}',
+                : '${event.connectionStatus.label} · ${event.windowLabel} · ${DashboardFormatters.durationLabel(event.durationSec)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11, color: AppTheme.INK),

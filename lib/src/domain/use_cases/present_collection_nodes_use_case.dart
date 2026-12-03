@@ -149,6 +149,7 @@ class PresentCollectionNodesUseCase {
               startedAt: startedAt,
               endedAt: endedAt,
               isPoint: true,
+              passId: range.passId,
             ),
             lossRatePercent: null,
             timeSyncStatus: TimeSyncStatus.synced,
@@ -182,6 +183,7 @@ class PresentCollectionNodesUseCase {
             isPoint: false,
             continuesBeforeStart: continuesBeforeStart,
             continuesAfterEnd: continuesAfterEnd,
+            passId: range.passId,
           ),
           lossRatePercent: null,
           timeSyncStatus: TimeSyncStatus.synced,
@@ -258,9 +260,11 @@ class PresentCollectionNodesUseCase {
     required bool isPoint,
     bool continuesBeforeStart = false,
     bool continuesAfterEnd = false,
+    String passId = '',
   }) {
     if (isPoint) {
-      return _dateClock(startedAt);
+      final point = _dateClock(startedAt);
+      return passId.isEmpty ? point : '$point · 패스';
     }
     final doesSpanDays =
         startedAt.year != endedAt.year ||
@@ -269,9 +273,10 @@ class PresentCollectionNodesUseCase {
     final core = doesSpanDays
         ? '${_dateClock(startedAt)}–${_dateClock(endedAt)}'
         : '${_clock(startedAt)}–${_clock(endedAt)}';
-    final left = continuesBeforeStart ? '→' : '';
+    final left = continuesBeforeStart ? '←' : '';
     final right = continuesAfterEnd ? '→' : '';
-    return '$left$core$right';
+    final withPass = passId.isEmpty ? core : '$core · 패스';
+    return '$left$withPass$right';
   }
 
   String _dateClock(DateTime value) {
