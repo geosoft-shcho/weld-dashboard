@@ -22,44 +22,19 @@ class CollectionTimelineInspector extends StatelessWidget {
       );
     }
     final selectedEvent = viewModel.selectedEvent;
-    final fields = _fieldsOf(node, viewModel.jobDayEmptyHint, selectedEvent);
+    final sections = _sectionsOf(node, selectedEvent);
     final detail = _detailActionOf(node, selectedEvent);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  node.label.isEmpty ? '미지정' : node.label,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (detail != null)
-                Tooltip(
-                  message: detail.tooltip,
-                  useMousePosition: false,
-                  style: const TooltipThemeData(
-                    verticalOffset: 6,
-                    preferBelow: true,
-                  ),
-                  child: IconButton(
-                    icon: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(FluentIcons.red_eye),
-                        SizedBox(width: 4),
-                        Text('자세히', style: TextStyle(fontSize: 12)),
-                      ],
-                    ),
-                    onPressed: () =>
-                        _openDetail(context, node, detail, selectedEvent),
-                  ),
-                ),
-            ],
+          _InspectorHeader(
+            title: node.label.isEmpty ? '미지정' : node.label,
+            detail: detail,
+            onOpenDetail: detail == null
+                ? null
+                : () => _openDetail(context, node, detail, selectedEvent),
           ),
           if (node.doesHaveTimeWarning) ...[
             const SizedBox(height: 8),
@@ -70,43 +45,93 @@ class CollectionTimelineInspector extends StatelessWidget {
               isLong: true,
             ),
           ],
-          const SizedBox(height: 8),
-          for (final field in fields) ...[
-            _NodeField(label: field.$1, value: field.$2),
-            const SizedBox(height: 4),
+          for (final section in sections) ...[
+            const SizedBox(height: 12),
+            _FieldSection(title: section.title, fields: section.fields),
           ],
         ],
       ),
     );
   }
 
-  Future<void> _openDetail(
-    BuildContext context,
+  List<_InspectorSection> _sectionsOf(
     CollectedNode node,
-    _DetailAction detail,
     CollectionEvent? selectedEvent,
-  ) async {
-    final coordinator = context.read<AppCoordinator>();
-    switch (detail.kind) {
-      case _DetailKind.project:
-        final projectId = await viewModel.resolveProjectId(node.path.projectNo);
-        if (!context.mounted || projectId == null || projectId.isEmpty) {
-          return;
-        }
-        coordinator.didTapOpenProjectDetail(projectId);
-      case _DetailKind.job:
-        final eventJobId = selectedEvent?.jobId ?? '';
-        final eventPassId = selectedEvent?.passId ?? '';
-        final jobId = eventJobId.isNotEmpty ? eventJobId : node.path.jobId;
-        final passId = eventPassId.isNotEmpty ? eventPassId : node.path.passId;
-        coordinator.didTapOpenWorkDetail(
-          context,
-          jobId: jobId,
-          passId: passId,
-        );
-      case _DetailKind.asset:
-        coordinator.didTapOpenAssetDetail(node.assetId);
-    }
+  ) {
+    final pathFields = _pathFields(node, selectedEvent);
+    final rangeFields = _rangeFields(node);
+    final summaryFields = _summaryFields(node);
+    final recordFields = _recordFields(node);
+    final fileFields = _fileFields(node);
+    return [
+      if (pathFields.isNotEmpty)
+        _InspectorSection(title: '경로', fields: pathFields),
+      if (rangeFields.isNotEmpty)
+        _InspectorSection(title: '구간', fields: rangeFields),
+      if (summaryFields.isNotEmpty)
+        _InspectorSection(title: '집계', fields: summaryFields),
+      if (recordFields.isNotEmpty)
+        _InspectorSection(title: '기록', fields: recordFields),
+      if (fileFields.isNotEmpty)
+        _InspectorSection(title: '파일', fields: fileFields),
+    ];
+  }
+
+  List<(String, String)> _pathFields(
+    CollectedNode node,
+    CollectionEvent? selectedEvent,
+  ) {
+    final path = node.path;
+    final eventJobId = selectedEvent?.jobId ?? '';
+    final eventPassId = selectedEvent?.passId ?? '';
+    final jobId = path.jobId.isNotEmpty ? path.jobId : eventJobId;
+    final passId = path.passId.isNotEmpty ? path.passId : eventPassId;
+    return [
+      ('단계', _levelLabel(path.level)),
+      if (path.projectNo.isNotEmpty) ('공사', path.projectNo),
+      if (path.commonKey.isNotEmpty) ('품목', path.commonKey),
+      if (jobId.isNotEmpty) ('작업', jobId),
+      if (passId.isNotEmpty) ('패스', passId),
+      ('하위', node.hasChildren ? '있음' : '없음'),
+    ];
+  }
+
+  List<(String, String)> _rangeFields(CollectedNode node) {
+    return [
+      if (node.startedAt != null)
+        ('시작', DashboardFormatters.dateTime(node.startedAt)),
+      if (node.endedAt != null)
+        ('종료', DashboardFormatters.dateTime(node.endedAt)),
+    ];
+  }
+
+  List<(String, String)> _summaryFields(CollectedNode node) {
+    return [
+      if (node.assetCount != null)
+        ('파일 수', DashboardFormatters.count(node.assetCount!)),
+      if (node.totalSizeBytes != null) ('용량', _sizeLabel(node.totalSizeBytes!)),
+      if (node.jobCount != null)
+        ('작업 수', DashboardFormatters.count(node.jobCount!)),
+      if (node.workDurationSeconds != null)
+        ('작업 시간', _workDurationLabel(node.workDurationSeconds!)),
+    ];
+  }
+
+  List<(String, String)> _recordFields(CollectedNode node) {
+    return [
+      if (node.firstRecordedAt != null)
+        ('처음 기록', DashboardFormatters.dateTime(node.firstRecordedAt)),
+      if (node.lastRecordedAt != null)
+        ('마지막 기록', DashboardFormatters.dateTime(node.lastRecordedAt)),
+      if (node.lastCollectedAt != null)
+        ('마지막 수집', DashboardFormatters.dateTime(node.lastCollectedAt)),
+    ];
+  }
+
+  List<(String, String)> _fileFields(CollectedNode node) {
+    return [
+      if (node.contentUrl.isNotEmpty) ('파일', node.contentUrl),
+    ];
   }
 
   _DetailAction? _detailActionOf(
@@ -137,46 +162,33 @@ class CollectionTimelineInspector extends StatelessWidget {
     }
   }
 
-  List<(String, String)> _fieldsOf(
+  Future<void> _openDetail(
+    BuildContext context,
     CollectedNode node,
-    JobDayEmptyHint? dayEmptyHint,
+    _DetailAction detail,
     CollectionEvent? selectedEvent,
-  ) {
-    final path = node.path;
-    final eventJobId = selectedEvent?.jobId ?? '';
-    final eventPassId = selectedEvent?.passId ?? '';
-    final jobId = path.jobId.isNotEmpty ? path.jobId : eventJobId;
-    final passId = path.passId.isNotEmpty ? path.passId : eventPassId;
-    return [
-      ('보기', '공사'),
-      ('단계', _levelLabel(path.level)),
-      if (path.projectNo.isNotEmpty) ('공사', path.projectNo),
-      if (path.commonKey.isNotEmpty) ('품목', path.commonKey),
-      if (jobId.isNotEmpty) ('작업', jobId),
-      if (passId.isNotEmpty)
-        ('패스', passId)
-      else if (jobId.isNotEmpty && node.contentUrl.isNotEmpty)
-        ('패스', '작업 공용'),
-      ('하위', node.hasChildren ? '있음' : '없음'),
-      ('시작', DashboardFormatters.dateTime(node.startedAt)),
-      ('종료', DashboardFormatters.dateTime(node.endedAt)),
-      if (node.assetCount != null)
-        ('파일 수', DashboardFormatters.count(node.assetCount!)),
-      if (node.totalSizeBytes != null) ('용량', _sizeLabel(node.totalSizeBytes!)),
-      if (node.firstRecordedAt != null)
-        ('처음 기록', DashboardFormatters.dateTime(node.firstRecordedAt)),
-      if (node.lastRecordedAt != null)
-        ('마지막 기록', DashboardFormatters.dateTime(node.lastRecordedAt)),
-      if (node.lastCollectedAt != null)
-        ('마지막 수집', DashboardFormatters.dateTime(node.lastCollectedAt)),
-      if (node.jobCount != null)
-        ('작업 수', DashboardFormatters.count(node.jobCount!)),
-      if (node.workDurationSeconds != null)
-        ('작업 시간', _workDurationLabel(node.workDurationSeconds!)),
-      if (node.contentUrl.isNotEmpty) ('파일', node.contentUrl),
-      if (dayEmptyHint != null && dayEmptyHint.doesLackDayOverlap)
-        ('선택일 겹침', '없음'),
-    ];
+  ) async {
+    final coordinator = context.read<AppCoordinator>();
+    switch (detail.kind) {
+      case _DetailKind.project:
+        final projectId = await viewModel.resolveProjectId(node.path.projectNo);
+        if (!context.mounted || projectId == null || projectId.isEmpty) {
+          return;
+        }
+        coordinator.didTapOpenProjectDetail(projectId);
+      case _DetailKind.job:
+        final eventJobId = selectedEvent?.jobId ?? '';
+        final eventPassId = selectedEvent?.passId ?? '';
+        final jobId = eventJobId.isNotEmpty ? eventJobId : node.path.jobId;
+        final passId = eventPassId.isNotEmpty ? eventPassId : node.path.passId;
+        coordinator.didTapOpenWorkDetail(
+          context,
+          jobId: jobId,
+          passId: passId,
+        );
+      case _DetailKind.asset:
+        coordinator.didTapOpenAssetDetail(node.assetId);
+    }
   }
 
   String _levelLabel(CollectedNodeLevel level) {
@@ -247,6 +259,90 @@ class _DetailAction {
 
   final _DetailKind kind;
   final String tooltip;
+}
+
+class _InspectorSection {
+  const _InspectorSection({required this.title, required this.fields});
+
+  final String title;
+  final List<(String, String)> fields;
+}
+
+class _InspectorHeader extends StatelessWidget {
+  const _InspectorHeader({
+    required this.title,
+    required this.detail,
+    required this.onOpenDetail,
+  });
+
+  final String title;
+  final _DetailAction? detail;
+  final VoidCallback? onOpenDetail;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = detail;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (action != null)
+          Tooltip(
+            message: action.tooltip,
+            useMousePosition: false,
+            style: const TooltipThemeData(
+              verticalOffset: 6,
+              preferBelow: true,
+            ),
+            child: IconButton(
+              icon: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(FluentIcons.red_eye),
+                  SizedBox(width: 4),
+                  Text('자세히', style: TextStyle(fontSize: 12)),
+                ],
+              ),
+              onPressed: onOpenDetail,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FieldSection extends StatelessWidget {
+  const _FieldSection({required this.title, required this.fields});
+
+  final String title;
+  final List<(String, String)> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF8E949E),
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final field in fields) ...[
+          _NodeField(label: field.$1, value: field.$2),
+          const SizedBox(height: 4),
+        ],
+      ],
+    );
+  }
 }
 
 class _NodeField extends StatelessWidget {
