@@ -24,127 +24,140 @@ class CollectionKpiCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = kpi.summary;
     final coverage = kpi.dataTypeCoverage;
-    final embeddingDone = summary.embeddedClipCount +
+    final cards = <Widget>[
+      _collectionCard(summary),
+      _workCard(summary),
+      _coverageCard(coverage),
+      _embeddingCard(summary),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) => _layoutCards(cards, constraints),
+    );
+  }
+
+  Widget _collectionCard(CollectionSummary summary) {
+    return _KpiCard(
+      title: '수집량',
+      primaryLabel: '파일',
+      primaryValue: DashboardFormatters.count(summary.assetCount),
+      secondaryLabel: const Text('용량', style: _secondaryLabelStyle),
+      secondary: Text(
+        DashboardFormatters.byteSize(summary.totalSizeBytes),
+        style: _secondaryValueStyle,
+      ),
+      isSelected: viewModel.query.selectedKpiCard == KpiCardKind.collection,
+      accent: AppTheme.ACCENT_STEEL,
+      onPressed: () => viewModel.didTapKpiCard(KpiCardKind.collection),
+    );
+  }
+
+  Widget _workCard(CollectionSummary summary) {
+    return _KpiCard(
+      title: '작업량',
+      primaryLabel: '용접 시간',
+      primaryValue: DashboardFormatters.durationParts(
+        summary.weldDurationSeconds,
+      ),
+      secondaryLabel: const Text('작업', style: _secondaryLabelStyle),
+      secondary: Text(
+        '${DashboardFormatters.count(summary.jobCount)}건 · 작업시간 ${DashboardFormatters.durationParts(summary.workDurationSeconds)} · 자료 없음 ${DashboardFormatters.count(summary.jobWithoutAssetCount)}건',
+        style: _secondaryValueStyle,
+      ),
+      isSelected: viewModel.query.selectedKpiCard == KpiCardKind.work,
+      accent: AppTheme.STATUS_OK,
+      onPressed: () => viewModel.didTapKpiCard(KpiCardKind.work),
+    );
+  }
+
+  Widget _coverageCard(List<DataTypeCoverageRow> coverage) {
+    return _KpiCard(
+      title: '커버리지',
+      primaryLabel: '종합',
+      primaryValue: _coverageOverallLabel(coverage),
+      secondaryLabel: const Text('유형별 손실', style: _secondaryLabelStyle),
+      secondary: _DataTypeCoverageLossText(coverage: coverage),
+      isSelected: viewModel.query.selectedKpiCard == KpiCardKind.coverage,
+      accent: AppTheme.STATUS_WARN,
+      onPressed: () => viewModel.didTapKpiCard(KpiCardKind.coverage),
+    );
+  }
+
+  Widget _embeddingCard(CollectionSummary summary) {
+    final embeddingDone =
+        summary.embeddedClipCount +
         summary.embeddedAttachedAssetCount +
         summary.embeddedCommentCount;
     final embeddingTotal =
         summary.clipCount + summary.attachedAssetCount + summary.commentCount;
-    final cards = <Widget>[
-      _KpiCard(
-        title: '수집량',
-        primaryLabel: '파일',
-        primaryValue: DashboardFormatters.count(summary.assetCount),
-        secondaryLabel: const Text('용량', style: _secondaryLabelStyle),
-        secondary: Text(
-          DashboardFormatters.byteSize(summary.totalSizeBytes),
-          style: _secondaryValueStyle,
-        ),
-        isSelected: viewModel.query.selectedKpiCard == KpiCardKind.collection,
-        accent: AppTheme.ACCENT_STEEL,
-        onPressed: () => viewModel.didTapKpiCard(KpiCardKind.collection),
-      ),
-      _KpiCard(
-        title: '작업량',
-        primaryLabel: '용접 시간',
-        primaryValue: DashboardFormatters.durationParts(
-          summary.weldDurationSeconds,
-        ),
-        secondaryLabel: const Text('작업', style: _secondaryLabelStyle),
-        secondary: Text(
-          '${DashboardFormatters.count(summary.jobCount)}건 · 작업시간 ${DashboardFormatters.durationParts(summary.workDurationSeconds)} · 자료 없음 ${DashboardFormatters.count(summary.jobWithoutAssetCount)}건',
-          style: _secondaryValueStyle,
-        ),
-        isSelected: viewModel.query.selectedKpiCard == KpiCardKind.work,
-        accent: AppTheme.STATUS_OK,
-        onPressed: () => viewModel.didTapKpiCard(KpiCardKind.work),
-      ),
-      _KpiCard(
-        title: '커버리지',
-        primaryLabel: '종합',
-        primaryValue: _coverageOverallLabel(coverage),
-        secondaryLabel: const Text('유형별 손실', style: _secondaryLabelStyle),
-        secondary: _DataTypeCoverageLossText(coverage: coverage),
-        isSelected: viewModel.query.selectedKpiCard == KpiCardKind.coverage,
-        accent: AppTheme.STATUS_WARN,
-        onPressed: () => viewModel.didTapKpiCard(KpiCardKind.coverage),
-      ),
-      _EmbeddingKpiCard(
-        primaryRatio: _ratioLabel(embeddingDone, embeddingTotal),
-        sections: [
-          (
-            label: '클립',
-            ratio: _ratioLabel(summary.embeddedClipCount, summary.clipCount),
-            detail: _ratioSubtitle(
-              summary.embeddedClipCount,
-              summary.clipCount,
-              unit: '구간',
-            ),
+    return _EmbeddingKpiCard(
+      primaryRatio: _ratioLabel(embeddingDone, embeddingTotal),
+      sections: [
+        (
+          label: '클립',
+          ratio: _ratioLabel(summary.embeddedClipCount, summary.clipCount),
+          detail: _ratioSubtitle(
+            summary.embeddedClipCount,
+            summary.clipCount,
+            unit: '구간',
           ),
-          (
-            label: '파일',
-            ratio: _ratioLabel(
-              summary.embeddedAttachedAssetCount,
-              summary.attachedAssetCount,
-            ),
-            detail: _ratioSubtitle(
-              summary.embeddedAttachedAssetCount,
-              summary.attachedAssetCount,
-              unit: '연결',
-            ),
+        ),
+        (
+          label: '파일',
+          ratio: _ratioLabel(
+            summary.embeddedAttachedAssetCount,
+            summary.attachedAssetCount,
           ),
-          (
-            label: '코멘트',
-            ratio: _ratioLabel(
-              summary.embeddedCommentCount,
-              summary.commentCount,
-            ),
-            detail: _ratioSubtitle(
-              summary.embeddedCommentCount,
-              summary.commentCount,
-              unit: '건',
-            ),
+          detail: _ratioSubtitle(
+            summary.embeddedAttachedAssetCount,
+            summary.attachedAssetCount,
+            unit: '연결',
           ),
-        ],
-        isSelected: viewModel.query.selectedKpiCard == KpiCardKind.embedding,
-        onPressed: () => viewModel.didTapKpiCard(KpiCardKind.embedding),
-      ),
-    ];
+        ),
+        (
+          label: '코멘트',
+          ratio: _ratioLabel(
+            summary.embeddedCommentCount,
+            summary.commentCount,
+          ),
+          detail: _ratioSubtitle(
+            summary.embeddedCommentCount,
+            summary.commentCount,
+            unit: '건',
+          ),
+        ),
+      ],
+      isSelected: viewModel.query.selectedKpiCard == KpiCardKind.embedding,
+      onPressed: () => viewModel.didTapKpiCard(KpiCardKind.embedding),
+    );
+  }
 
-    if (cards.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    // 카드 개수로 가로를 균등 분할 — 끝 여백·320 clamp 없음.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final count = cards.length;
-        final minWidthForOneRow = 128.0 * count + _gap * (count - 1);
-        if (constraints.maxWidth >= minWidthForOneRow || count <= 1) {
-          return SizedBox(
-            height: _cardHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < count; i++) ...[
-                  if (i > 0) const SizedBox(width: _gap),
-                  Expanded(child: cards[i]),
-                ],
-              ],
-            ),
-          );
-        }
-        final columns = (count / 2).ceil().clamp(1, count);
-        final cardWidth =
-            (constraints.maxWidth - _gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: _gap,
-          runSpacing: _gap,
+  /// 카드 개수로 가로를 균등 분할 — 끝 여백·320 clamp 없음.
+  Widget _layoutCards(List<Widget> cards, BoxConstraints constraints) {
+    final count = cards.length;
+    final minWidthForOneRow = 128.0 * count + _gap * (count - 1);
+    if (constraints.maxWidth >= minWidthForOneRow || count <= 1) {
+      return SizedBox(
+        height: _cardHeight,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final card in cards)
-              SizedBox(width: cardWidth, height: _cardHeight, child: card),
+            for (var i = 0; i < count; i++) ...[
+              if (i > 0) const SizedBox(width: _gap),
+              Expanded(child: cards[i]),
+            ],
           ],
-        );
-      },
+        ),
+      );
+    }
+    final columns = (count / 2).ceil().clamp(1, count);
+    final cardWidth = (constraints.maxWidth - _gap * (columns - 1)) / columns;
+    return Wrap(
+      spacing: _gap,
+      runSpacing: _gap,
+      children: [
+        for (final card in cards)
+          SizedBox(width: cardWidth, height: _cardHeight, child: card),
+      ],
     );
   }
 
@@ -191,25 +204,146 @@ String _coverageOverallLabel(List<DataTypeCoverageRow> coverage) {
   return '${percent.toStringAsFixed(1)}% (손실 ${loss.toStringAsFixed(1)}%)';
 }
 
-class _DataTypeCoverageLossText extends StatelessWidget {
+String _lossPercentLabel(DataTypeCoverageRow item) {
+  final ratio = item.coverageRatio;
+  if (ratio == null) {
+    return '—';
+  }
+  return '${((1.0 - ratio) * 100).clamp(0.0, 100.0).toStringAsFixed(1)}%';
+}
+
+List<(String, String)> _lossRows(List<DataTypeCoverageRow> coverage) {
+  return [
+    for (final item in coverage)
+      (
+        item.dataTypeName.isEmpty ? '미지정' : item.dataTypeName,
+        _lossPercentLabel(item),
+      ),
+  ];
+}
+
+class _DataTypeCoverageLossText extends StatefulWidget {
   const _DataTypeCoverageLossText({required this.coverage});
 
   final List<DataTypeCoverageRow> coverage;
 
   @override
+  State<_DataTypeCoverageLossText> createState() =>
+      _DataTypeCoverageLossTextState();
+}
+
+class _DataTypeCoverageLossTextState extends State<_DataTypeCoverageLossText> {
+  final ScrollController _scrollController = ScrollController();
+  bool _doesShowBottomFade = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateBottomFade);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateBottomFade());
+  }
+
+  @override
+  void didUpdateWidget(covariant _DataTypeCoverageLossText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateBottomFade());
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_updateBottomFade);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _updateBottomFade() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    final position = _scrollController.position;
+    final canScrollMore =
+        position.maxScrollExtent > 0.5 &&
+        position.pixels < position.maxScrollExtent - 0.5;
+    if (canScrollMore != _doesShowBottomFade) {
+      setState(() => _doesShowBottomFade = canScrollMore);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (coverage.isEmpty) {
+    if (widget.coverage.isEmpty) {
       return const Text('—', style: _secondaryValueStyle);
     }
-    final parts = <String>[];
-    for (final item in coverage) {
-      final ratio = item.coverageRatio;
-      final lossLabel = ratio == null
-          ? '—'
-          : '${((1.0 - ratio) * 100).clamp(0.0, 100.0).toStringAsFixed(1)}%';
-      parts.add('${item.dataTypeName} $lossLabel');
-    }
-    return Text(parts.join(' · '), style: _secondaryValueStyle);
+    final rows = _lossRows(widget.coverage);
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (notification) {
+            _updateBottomFade();
+            return false;
+          },
+          child: Scrollbar(
+            controller: _scrollController,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 2),
+                    _LossRow(name: rows[i].$1, lossLabel: rows[i].$2),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_doesShowBottomFade)
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 20,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x002A2D32), AppTheme.SURFACE_RAISED],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LossRow extends StatelessWidget {
+  const _LossRow({required this.name, required this.lossLabel});
+
+  final String name;
+  final String lossLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _secondaryValueStyle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(lossLabel, style: _secondaryValueStyle),
+      ],
+    );
   }
 }
 
