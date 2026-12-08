@@ -74,20 +74,26 @@ class _WorkHistoryTableState extends State<WorkHistoryTable> {
     final board = widget.board;
     final viewModel = widget.viewModel;
     if (board.query.doesHaveInvalidDateRange) {
-      return const InfoBar(
-        title: Text('기간 오류'),
-        content: Text('시작일이 종료일보다 늦습니다.'),
-        severity: InfoBarSeverity.error,
+      return const Align(
+        alignment: Alignment.topCenter,
+        child: InfoBar(
+          title: Text('기간 오류'),
+          content: Text('시작일이 종료일보다 늦습니다.'),
+          severity: InfoBarSeverity.error,
+        ),
       );
     }
     if (board.totalCount == 0) {
-      return InfoBar(
-        title: const Text('조건에 맞는 작업이 없습니다'),
-        action: Button(
-          onPressed: viewModel.didTapReset,
-          child: const Text('필터 초기화'),
+      return Align(
+        alignment: Alignment.topCenter,
+        child: InfoBar(
+          title: const Text('조건에 맞는 작업이 없습니다'),
+          action: Button(
+            onPressed: viewModel.didTapReset,
+            child: const Text('필터 초기화'),
+          ),
+          severity: InfoBarSeverity.warning,
         ),
-        severity: InfoBarSeverity.warning,
       );
     }
     return Column(
