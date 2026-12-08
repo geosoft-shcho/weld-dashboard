@@ -3,12 +3,10 @@ import 'dart:math' as math;
 import 'package:fluent_ui/fluent_ui.dart' hide Tooltip;
 import 'package:flutter/material.dart' show Icons, Transform, Tooltip;
 
-import '../../../../domain/entities/waveform_point.dart';
 import '../../../../domain/entities/waveform_series_bundle.dart';
 import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/waveform_channel_charts.dart';
 import '../comment_board_marks.dart';
-import '../timeline_playhead_clock.dart';
 import 'multimodal_studio_palette.dart';
 
 /// 타임라인 클립 자리에 넣는 시계열 차트.
@@ -40,7 +38,6 @@ class TimeseriesClipChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selected = selectedTimeMs;
     final commentTimesByChannel =
         timeseriesCommentMarkTimesByChannel(commentMarks);
     return ColoredBox(
@@ -71,26 +68,6 @@ class TimeseriesClipChart extends StatelessWidget {
                   color: MultimodalStudioPalette.SAND_600,
                   fontSize: 11,
                 ),
-              ),
-            ),
-          if (selected != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-              child: Text(
-                _readoutLabel(
-                  series.robot,
-                  selected,
-                  timeLabel: selectedTimeLabel.isNotEmpty
-                      ? selectedTimeLabel
-                      : formatPlayheadClock(selected / 1000.0),
-                ),
-                style: const TextStyle(
-                  color: MultimodalStudioPalette.SAND_700,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           if (commentMarks.isNotEmpty && durationMs > 0)
@@ -174,41 +151,5 @@ class TimeseriesClipChart extends StatelessWidget {
       default:
         return MultimodalStudioPalette.COMMENT_MARK;
     }
-  }
-
-  static String _readoutLabel(
-    List<WaveformPoint> points,
-    int timeMs, {
-    required String timeLabel,
-  }) {
-    final point = _nearestPoint(points, timeMs);
-    return '$timeLabel'
-        ' | I=${_formatValue(point?.currentA)} A'
-        ' | V=${_formatValue(point?.voltageV)} V'
-        ' | v=${_formatValue(point?.speedValue)} m/min'
-        ' | rpm=${_formatValue(point?.rotationSpeedRpm)}';
-  }
-
-  static WaveformPoint? _nearestPoint(List<WaveformPoint> points, int timeMs) {
-    if (points.isEmpty) {
-      return null;
-    }
-    WaveformPoint? best;
-    var bestDelta = 1 << 30;
-    for (final point in points) {
-      final delta = (point.timeMs - timeMs).abs();
-      if (delta < bestDelta) {
-        bestDelta = delta;
-        best = point;
-      }
-    }
-    return best;
-  }
-
-  static String _formatValue(double? value) {
-    if (value == null) {
-      return '-';
-    }
-    return value.toStringAsFixed(1);
   }
 }
