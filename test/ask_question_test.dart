@@ -46,6 +46,7 @@ import 'package:weld_dashboard/src/presentation/features/video_multimodal/label_
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/video_multimodal_view_model.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/widgets/multimodal_side_panel.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/widgets/timeline_board_helpers.dart';
+import 'support/idle_list_screen_comments.dart';
 
 void main() {
   test('ask request sends project, question, and a later session', () {
@@ -931,6 +932,7 @@ VideoMultimodalViewModel _viewModel(
     ),
     jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
     listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
+    listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
     jobId: '128',
   );
 }

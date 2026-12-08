@@ -473,6 +473,7 @@ void setupLocator({required bool pdfrxReady}) {
       loadAudioWaveformUseCase: locator(),
       jobAdminUseCase: locator(),
       listJobPassesUseCase: locator(),
+      listScreenCommentsUseCase: locator(),
       jobId: jobId,
     ),
   );

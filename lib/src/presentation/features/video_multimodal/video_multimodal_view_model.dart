@@ -6,6 +6,7 @@ import '../../../domain/clip_file_position.dart';
 import '../../../domain/entities/ask_answer.dart';
 import '../../../domain/entities/job_timeline.dart';
 import '../../../domain/entities/label_vocab.dart';
+import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/entities/tool_run.dart';
 import '../../../domain/entities/work_attachment.dart';
 import '../../../domain/entities/work_attachment_type.dart';
@@ -28,6 +29,7 @@ import '../../../domain/entities/asset_lookup_row.dart';
 import '../../../domain/use_cases/list_asset_lookup_page_use_case.dart';
 import '../../../domain/use_cases/list_history_work_attachments_use_case.dart';
 import '../../../domain/use_cases/list_job_passes_use_case.dart';
+import '../../../domain/use_cases/list_screen_comments_use_case.dart';
 import '../../../domain/use_cases/load_job_project_id_use_case.dart';
 import '../../../domain/use_cases/load_audio_waveform_use_case.dart';
 import '../../../domain/use_cases/load_timeseries_waveform_use_case.dart';
@@ -40,6 +42,7 @@ import 'clip_chart_kind.dart';
 import 'clip_chart_session.dart';
 import 'clip_detail_cache.dart';
 import 'clip_detail_load_gate.dart';
+import 'comment_board_marks.dart';
 import 'label_roots_session_cache.dart';
 import 'pose_board_marks.dart';
 import 'video_caption.dart';
@@ -51,6 +54,14 @@ import 'timeline_playhead_clock.dart';
 import 'video_playback_rate.dart';
 import 'video_subtitle_text.dart';
 import 'video_multimodal_models.dart';
+export 'comment_board_marks.dart'
+    show
+        CommentBoardMark,
+        StubVideoCommentBox,
+        TimeseriesCommentChartMark,
+        commentBoardMarksFromComments,
+        timeseriesCommentChartMarksFromBoardMarks,
+        timeseriesCommentMarkTimesByChannel;
 export 'video_multimodal_models.dart';
 
 class VideoMultimodalViewModel extends ChangeNotifier {
@@ -77,6 +88,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     required this._loadAudioWaveformUseCase,
     required this._jobAdminUseCase,
     required this._listJobPassesUseCase,
+    required this._listScreenCommentsUseCase,
     required this.jobId,
     this.toolRunPoll = const Duration(seconds: 2),
   });
@@ -131,6 +143,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   final LoadAudioWaveformUseCase _loadAudioWaveformUseCase;
   final JobAdminUseCase _jobAdminUseCase;
   final ListJobPassesUseCase _listJobPassesUseCase;
+  final ListScreenCommentsUseCase _listScreenCommentsUseCase;
   final String jobId;
   final Duration toolRunPoll;
 
@@ -212,6 +225,11 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   final Map<String, Future<void>> _framesInflight = {};
   final Map<String, Future<void>> _cuesInflight = {};
   final Map<String, List<PoseBoardMark>> _poseBoardMarksByClipId = {};
+  List<CommentBoardMark> _commentBoardMarks = const [];
+  List<ScreenComment> _boardComments = const [];
+  String _selectedCommentId = '';
+  final List<StubVideoCommentBox> _stubVideoCommentBoxes = [];
+  List<Map<String, Object?>>? _pendingCommentContext;
   final List<SampleLayerSummary> _sampleLayers = const [];
 
   /// Stage에 동시에 보여 줄 비디오 트랙(최대 [MAX_MONITORED_TRACK_COUNT]).
@@ -357,6 +375,43 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   List<PoseBoardMark> poseBoardMarksForClip(String clipId) {
     return _poseBoardMarksByClipId[clipId] ?? const [];
   }
+
+  List<CommentBoardMark> get commentBoardMarks => _commentBoardMarks;
+
+  String get selectedCommentId => _selectedCommentId;
+
+  /// 펼친 시계열(CSV) 차트에 올릴 코멘트(클립 상대 ms).
+  List<TimeseriesCommentChartMark> get timeseriesCommentChartMarks {
+    if (_chartSession.kind != ClipChartKind.timeseries) {
+      return const [];
+    }
+    final clipId = _chartSession.clipId;
+    final clip = _timelineClip(clipId);
+    if (clip == null) {
+      return const [];
+    }
+    return timeseriesCommentChartMarksFromBoardMarks(
+      marks: _commentBoardMarks,
+      clipId: clipId,
+      clipStartSeconds: secondsFromNanoseconds(clip.startNanoseconds),
+      clipEndSeconds: secondsFromNanoseconds(clip.endNanoseconds),
+    );
+  }
+
+  ScreenComment? boardCommentById(String commentId) {
+    if (commentId.isEmpty) {
+      return null;
+    }
+    for (final comment in _boardComments) {
+      if (comment.commentId == commentId) {
+        return comment;
+      }
+    }
+    return null;
+  }
+
+  List<StubVideoCommentBox> get stubVideoCommentBoxes =>
+      List<StubVideoCommentBox>.unmodifiable(_stubVideoCommentBoxes);
 
   bool get canAttachLabelToSelection =>
       isSelectedServerClip && _selectedLabelValueId.isNotEmpty;
@@ -630,10 +685,59 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       _ensureLabels(),
       _restoreActiveToolRunInBackground(),
       _loadJobPasses(),
+      _loadCommentBoardMarks(),
     ]);
     if (!_isClosed) {
       notifyListeners();
     }
+  }
+
+  Future<void> _loadCommentBoardMarks() async {
+    if (jobId.isEmpty || _isClosed) {
+      return;
+    }
+    try {
+      final comments = await _listScreenCommentsUseCase.execute(jobId: jobId);
+      if (_isClosed) {
+        return;
+      }
+      _boardComments = comments;
+      _commentBoardMarks = commentBoardMarksFromComments(comments);
+    } catch (_) {
+      if (_isClosed) {
+        return;
+      }
+      _boardComments = const [];
+      _commentBoardMarks = const [];
+    }
+  }
+
+  /// 눈금자 깃발·클립 바 다이아몬드 공통 탭: 클립 선택·재생, 코멘트 사이드 연다.
+  void didSelectCommentBoardMark(CommentBoardMark mark) {
+    if (_isClosed) {
+      return;
+    }
+    _selectedCommentId = mark.commentId;
+    final comment = boardCommentById(mark.commentId);
+    final clipId = (comment != null && comment.playClipId.isNotEmpty)
+        ? comment.playClipId
+        : mark.clipId;
+    final videoAssetId = comment?.videoAssetId ?? '';
+    final playheadNs = comment?.playheadNs ??
+        int.tryParse(nanosecondsFromSeconds(mark.startSeconds));
+    if (clipId.isNotEmpty || videoAssetId.isNotEmpty) {
+      didPlayCommentTarget(
+        clipId: clipId,
+        playheadNs: playheadNs,
+        videoAssetId: videoAssetId,
+      );
+    } else {
+      didSeekToSeconds(mark.startSeconds);
+    }
+    _side = VideoMultimodalSide.comments;
+    _isTrackMenuOpen = false;
+    _noteScreenCommentChange();
+    notifyListeners();
   }
 
   Future<void> _loadJobPasses() async {
@@ -2870,12 +2974,126 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   List<Map<String, Object?>> takeScreenCommentContext() {
+    final pending = _pendingCommentContext;
+    if (pending != null && pending.isNotEmpty) {
+      return [
+        for (final row in pending) Map<String, Object?>.from(row),
+      ];
+    }
     if (_screenCommentRows.isEmpty) {
       return [_screenCommentRow(0)];
     }
     return [
       for (final row in _screenCommentRows) Map<String, Object?>.from(row),
     ];
+  }
+
+  /// 타임라인 클립 지점·Stage 시각만 코멘트용 context를 한 줄로 준비한다.
+  void preparePointCommentContext({
+    required String clipId,
+    required double seconds,
+  }) {
+    if (clipId.isNotEmpty) {
+      _selectedClipId = clipId;
+    }
+    didSeekToSeconds(seconds);
+    _pendingCommentContext = [
+      _pointCommentRow(tMs: 0, clipId: clipId, seconds: seconds),
+    ];
+  }
+
+  /// 시계열 차트 우클릭: 클립·시각·차트 채널(선)을 context에 넣는다.
+  void prepareTimeseriesChartCommentContext({
+    required String clipId,
+    required double seconds,
+    required String channelName,
+    required String valueUnit,
+    double? value,
+  }) {
+    if (clipId.isNotEmpty) {
+      _selectedClipId = clipId;
+    }
+    didSeekToSeconds(seconds);
+    final row = _pointCommentRow(tMs: 0, clipId: clipId, seconds: seconds);
+    final view = Map<String, Object?>.from(
+      (row['view'] is Map)
+          ? Map<String, Object?>.from(row['view'] as Map)
+          : const <String, Object?>{},
+    );
+    final chart = <String, Object?>{
+      'kind': 'timeseries',
+      'channel': channelName,
+      'unit': valueUnit,
+    };
+    if (value != null) {
+      chart['value'] = value;
+    }
+    view['chart'] = chart;
+    row['view'] = view;
+    _pendingCommentContext = [row];
+  }
+
+  void clearPendingCommentContext() {
+    _pendingCommentContext = null;
+  }
+
+  /// 글 코멘트 등록 후 사이드 목록·눈금자 깃발 마커를 갱신한다.
+  Future<void> didFinishScreenComment() async {
+    if (_isClosed) {
+      return;
+    }
+    clearPendingCommentContext();
+    _commentListReloadCount += 1;
+    notifyListeners();
+    await _loadCommentBoardMarks();
+    if (!_isClosed) {
+      notifyListeners();
+    }
+  }
+
+  void didAddStubVideoCommentBox(StubVideoCommentBox box) {
+    _stubVideoCommentBoxes.add(box);
+    notifyListeners();
+  }
+
+  Map<String, Object?> _pointCommentRow({
+    required int tMs,
+    required String clipId,
+    required double seconds,
+  }) {
+    final nanoseconds = nanosecondsFromSeconds(seconds);
+    final point = int.tryParse(nanoseconds) ?? 0;
+    final row = <String, Object?>{
+      't_ms': tMs,
+      'screen': 'multimodal',
+      'range': {'start_ns': point, 'end_ns': point},
+    };
+    final job = int.tryParse(jobId);
+    if (job != null) {
+      row['job_id'] = job;
+    }
+    final selectedId = int.tryParse(clipId);
+    if (selectedId != null) {
+      row['selected'] = [
+        {'clip_id': selectedId},
+      ];
+    }
+    final tracks = <int>[];
+    for (final trackId in monitoredTrackIds) {
+      final value = int.tryParse(trackId);
+      if (value != null) {
+        tracks.add(value);
+      }
+    }
+    final view = <String, Object?>{
+      'playing': wantsPlayback,
+      'speed': timelinePlaybackRate,
+    };
+    if (tracks.isNotEmpty) {
+      view['tracks'] = tracks;
+    }
+    row['view'] = view;
+    return row;
   }
 
   void _noteScreenCommentChange() {
@@ -3595,7 +3813,13 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     if (_isClosed) {
       return;
     }
-    await _loadSideAssets();
+    await Future.wait<void>([
+      _loadSideAssets(),
+      _loadCommentBoardMarks(),
+    ]);
+    if (!_isClosed) {
+      notifyListeners();
+    }
   }
 
   void _selectPlacedRecordingClip(String assetId, {required bool isVideo}) {

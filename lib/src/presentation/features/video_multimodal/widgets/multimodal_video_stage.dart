@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../../core/themes/app_theme.dart';
+import '../../screen_comment/text_screen_comment_dialog.dart';
 import '../video_caption.dart';
 import '../video_multimodal_view_model.dart';
 import '../video_overlay_frame.dart';
@@ -29,6 +30,26 @@ class MultimodalVideoStage extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _didCommentAtPlayhead(BuildContext context) async {
+    viewModel.preparePointCommentContext(
+      clipId: viewModel.selectedClipId,
+      seconds: viewModel.playheadSeconds,
+    );
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!context.mounted) {
+      return;
+    }
+    if (didSave) {
+      await viewModel.didFinishScreenComment();
+      return;
+    }
+    viewModel.clearPendingCommentContext();
+  }
+
+  void _didCommitStubBox(StubVideoCommentBox box) {
+    viewModel.didAddStubVideoCommentBox(box);
   }
 
   Widget _stageBody(BuildContext context) {
@@ -233,26 +254,34 @@ class MultimodalVideoStage extends StatelessWidget {
   }) {
     return ColoredBox(
       color: AppTheme.SURFACE,
-      child: MultimodalVideoPlayer(
-        key: ValueKey(trackId.isEmpty ? 'legacy' : trackId),
-        mediaUrl: mediaUrl,
-        seekToMs: seekToMs,
-        playbackRate: playbackRate,
-        contentEndMs: contentEndMs,
-        usesStepSeek: usesStepSeek,
-        isAudioMuted: viewModel.isTrackAudioMuted(trackId),
-        seekToken: viewModel.seekToken,
-        playbackToken: viewModel.playbackToken,
-        wantsPlayback: viewModel.wantsPlayback,
-        captions: captions,
-        frames: frames,
-        togglePlaybackHandler: viewModel.didTapTogglePlayback,
-        onClock: (clock) {
-          viewModel.didReceiveVideoClock(
+      child: Builder(
+        builder: (context) {
+          return MultimodalVideoPlayer(
+            key: ValueKey(trackId.isEmpty ? 'legacy' : trackId),
             mediaUrl: mediaUrl,
-            localSeconds: clock.position.inMilliseconds / 1000,
-            isPlaying: clock.isPlaying,
-            trackId: trackId,
+            seekToMs: seekToMs,
+            playbackRate: playbackRate,
+            contentEndMs: contentEndMs,
+            usesStepSeek: usesStepSeek,
+            isAudioMuted: viewModel.isTrackAudioMuted(trackId),
+            seekToken: viewModel.seekToken,
+            playbackToken: viewModel.playbackToken,
+            wantsPlayback: viewModel.wantsPlayback,
+            captions: captions,
+            frames: frames,
+            stubCommentBoxes: viewModel.stubVideoCommentBoxes,
+            stubCommentPlayheadSeconds: viewModel.playheadSeconds,
+            onStubCommentBoxCommitted: _didCommitStubBox,
+            onStubCommentAtPlayhead: () => _didCommentAtPlayhead(context),
+            togglePlaybackHandler: viewModel.didTapTogglePlayback,
+            onClock: (clock) {
+              viewModel.didReceiveVideoClock(
+                mediaUrl: mediaUrl,
+                localSeconds: clock.position.inMilliseconds / 1000,
+                isPlaying: clock.isPlaying,
+                trackId: trackId,
+              );
+            },
           );
         },
       ),

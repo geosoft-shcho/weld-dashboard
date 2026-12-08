@@ -21,6 +21,7 @@ class CommentsSideBody extends StatelessWidget {
       body: ScreenCommentList(
         jobId: viewModel.jobId,
         reloadCount: viewModel.commentListReloadCount,
+        selectedCommentId: viewModel.selectedCommentId,
         onPlay: (comment) {
           viewModel.didPlayCommentTarget(
             clipId: comment.playClipId,

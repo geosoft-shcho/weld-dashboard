@@ -531,6 +531,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     final contextRows = rawContext is List ? rawContext : const <Object?>[];
     final playback = screenCommentPlayback(contextRows);
     final contextSummary = screenCommentContextSummary(contextRows);
+    final chart = screenCommentChart(contextRows);
     return ScreenComment(
       commentId: idText(comment.commentId),
       body: comment.body.trim(),
@@ -549,6 +550,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           comment.hasUpdatedBy() ? comment.updatedBy.accountId.toInt() : 0,
       contextScreen: contextSummary.screen,
       contextMediaAssetId: contextSummary.mediaAssetId,
+      chartKind: chart.kind,
+      chartChannel: chart.channel,
+      chartUnit: chart.unit,
       createdAt: comment.hasCreatedAt()
           ? comment.createdAt.toDateTime().toLocal()
           : null,

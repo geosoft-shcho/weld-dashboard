@@ -12,6 +12,7 @@ import 'package:weld_dashboard/src/domain/use_cases/delete_screen_comment_use_ca
 import 'package:weld_dashboard/src/domain/use_cases/list_screen_comments_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/prepare_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_screen_comment_use_case.dart';
+import 'package:weld_dashboard/src/presentation/features/video_multimodal/comment_board_marks.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/screen_comment_list_view_model.dart';
 import 'package:weld_dashboard/src/domain/use_cases/read_camera_preview_handle_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/release_camera_recording_use_case.dart';
@@ -98,11 +99,148 @@ void main() {
     expect(playback.clipId, '18664');
     expect(playback.playheadNs, 284782016000000);
 
+    final camel = screenCommentPlayback([
+      {
+        'selected': [
+          {'clipId': 99},
+        ],
+        'range': {'start_ns': 15000000000, 'end_ns': 15000000000},
+      },
+    ]);
+    expect(camel.clipId, '99');
+    expect(camel.playheadNs, 15000000000);
+
     final quality = screenCommentPlayback([
       {'screen': 'quality', 't_ms': 0, 'job_id': 1219},
     ]);
     expect(quality.clipId, '');
     expect(quality.playheadNs, isNull);
+
+    final rangeOnly = screenCommentPlayback([
+      {
+        'screen': 'multimodal',
+        't_ms': 0,
+        'range': {'start_ns': 15000000000, 'end_ns': 15000000000},
+      },
+    ]);
+    expect(rangeOnly.clipId, '');
+    expect(rangeOnly.playheadNs, 15000000000);
+  });
+
+  test('comment board marks keep range points for ruler flags and skip without range', () {
+    final marks = commentBoardMarksFromComments(const [
+      ScreenComment(
+        commentId: '10',
+        body: '점',
+        sttLabel: '없음',
+        playClipId: '18664',
+        playheadNs: 5000000000,
+        createdByDisplayName: 'admin',
+      ),
+      ScreenComment(
+        commentId: '11',
+        body: '범위 없음',
+        sttLabel: '없음',
+      ),
+    ]);
+    expect(marks, hasLength(1));
+    expect(marks.single.commentId, '10');
+    expect(marks.single.clipId, '18664');
+    expect(marks.single.startSeconds, 5);
+    expect(
+      marks.single.tooltipText,
+      '점\n시각 00:00:05\n클립 18664\n작성자 admin',
+    );
+  });
+
+  test('comment board mark tooltip uses empty body and omits empty clip author', () {
+    expect(
+      commentBoardMarkTooltipText(body: '  ', startSeconds: 65),
+      '코멘트 없음\n시각 00:01:05',
+    );
+  });
+
+  test('timeseries chart marks map clip-relative ms and skip other clips', () {
+    final chartMarks = timeseriesCommentChartMarksFromBoardMarks(
+      marks: [
+        CommentBoardMark(
+          commentId: '1',
+          startSeconds: 12,
+          clipId: 'csv-1',
+          tooltipText: 'a',
+          chartChannel: '전류',
+        ),
+        CommentBoardMark(
+          commentId: '2',
+          startSeconds: 20,
+          clipId: 'other',
+          tooltipText: 'b',
+          chartChannel: '전류',
+        ),
+        CommentBoardMark(
+          commentId: '3',
+          startSeconds: 5,
+          clipId: 'csv-1',
+          tooltipText: 'out',
+          chartChannel: '전류',
+        ),
+        CommentBoardMark(
+          commentId: '4',
+          startSeconds: 15,
+          clipId: 'csv-1',
+          tooltipText: 'no-channel',
+        ),
+      ],
+      clipId: 'csv-1',
+      clipStartSeconds: 10,
+      clipEndSeconds: 30,
+    );
+    expect(chartMarks, hasLength(1));
+    expect(chartMarks.single.commentId, '1');
+    expect(chartMarks.single.timeMs, 2000);
+    expect(chartMarks.single.chartChannel, '전류');
+  });
+
+  test('screen comment chart reads view.chart channel', () {
+    final chart = screenCommentChart([
+      {
+        'view': {
+          'chart': {'kind': 'timeseries', 'channel': '전압', 'unit': 'V'},
+        },
+      },
+    ]);
+    expect(chart.kind, 'timeseries');
+    expect(chart.channel, '전압');
+    expect(chart.unit, 'V');
+  });
+
+  test('timeseries comment marks group by channel', () {
+    final byChannel = timeseriesCommentMarkTimesByChannel([
+      TimeseriesCommentChartMark(
+        commentId: '1',
+        timeMs: 100,
+        tooltipText: '',
+        boardMark: const CommentBoardMark(
+          commentId: '1',
+          startSeconds: 1,
+          chartChannel: '전류',
+        ),
+        chartChannel: '전류',
+      ),
+      TimeseriesCommentChartMark(
+        commentId: '2',
+        timeMs: 200,
+        tooltipText: '',
+        boardMark: const CommentBoardMark(
+          commentId: '2',
+          startSeconds: 2,
+          chartChannel: '전압',
+        ),
+        chartChannel: '전압',
+      ),
+    ]);
+    expect(byChannel['전류'], [100]);
+    expect(byChannel['전압'], [200]);
   });
 
   test('comment context summary reads screen and media asset id', () {

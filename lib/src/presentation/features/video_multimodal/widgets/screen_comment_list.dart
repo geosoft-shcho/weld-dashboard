@@ -4,6 +4,7 @@ import 'package:flutter/material.dart'
 import 'package:provider/provider.dart';
 
 import '../../../../domain/entities/screen_comment.dart';
+import '../../../../domain/timeline_time.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/author_display.dart';
@@ -18,6 +19,7 @@ class ScreenCommentList extends StatelessWidget {
     this.assetId = '',
     this.commentId = '',
     this.listAll = false,
+    this.selectedCommentId = '',
     this.onPlay,
     this.onSelect,
   });
@@ -27,6 +29,7 @@ class ScreenCommentList extends StatelessWidget {
   final String commentId;
   final bool listAll;
   final int reloadCount;
+  final String selectedCommentId;
   final void Function(ScreenComment comment)? onPlay;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -46,6 +49,7 @@ class ScreenCommentList extends StatelessWidget {
           locator<ScreenCommentListViewModel>(param1: args)..loadComments(),
       child: _ScreenCommentListBody(
         reloadCount: reloadCount,
+        selectedCommentId: selectedCommentId,
         onPlay: onPlay,
         onSelect: onSelect,
       ),
@@ -56,11 +60,13 @@ class ScreenCommentList extends StatelessWidget {
 class _ScreenCommentListBody extends StatefulWidget {
   const _ScreenCommentListBody({
     required this.reloadCount,
+    this.selectedCommentId = '',
     this.onPlay,
     this.onSelect,
   });
 
   final int reloadCount;
+  final String selectedCommentId;
   final void Function(ScreenComment comment)? onPlay;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -92,10 +98,15 @@ class _ScreenCommentListBodyState extends State<_ScreenCommentListBody> {
       itemCount: comments.length,
       separatorBuilder: (context, index) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
+        final comment = comments[index];
         return _ScreenCommentTile(
-          comment: comments[index],
-          failureText: viewModel.failureText(comments[index].commentId),
-          isBusy: viewModel.isBusy(comments[index].commentId),
+          key: ValueKey<String>(
+            '${comment.commentId}|${widget.selectedCommentId}',
+          ),
+          comment: comment,
+          failureText: viewModel.failureText(comment.commentId),
+          isBusy: viewModel.isBusy(comment.commentId),
+          isSelected: comment.commentId == widget.selectedCommentId,
           onPlay: widget.onPlay,
           onSelect: widget.onSelect,
         );
@@ -106,9 +117,11 @@ class _ScreenCommentListBodyState extends State<_ScreenCommentListBody> {
 
 class _ScreenCommentTile extends StatefulWidget {
   const _ScreenCommentTile({
+    super.key,
     required this.comment,
     required this.failureText,
     required this.isBusy,
+    this.isSelected = false,
     this.onPlay,
     this.onSelect,
   });
@@ -116,6 +129,7 @@ class _ScreenCommentTile extends StatefulWidget {
   final ScreenComment comment;
   final String failureText;
   final bool isBusy;
+  final bool isSelected;
   final void Function(ScreenComment comment)? onPlay;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -195,7 +209,21 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     final color = _statusColor(status);
     final canPlay = widget.onPlay != null && widget.comment.canPlay;
     final canSelect = widget.onSelect != null;
-    return Row(
+    final locationParts = <String>[
+      if (widget.comment.contextScreen.isNotEmpty)
+        '화면 ${widget.comment.contextScreen}',
+      if (widget.comment.playClipId.isNotEmpty)
+        '클립 ${widget.comment.playClipId}',
+      if (widget.comment.playheadNs != null)
+        '시각 ${_playheadClock(widget.comment.playheadNs!)}',
+      if (widget.comment.chartChannel.isNotEmpty)
+        widget.comment.chartUnit.isEmpty
+            ? '차트 ${widget.comment.chartChannel}'
+            : '차트 ${widget.comment.chartChannel} (${widget.comment.chartUnit})',
+      if (widget.comment.contextMediaAssetId.isNotEmpty)
+        '에셋 ${widget.comment.contextMediaAssetId}',
+    ];
+    final tile = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (canSelect)
@@ -234,6 +262,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
         ),
         Expanded(
           child: Expander(
+            initiallyExpanded: widget.isSelected,
             header: Row(
               children: [
                 Expanded(
@@ -241,7 +270,11 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     body,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight:
+                          widget.isSelected ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
                 ),
               ],
@@ -254,6 +287,13 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                   '수정자: ${authorDisplayLabel(widget.comment.updatedByDisplayName)}',
                   style: const TextStyle(fontSize: 11),
                 ),
+                if (locationParts.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    locationParts.join(' · '),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 const Text(
                   'STT 상태',
@@ -363,6 +403,32 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
         ),
       ],
     );
+    if (!widget.isSelected) {
+      return tile;
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppTheme.ACCENT_STEEL.withValues(alpha: 0.12),
+        border: Border.all(color: AppTheme.ACCENT_STEEL),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(padding: const EdgeInsets.all(4), child: tile),
+    );
+  }
+
+  String _playheadClock(int playheadNs) {
+    final total = secondsFromNanoseconds('$playheadNs').floor();
+    if (total < 0) {
+      return '';
+    }
+    final hours = total ~/ 3600;
+    final minutes = (total ~/ 60) % 60;
+    final seconds = total % 60;
+    return [
+      hours.toString().padLeft(2, '0'),
+      minutes.toString().padLeft(2, '0'),
+      seconds.toString().padLeft(2, '0'),
+    ].join(':');
   }
 }
 

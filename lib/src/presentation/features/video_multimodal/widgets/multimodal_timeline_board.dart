@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/widgets/waveform_material_scope.dart';
+import '../../screen_comment/comment_register_context_menu.dart';
+import '../../screen_comment/text_screen_comment_dialog.dart';
 import '../video_multimodal_view_model.dart';
+import 'comment_board_mark_layer.dart';
 import 'multimodal_dialogs.dart';
 import 'multimodal_studio_palette.dart';
 import 'pose_board_mark_layer.dart';
@@ -452,6 +455,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   void _onRulerPointerDown(PointerDownEvent event) {
+    if (event.buttons == kSecondaryMouseButton) {
+      return;
+    }
     _rulerPointer = event.pointer;
     _rulerDidPan = false;
     _rulerDragDistance = 0;
@@ -570,6 +576,18 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
                       width: 12,
                       child: const IgnorePointer(child: _PlayheadMarker()),
                     ),
+                    ...buildCommentBoardMarkWidgets(
+                      marks: viewModel.commentBoardMarks,
+                      boardClipIds: {
+                        for (final row in rows)
+                          for (final clip in row.clips)
+                            if (clip.clipId.isNotEmpty) clip.clipId,
+                      },
+                      pixelsPerSecond: viewModel.pixelsPerSecond,
+                      rulerHeight: _RULER_HEIGHT,
+                      selectedCommentId: viewModel.selectedCommentId,
+                      onSelectMark: viewModel.didSelectCommentBoardMark,
+                    ),
                   ],
                 ),
               ),
@@ -580,23 +598,73 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     );
   }
 
+  Future<void> _didCommentAtClipPoint(
+    TimelineBoardClip clip,
+    double seconds,
+  ) async {
+    viewModel.preparePointCommentContext(
+      clipId: clip.clipId,
+      seconds: seconds,
+    );
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!mounted) {
+      return;
+    }
+    if (didSave) {
+      await viewModel.didFinishScreenComment();
+      return;
+    }
+    viewModel.clearPendingCommentContext();
+  }
+
+  /// 눈금자 우클릭: range만 등록(selected.clip_id 없음) → 깃발.
+  Future<void> _didCommentAtRulerPoint(double localX) async {
+    final seconds = (localX / viewModel.pixelsPerSecond).clamp(
+      0.0,
+      viewModel.spanSeconds,
+    );
+    viewModel.preparePointCommentContext(clipId: '', seconds: seconds);
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!mounted) {
+      return;
+    }
+    if (didSave) {
+      await viewModel.didFinishScreenComment();
+      return;
+    }
+    viewModel.clearPendingCommentContext();
+  }
+
   Widget _ruler(double width) {
     final span = viewModel.spanSeconds;
     return MouseRegion(
       cursor: _isRulerDragging
           ? SystemMouseCursors.grabbing
           : SystemMouseCursors.grab,
-      child: Listener(
+      child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: _onRulerPointerDown,
-        onPointerMove: _onRulerPointerMove,
-        onPointerUp: _onRulerPointerUp,
-        onPointerCancel: _onRulerPointerCancel,
-        child: CustomPaint(
-          size: Size(width, _RULER_HEIGHT),
-          painter: TimelineRulerPainter(
-            spanSeconds: span,
-            pixelsPerSecond: viewModel.pixelsPerSecond,
+        onSecondaryTapUp: (details) async {
+          final didSelect = await showCommentRegisterContextMenu(
+            context,
+            globalPosition: details.globalPosition,
+          );
+          if (!mounted || !didSelect) {
+            return;
+          }
+          await _didCommentAtRulerPoint(details.localPosition.dx);
+        },
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _onRulerPointerDown,
+          onPointerMove: _onRulerPointerMove,
+          onPointerUp: _onRulerPointerUp,
+          onPointerCancel: _onRulerPointerCancel,
+          child: CustomPaint(
+            size: Size(width, _RULER_HEIGHT),
+            painter: TimelineRulerPainter(
+              spanSeconds: span,
+              pixelsPerSecond: viewModel.pixelsPerSecond,
+            ),
           ),
         ),
       ),
@@ -619,6 +687,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
             onResize: _resizeEdit,
             onCommit: _commitEdit,
             onClear: _clearEdit,
+            onCommentAtPoint: _didCommentAtClipPoint,
           ),
         for (final clip in row.clips)
           if (clip.poseMarks.isNotEmpty)
@@ -627,6 +696,14 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
               pixelsPerSecond: viewModel.pixelsPerSecond,
               seekHandler: viewModel.didSeekToSeconds,
             ),
+        for (final clip in row.clips)
+          ...buildCommentClipDiamondWidgets(
+            clip: clip,
+            marks: viewModel.commentBoardMarks,
+            pixelsPerSecond: viewModel.pixelsPerSecond,
+            selectedCommentId: viewModel.selectedCommentId,
+            onSelectMark: viewModel.didSelectCommentBoardMark,
+          ),
       ],
     );
     if (!row.isEnabled) {

@@ -11,11 +11,13 @@ import '../../../core/di/locator.dart';
 import '../../../../data/datasources/remote/media_tag_data_source.dart';
 import '../../../core/widgets/authenticated_chewie_stage.dart';
 import '../../../core/widgets/waveform_material_scope.dart';
+import '../comment_board_marks.dart';
 import '../video_caption.dart';
 import '../video_overlay_frame.dart';
 import '../video_playback_rate.dart';
 import 'multimodal_desktop_controls.dart';
 import 'multimodal_studio_palette.dart';
+import 'stub_video_comment_overlay.dart';
 import 'video_frame_mark_layer.dart';
 
 class MultimodalVideoPlayer extends StatefulWidget {
@@ -34,6 +36,10 @@ class MultimodalVideoPlayer extends StatefulWidget {
     this.contentEndMs,
     this.usesStepSeek = false,
     this.isAudioMuted = false,
+    this.stubCommentBoxes = const [],
+    this.stubCommentPlayheadSeconds = 0,
+    this.onStubCommentBoxCommitted,
+    this.onStubCommentAtPlayhead,
   });
 
   final String mediaUrl;
@@ -57,6 +63,11 @@ class MultimodalVideoPlayer extends StatefulWidget {
 
   /// 트랙 라벨 mute. 스텝 시킹이 아닐 때만 volume에 반영.
   final bool isAudioMuted;
+
+  final List<StubVideoCommentBox> stubCommentBoxes;
+  final double stubCommentPlayheadSeconds;
+  final void Function(StubVideoCommentBox box)? onStubCommentBoxCommitted;
+  final VoidCallback? onStubCommentAtPlayhead;
 
   @override
   State<MultimodalVideoPlayer> createState() => _MultimodalVideoPlayerState();
@@ -566,6 +577,16 @@ class _MultimodalVideoPlayerState extends State<MultimodalVideoPlayer> {
                         controller: videoController,
                         frames: widget.frames,
                       ),
+                      if (widget.onStubCommentBoxCommitted != null)
+                        StubVideoCommentOverlay(
+                          boxes: widget.stubCommentBoxes,
+                          playheadSeconds: widget.stubCommentPlayheadSeconds,
+                          videoSize: videoController.value.isInitialized
+                              ? videoController.value.size
+                              : Size.zero,
+                          onBoxCommitted: widget.onStubCommentBoxCommitted!,
+                          onCommentAtPlayhead: widget.onStubCommentAtPlayhead,
+                        ),
                     ],
                   ),
                 ),

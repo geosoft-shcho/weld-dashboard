@@ -1,8 +1,13 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'dart:math' as math;
+
+import 'package:fluent_ui/fluent_ui.dart' hide Tooltip;
+import 'package:flutter/material.dart' show Icons, Transform, Tooltip;
 
 import '../../../../domain/entities/waveform_point.dart';
 import '../../../../domain/entities/waveform_series_bundle.dart';
+import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/waveform_channel_charts.dart';
+import '../comment_board_marks.dart';
 import '../timeline_playhead_clock.dart';
 import 'multimodal_studio_palette.dart';
 
@@ -17,6 +22,9 @@ class TimeseriesClipChart extends StatelessWidget {
     this.selectedTimeMs,
     this.selectedTimeLabel = '',
     this.onTimeTapMs,
+    this.commentMarks = const [],
+    this.onCommentMarkTap,
+    this.onCommentAtChart,
   });
 
   final WaveformSeriesBundle series;
@@ -26,10 +34,15 @@ class TimeseriesClipChart extends StatelessWidget {
   final int? selectedTimeMs;
   final String selectedTimeLabel;
   final WaveformTimeTapHandler? onTimeTapMs;
+  final List<TimeseriesCommentChartMark> commentMarks;
+  final void Function(TimeseriesCommentChartMark mark)? onCommentMarkTap;
+  final WaveformChartCommentHandler? onCommentAtChart;
 
   @override
   Widget build(BuildContext context) {
     final selected = selectedTimeMs;
+    final commentTimesByChannel =
+        timeseriesCommentMarkTimesByChannel(commentMarks);
     return ColoredBox(
       color: MultimodalStudioPalette.SAND_0,
       child: Column(
@@ -80,6 +93,49 @@ class TimeseriesClipChart extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+          if (commentMarks.isNotEmpty && durationMs > 0)
+            SizedBox(
+              height: 18,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final mark in commentMarks)
+                        Positioned(
+                          left: (mark.timeMs / durationMs) * width - 6,
+                          top: 0,
+                          width: 12,
+                          height: 18,
+                          child: Tooltip(
+                            message: mark.tooltipText.isEmpty
+                                ? '코멘트'
+                                : mark.tooltipText,
+                            waitDuration: const Duration(milliseconds: 400),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: onCommentMarkTap == null
+                                  ? null
+                                  : () => onCommentMarkTap!(mark),
+                              child: Center(
+                                child: Transform.rotate(
+                                  angle: math.pi / 4,
+                                  child: Icon(
+                                    Icons.square,
+                                    size: 8,
+                                    color: _channelMarkColor(mark.chartChannel),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
@@ -95,12 +151,29 @@ class TimeseriesClipChart extends StatelessWidget {
                 doesStartAtZero: true,
                 showAxisTitles: false,
                 axisMaxXMs: durationMs,
+                commentMarkTimeMsByChannel: commentTimesByChannel,
+                onCommentAtChart: onCommentAtChart,
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  static Color _channelMarkColor(String channel) {
+    switch (channel) {
+      case '전류':
+        return AppTheme.CHART_MASTER;
+      case '전압':
+        return AppTheme.STATUS_WARN;
+      case '속도':
+        return AppTheme.STATUS_OK;
+      case '회전 속도':
+        return AppTheme.CHART_ROBOT;
+      default:
+        return MultimodalStudioPalette.COMMENT_MARK;
+    }
   }
 
   static String _readoutLabel(
@@ -120,13 +193,13 @@ class TimeseriesClipChart extends StatelessWidget {
     if (points.isEmpty) {
       return null;
     }
-    WaveformPoint best = points.first;
-    var bestDelta = (best.timeMs - timeMs).abs();
+    WaveformPoint? best;
+    var bestDelta = 1 << 30;
     for (final point in points) {
       final delta = (point.timeMs - timeMs).abs();
       if (delta < bestDelta) {
-        best = point;
         bestDelta = delta;
+        best = point;
       }
     }
     return best;
@@ -134,7 +207,7 @@ class TimeseriesClipChart extends StatelessWidget {
 
   static String _formatValue(double? value) {
     if (value == null) {
-      return '—';
+      return '-';
     }
     return value.toStringAsFixed(1);
   }

@@ -50,6 +50,7 @@ import 'package:weld_dashboard/src/domain/use_cases/update_track_use_case.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/label_roots_session_cache.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/video_multimodal_view_model.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/widgets/multimodal_dialogs.dart';
+import 'support/idle_list_screen_comments.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -482,6 +483,7 @@ VideoMultimodalViewModel _viewModel(
     listJobPassesUseCase: ListJobPassesUseCase(
       _WorkDetailAssetLookupRepository(detail),
     ),
+    listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
     jobId: '128',
     toolRunPoll: Duration.zero,
   );

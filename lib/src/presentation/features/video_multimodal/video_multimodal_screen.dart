@@ -44,6 +44,7 @@ class _VideoMultimodalBody extends StatelessWidget {
       onRecordingStarted: viewModel.didBeginScreenCommentCapture,
       onRecordingPlaced: viewModel.didPlaceUploadedRecording,
       onUploaded: viewModel.refreshAfterRecordingUpload,
+      onUploadCompleted: viewModel.didFinishScreenComment,
       child: ColoredBox(
         color: AppTheme.SURFACE,
         child: SizedBox.expand(
@@ -166,12 +167,12 @@ class _StageBoardHost extends StatelessWidget {
     final viewModel = context.read<VideoMultimodalViewModel>();
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxBoardHeight = (constraints.maxHeight -
-                VideoMultimodalViewModel.MIN_STAGE_HEIGHT)
-            .clamp(
-          VideoMultimodalViewModel.MIN_TIMELINE_HEIGHT,
-          VideoMultimodalViewModel.MAX_TIMELINE_HEIGHT,
-        );
+        final maxBoardHeight =
+            (constraints.maxHeight - VideoMultimodalViewModel.MIN_STAGE_HEIGHT)
+                .clamp(
+                  VideoMultimodalViewModel.MIN_TIMELINE_HEIGHT,
+                  VideoMultimodalViewModel.MAX_TIMELINE_HEIGHT,
+                );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -277,11 +278,7 @@ class _VectorSaveNoticeHostState extends State<_VectorSaveNoticeHost> {
 }
 
 String _toolbarKey(VideoMultimodalViewModel viewModel) {
-  return [
-    viewModel.isLoading,
-    viewModel.side,
-    viewModel.pageTitle,
-  ].join('|');
+  return [viewModel.isLoading, viewModel.side, viewModel.pageTitle].join('|');
 }
 
 String _stageBoardKey(VideoMultimodalViewModel viewModel) {
@@ -313,6 +310,10 @@ String _stageBoardKey(VideoMultimodalViewModel viewModel) {
     viewModel.timelineClips.length,
     viewModel.isTrackMenuOpen,
     viewModel.isRelationMode,
+    viewModel.commentBoardMarks.length,
+    viewModel.timeseriesCommentChartMarks.length,
+    viewModel.selectedCommentId,
+    viewModel.stubVideoCommentBoxes.length,
     viewModel.timelineTracks
         .where((track) => !viewModel.isTrackVisible(track.trackId))
         .map((track) => track.trackId)
@@ -328,6 +329,7 @@ String _sidePanelKey(VideoMultimodalViewModel viewModel) {
     viewModel.clipDetailFields.length,
     viewModel.clipDetailMessage,
     viewModel.commentListReloadCount,
+    viewModel.selectedCommentId,
     viewModel.assetsSearchQuery,
     viewModel.isLoadingAssetsPage,
     viewModel.assetsPageIndex,
@@ -352,4 +354,3 @@ String _inferenceKey(VideoMultimodalViewModel viewModel) {
     viewModel.inferenceModelName,
   ].join('|');
 }
-

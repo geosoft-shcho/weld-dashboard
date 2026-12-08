@@ -4,12 +4,20 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../../../domain/entities/quality_link.dart';
 import '../../../domain/entities/waveform_point.dart';
 import '../../../domain/entities/waveform_series_bundle.dart';
+import '../../features/screen_comment/comment_register_context_menu.dart';
 import '../../features/video_multimodal/timeline_playhead_clock.dart';
 import '../themes/app_theme.dart';
 import 'waveform_material_scope.dart';
 
 typedef BandTapHandler = void Function(String linkId);
 typedef WaveformTimeTapHandler = void Function(int timeMs);
+typedef WaveformChartCommentHandler =
+    void Function({
+      required int timeMs,
+      required String channelName,
+      required String valueUnit,
+      double? value,
+    });
 
 class WaveformChannelCharts extends StatelessWidget {
   const WaveformChannelCharts({
@@ -27,6 +35,8 @@ class WaveformChannelCharts extends StatelessWidget {
     this.showAxisTitles = true,
     this.axisMaxXMs,
     this.selectedTimeLabel = '',
+    this.commentMarkTimeMsByChannel = const {},
+    this.onCommentAtChart,
   });
 
   final WaveformSeriesBundle series;
@@ -42,6 +52,9 @@ class WaveformChannelCharts extends StatelessWidget {
   final bool showAxisTitles;
   final int? axisMaxXMs;
   final String selectedTimeLabel;
+  /// 채널명(전류·전압·…) → 그 채널에만 그릴 코멘트 timeMs.
+  final Map<String, List<int>> commentMarkTimeMsByChannel;
+  final WaveformChartCommentHandler? onCommentAtChart;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +80,8 @@ class WaveformChannelCharts extends StatelessWidget {
             showAxisTitles: showAxisTitles,
             axisMaxXMs: axisMaxXMs,
             selectedTimeLabel: selectedTimeLabel,
+            commentMarkTimeMsByChannel: commentMarkTimeMsByChannel,
+            onCommentAtChart: onCommentAtChart,
             valueOf: (point) => point.currentA,
           ),
           SizedBox(height: gap),
@@ -87,6 +102,8 @@ class WaveformChannelCharts extends StatelessWidget {
             showAxisTitles: showAxisTitles,
             axisMaxXMs: axisMaxXMs,
             selectedTimeLabel: selectedTimeLabel,
+            commentMarkTimeMsByChannel: commentMarkTimeMsByChannel,
+            onCommentAtChart: onCommentAtChart,
             valueOf: (point) => point.voltageV,
           ),
           SizedBox(height: gap),
@@ -107,6 +124,8 @@ class WaveformChannelCharts extends StatelessWidget {
             showAxisTitles: showAxisTitles,
             axisMaxXMs: axisMaxXMs,
             selectedTimeLabel: selectedTimeLabel,
+            commentMarkTimeMsByChannel: commentMarkTimeMsByChannel,
+            onCommentAtChart: onCommentAtChart,
             valueOf: (point) => point.speedValue,
           ),
           SizedBox(height: gap),
@@ -127,6 +146,8 @@ class WaveformChannelCharts extends StatelessWidget {
             showAxisTitles: showAxisTitles,
             axisMaxXMs: axisMaxXMs,
             selectedTimeLabel: selectedTimeLabel,
+            commentMarkTimeMsByChannel: commentMarkTimeMsByChannel,
+            onCommentAtChart: onCommentAtChart,
             valueOf: (point) => point.rotationSpeedRpm,
           ),
         ],
@@ -154,6 +175,8 @@ class _WaveformChannelChart extends StatelessWidget {
     this.showAxisTitles = true,
     this.axisMaxXMs,
     this.selectedTimeLabel = '',
+    this.commentMarkTimeMsByChannel = const {},
+    this.onCommentAtChart,
   });
 
   final String channelName;
@@ -173,6 +196,8 @@ class _WaveformChannelChart extends StatelessWidget {
   final bool showAxisTitles;
   final int? axisMaxXMs;
   final String selectedTimeLabel;
+  final Map<String, List<int>> commentMarkTimeMsByChannel;
+  final WaveformChartCommentHandler? onCommentAtChart;
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +241,8 @@ class _WaveformChannelChart extends StatelessWidget {
         : (selectedTimeLabel.isNotEmpty
             ? selectedTimeLabel
             : formatPlayheadClock(selectedTimeMs! / 1000.0));
+    final commentMarkTimeMs =
+        commentMarkTimeMsByChannel[channelName] ?? const <int>[];
     return Container(
       width: double.infinity,
       padding: panelPadding,
@@ -260,15 +287,19 @@ class _WaveformChannelChart extends StatelessWidget {
               ),
               child: spots.isEmpty
                   ? const Center(child: Text('데이터 없음'))
-                  : Padding(
-                      padding: plotPadding,
-                      child: LineChart(
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final minX = _minX(spots);
+                        final maxX = _maxX(spots);
+                        Widget chart = Padding(
+                          padding: plotPadding,
+                          child: LineChart(
                       duration: showAxisTitles
                           ? const Duration(milliseconds: 150)
                           : Duration.zero,
                       LineChartData(
-                        minX: _minX(spots),
-                        maxX: _maxX(spots),
+                        minX: minX,
+                        maxX: maxX,
                         minY: _minY(spots),
                         maxY: _maxY(spots),
                         clipData: const FlClipData.all(),
@@ -323,6 +354,24 @@ class _WaveformChannelChart extends StatelessWidget {
                         ),
                         extraLinesData: ExtraLinesData(
                           verticalLines: [
+                            for (final commentMs in commentMarkTimeMs)
+                              VerticalLine(
+                                x: commentMs.toDouble(),
+                                color: accentColor,
+                                strokeWidth: 1,
+                                dashArray: const [3, 3],
+                                label: VerticalLineLabel(
+                                  show: true,
+                                  alignment: Alignment.topCenter,
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  labelResolver: (_) => '◆',
+                                ),
+                              ),
                             if (selectedTimeMs != null)
                               VerticalLine(
                                 x: selectedTimeMs!.toDouble(),
@@ -419,13 +468,77 @@ class _WaveformChannelChart extends StatelessWidget {
                           },
                         ),
                       ),
+                          ),
+                        );
+                        final commentAt = onCommentAtChart;
+                        if (commentAt == null) {
+                          return chart;
+                        }
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onSecondaryTapUp: (details) async {
+                            final didSelect =
+                                await showCommentRegisterContextMenu(
+                              context,
+                              globalPosition: details.globalPosition,
+                            );
+                            if (!context.mounted || !didSelect) {
+                              return;
+                            }
+                            final timeMs = _timeMsAtLocalX(
+                              localX: details.localPosition.dx,
+                              width: constraints.maxWidth,
+                              minX: minX,
+                              maxX: maxX,
+                              plotPadding: plotPadding,
+                            );
+                            commentAt(
+                              timeMs: timeMs,
+                              channelName: channelName,
+                              valueUnit: valueUnit,
+                              value: _nearestY(spots, timeMs),
+                            );
+                          },
+                          child: chart,
+                        );
+                      },
                     ),
-                  ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  int _timeMsAtLocalX({
+    required double localX,
+    required double width,
+    required double minX,
+    required double maxX,
+    required EdgeInsets plotPadding,
+  }) {
+    final plotWidth = width - plotPadding.horizontal;
+    if (plotWidth <= 0 || maxX <= minX) {
+      return minX.round();
+    }
+    final fraction = ((localX - plotPadding.left) / plotWidth).clamp(0.0, 1.0);
+    return (minX + (maxX - minX) * fraction).round();
+  }
+
+  double? _nearestY(List<FlSpot> spots, int timeMs) {
+    if (spots.isEmpty) {
+      return null;
+    }
+    FlSpot? best;
+    var bestDelta = double.infinity;
+    for (final spot in spots) {
+      final delta = (spot.x - timeMs).abs();
+      if (delta < bestDelta) {
+        bestDelta = delta;
+        best = spot;
+      }
+    }
+    return best?.y;
   }
 
   LineChartBarData _bar(List<WaveformPoint> points, Color color) {

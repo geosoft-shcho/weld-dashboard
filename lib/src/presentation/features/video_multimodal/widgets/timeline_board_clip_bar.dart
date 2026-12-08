@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../screen_comment/comment_register_context_menu.dart';
+import '../../screen_comment/text_screen_comment_dialog.dart';
 import '../video_multimodal_view_model.dart';
 import 'audio_clip_chart.dart';
 import 'multimodal_studio_palette.dart';
@@ -21,6 +23,7 @@ class TimelineBoardClipBar extends StatelessWidget {
     required this.onResize,
     required this.onCommit,
     required this.onClear,
+    this.onCommentAtPoint,
   });
 
   final VideoMultimodalViewModel viewModel;
@@ -35,6 +38,7 @@ class TimelineBoardClipBar extends StatelessWidget {
       onResize;
   final VoidCallback onCommit;
   final VoidCallback onClear;
+  final void Function(TimelineBoardClip clip, double seconds)? onCommentAtPoint;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +80,24 @@ class TimelineBoardClipBar extends StatelessWidget {
             selectedTimeMs: viewModel.timeseriesSelectedTimeMs,
             selectedTimeLabel: viewModel.playheadLabel,
             onTimeTapMs: viewModel.didTapTimeseriesChartTime,
+            commentMarks: viewModel.timeseriesCommentChartMarks,
+            onCommentMarkTap: (mark) {
+              viewModel.didSelectCommentBoardMark(mark.boardMark);
+            },
+            onCommentAtChart: ({
+              required int timeMs,
+              required String channelName,
+              required String valueUnit,
+              double? value,
+            }) {
+              _didCommentAtTimeseriesChart(
+                context,
+                timeMs: timeMs,
+                channelName: channelName,
+                valueUnit: valueUnit,
+                value: value,
+              );
+            },
           );
         case null:
           chart = const SizedBox.shrink();
@@ -103,6 +125,23 @@ class TimelineBoardClipBar extends StatelessWidget {
       height: 20,
       child: GestureDetector(
         onTap: onTap,
+        onSecondaryTapUp: onCommentAtPoint == null || clip.clipId.isEmpty
+            ? null
+            : (details) async {
+                final didSelect = await showCommentRegisterContextMenu(
+                  context,
+                  globalPosition: details.globalPosition,
+                );
+                if (!context.mounted || !didSelect) {
+                  return;
+                }
+                final span = range.endSeconds - range.startSeconds;
+                final fraction = width <= 0
+                    ? 0.0
+                    : (details.localPosition.dx / width).clamp(0.0, 1.0);
+                final seconds = range.startSeconds + span * fraction;
+                onCommentAtPoint!(clip, seconds);
+              },
         onHorizontalDragStart: canEdit ? (_) => onBeginEdit(clip) : null,
         onHorizontalDragUpdate: canEdit
             ? (details) => onMove(
@@ -194,5 +233,32 @@ class TimelineBoardClipBar extends StatelessWidget {
       startSeconds: clip.startSeconds,
       endSeconds: clip.endSeconds,
     );
+  }
+
+  Future<void> _didCommentAtTimeseriesChart(
+    BuildContext context, {
+    required int timeMs,
+    required String channelName,
+    required String valueUnit,
+    double? value,
+  }) async {
+    final range = _shownRange();
+    final seconds = range.startSeconds + timeMs / 1000.0;
+    viewModel.prepareTimeseriesChartCommentContext(
+      clipId: clip.clipId,
+      seconds: seconds.clamp(range.startSeconds, range.endSeconds),
+      channelName: channelName,
+      valueUnit: valueUnit,
+      value: value,
+    );
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!context.mounted) {
+      return;
+    }
+    if (didSave) {
+      await viewModel.didFinishScreenComment();
+      return;
+    }
+    viewModel.clearPendingCommentContext();
   }
 }

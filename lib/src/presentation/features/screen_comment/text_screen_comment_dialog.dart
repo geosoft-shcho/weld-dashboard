@@ -1,9 +1,12 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart'
     show InputDecoration, OutlineInputBorder, TextField;
 import 'package:provider/provider.dart';
 
 import '../../../domain/entities/asset_upload.dart';
+import '../../../domain/entities/screen_comment.dart';
+import '../../../domain/timeline_time.dart';
 import '../../../domain/use_cases/create_screen_comment_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/widgets/waveform_material_scope.dart';
@@ -14,6 +17,9 @@ Future<bool> showTextScreenCommentDialog(BuildContext context) async {
   final session = context.read<ScreenCommentSession>();
   final coordinator = context.read<AppCoordinator>();
   session.didSyncFromCoordinator(coordinator);
+  if (kIsWeb) {
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
   final result = await showDialog<bool>(
     context: context,
     builder: (_) => _TextScreenCommentDialog(session: session),
@@ -74,6 +80,10 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
         return;
       }
       widget.session.didReloadCommentList();
+      await widget.session.didUploadCompleted();
+      if (!mounted) {
+        return;
+      }
       Navigator.of(context).pop(true);
     } on AssetUploadException catch (error) {
       if (!mounted) {
@@ -95,17 +105,75 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
   }
 
   String _contextHint() {
+    final rows = widget.session.takeContext();
     final screen = widget.session.screen;
     final jobId = widget.session.jobId;
     final parts = <String>['화면: $screen'];
     if (jobId.isNotEmpty) {
       parts.add('작업 $jobId');
     }
-    final mediaId = _mediaAssetId(widget.session.takeContext());
+    final mediaId = _mediaAssetId(rows);
     if (mediaId.isNotEmpty) {
       parts.add('에셋 $mediaId');
     }
+    final playback = screenCommentPlayback(rows);
+    if (playback.clipId.isNotEmpty) {
+      parts.add('위치 클립 ${playback.clipId}');
+    }
+    final timeLabel = _playheadTimeLabel(playback.playheadNs);
+    if (timeLabel.isNotEmpty) {
+      parts.add('시간 $timeLabel');
+    }
+    final chartHint = _chartHint(rows);
+    if (chartHint.isNotEmpty) {
+      parts.add(chartHint);
+    }
     return parts.join(' · ');
+  }
+
+  String _chartHint(List<Map<String, Object?>> rows) {
+    for (final row in rows) {
+      final view = row['view'];
+      if (view is! Map) {
+        continue;
+      }
+      final chart = view['chart'];
+      if (chart is! Map) {
+        continue;
+      }
+      final channel = '${chart['channel'] ?? ''}'.trim();
+      final unit = '${chart['unit'] ?? ''}'.trim();
+      final value = chart['value'];
+      if (channel.isEmpty) {
+        continue;
+      }
+      final parts = <String>['차트 $channel'];
+      if (value is num) {
+        parts.add(unit.isEmpty ? '$value' : '${value.toStringAsFixed(1)} $unit');
+      } else if (unit.isNotEmpty) {
+        parts.add(unit);
+      }
+      return parts.join(' ');
+    }
+    return '';
+  }
+
+  String _playheadTimeLabel(int? playheadNs) {
+    if (playheadNs == null) {
+      return '';
+    }
+    final total = secondsFromNanoseconds('$playheadNs').floor();
+    if (total < 0) {
+      return '';
+    }
+    final hours = total ~/ 3600;
+    final minutes = (total ~/ 60) % 60;
+    final seconds = total % 60;
+    return [
+      hours.toString().padLeft(2, '0'),
+      minutes.toString().padLeft(2, '0'),
+      seconds.toString().padLeft(2, '0'),
+    ].join(':');
   }
 
   String _mediaAssetId(List<Map<String, Object?>> rows) {

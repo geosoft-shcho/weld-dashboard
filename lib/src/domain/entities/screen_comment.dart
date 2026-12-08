@@ -25,6 +25,9 @@ class ScreenComment {
     this.updatedByAccountId = 0,
     this.contextScreen = '',
     this.contextMediaAssetId = '',
+    this.chartKind = '',
+    this.chartChannel = '',
+    this.chartUnit = '',
     this.createdAt,
     this.updatedAt,
   });
@@ -42,6 +45,12 @@ class ScreenComment {
   final int updatedByAccountId;
   final String contextScreen;
   final String contextMediaAssetId;
+  /// context view.chart.kind (예: timeseries).
+  final String chartKind;
+  /// context view.chart.channel (예: 전류).
+  final String chartChannel;
+  /// context view.chart.unit (예: A).
+  final String chartUnit;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -93,19 +102,50 @@ String screenCommentSttLabel(ScreenCommentSttKind kind) {
 }
 
 /// context에서 재생할 클립과 작업 시간축 시각을 고른다.
-/// 클립이 있는 첫 줄을 쓰고, 없으면 클립 번호는 비운다.
+/// 클립이 있는 첫 줄을 쓰고, 없으면 유효 range만 있는 줄의 playheadNs를 쓴다.
 ({String clipId, int? playheadNs}) screenCommentPlayback(List<Object?> rows) {
+  int? rangeOnlyNs;
   for (final row in rows) {
     if (row is! Map) {
       continue;
     }
     final clipId = _clipId(row['selected']);
-    if (clipId.isEmpty) {
+    final startNs = _startNs(row['range']);
+    if (clipId.isNotEmpty) {
+      return (clipId: clipId, playheadNs: startNs);
+    }
+    if (rangeOnlyNs == null && startNs != null) {
+      rangeOnlyNs = startNs;
+    }
+  }
+  return (clipId: '', playheadNs: rangeOnlyNs);
+}
+
+/// context view.chart에서 시계열 채널 정보를 읽는다.
+({String kind, String channel, String unit}) screenCommentChart(
+  List<Object?> rows,
+) {
+  for (final row in rows) {
+    if (row is! Map) {
       continue;
     }
-    return (clipId: clipId, playheadNs: _startNs(row['range']));
+    final view = row['view'];
+    if (view is! Map) {
+      continue;
+    }
+    final chart = view['chart'];
+    if (chart is! Map) {
+      continue;
+    }
+    final kind = _text(chart['kind']);
+    final channel = _text(chart['channel']);
+    final unit = _text(chart['unit']);
+    if (kind.isEmpty && channel.isEmpty && unit.isEmpty) {
+      continue;
+    }
+    return (kind: kind, channel: channel, unit: unit);
   }
-  return (clipId: '', playheadNs: null);
+  return (kind: '', channel: '', unit: '');
 }
 
 String _clipId(Object? selected) {
@@ -116,7 +156,7 @@ String _clipId(Object? selected) {
     if (item is! Map) {
       continue;
     }
-    final id = _whole(item['clip_id']);
+    final id = _whole(item['clip_id'] ?? item['clipId']);
     if (id != null && id != 0) {
       return '$id';
     }

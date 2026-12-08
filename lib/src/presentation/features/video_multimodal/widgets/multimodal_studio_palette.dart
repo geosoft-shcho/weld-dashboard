@@ -30,6 +30,9 @@ class MultimodalStudioPalette {
   static const Color DANGER = Color(0xFFFF99A4);
   static const Color TAG_BLUE = Color(0xFF5B9BD5);
   static const Color PILL_TEAL = Color(0xFF2F6F7E);
+  /// 타임라인 코멘트 깃발·마름모(재생헤드 GRAPE와 구분).
+  static const Color COMMENT_MARK = Color(0xFFFFC857);
+  static const Color COMMENT_MARK_SELECTED = Color(0xFFFF9800);
 
   static const Color PANEL_PAGE = SAND_0;
   static const Color PANEL_PAPER = SAND_100;

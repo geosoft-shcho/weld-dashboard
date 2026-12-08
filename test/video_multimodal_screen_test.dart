@@ -46,6 +46,7 @@ import 'package:weld_dashboard/src/presentation/features/video_multimodal/label_
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/video_multimodal_screen.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/video_multimodal_view_model.dart';
 import 'package:weld_dashboard/src/presentation/navigation/app_coordinator.dart';
+import 'support/idle_list_screen_comments.dart';
 
 void main() {
   setUp(() async {
@@ -89,6 +90,7 @@ void main() {
         ),
         jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
         listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
+        listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
         jobId: jobId,
       );
     });
