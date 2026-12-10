@@ -7,8 +7,10 @@ import '../../../domain/entities/waveform_channel_compare_summary.dart';
 import '../../../domain/entities/waveform_series_bundle.dart';
 import '../../core/di/locator.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../core/widgets/pass_context_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
+import '../../core/widgets/screen_command_bar.dart';
 import '../../core/widgets/waveform_channel_charts.dart';
 import '../../core/widgets/waveform_control_toolbar.dart';
 import '../../navigation/app_coordinator.dart';
@@ -67,22 +69,48 @@ class _PassProfileBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = context.select<PassProfileViewModel, _PassPageMode>(_pageMode);
-    return ColoredBox(
-      color: AppTheme.SURFACE,
-      child: SizedBox.expand(
-        child: ScaffoldPage(
-          padding: EdgeInsets.zero,
-          content: Padding(
-            padding: const EdgeInsets.all(16),
-            child: switch (mode) {
-              _PassPageMode.loading => const Center(child: ProgressRing()),
-              _PassPageMode.error => const _PassProfileError(),
-              _PassPageMode.empty => const _PassProfileEmpty(),
-              _PassPageMode.ready => const _PassProfileReady(),
-            },
-          ),
+    final ctx = context.select<PassProfileViewModel, PassJointContext?>(
+      (viewModel) => viewModel.board?.context,
+    );
+    final jobId = context.select<PassProfileViewModel, String>(
+      (viewModel) => viewModel.jobId,
+    );
+    final commonKey = context.select<PassProfileViewModel, String>(
+      (viewModel) => viewModel.commonKey,
+    );
+    final coordinator = context.read<AppCoordinator>();
+    final title = ctx == null
+        ? '패스 프로파일'
+        : '${ctx.projectNo}_${ctx.unitNo}-${ctx.itemCode} · ${ctx.jointNo}';
+    return LookupDetailScaffold(
+      title: title,
+      subtitle: jobId.isEmpty ? '' : '#$jobId',
+      onBack: () => coordinator.didTapBackToWorkHistory(context),
+      commandBarExtra: [
+        CommandBarButton(
+          icon: const Icon(FluentIcons.red_eye),
+          label: const CommandBarLabel('작업 상세'),
+          onPressed: jobId.isEmpty
+              ? null
+              : () => coordinator.didTapOpenWorkDetail(context, jobId: jobId),
         ),
-      ),
+        CommandBarButton(
+          icon: const Icon(FluentIcons.report_document),
+          label: const CommandBarLabel('품질 이슈'),
+          onPressed: commonKey.isEmpty
+              ? null
+              : () => coordinator.didTapOpenQualityIssue(
+                  commonKey: commonKey,
+                  jobId: jobId,
+                ),
+        ),
+      ],
+      body: switch (mode) {
+        _PassPageMode.loading => const Center(child: ProgressRing()),
+        _PassPageMode.error => const _PassProfileError(),
+        _PassPageMode.empty => const _PassProfileEmpty(),
+        _PassPageMode.ready => const _PassProfileReady(),
+      },
     );
   }
 }

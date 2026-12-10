@@ -1,13 +1,15 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../domain/entities/pass_joint_context.dart';
 import '../../../domain/entities/quality_link.dart';
 import '../../../domain/entities/quality_result_report.dart';
 import '../../../domain/entities/waveform_series_bundle.dart';
 import '../../core/di/locator.dart';
-import '../../core/themes/app_theme.dart';
+import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../core/widgets/pass_context_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
+import '../../core/widgets/screen_command_bar.dart';
 import '../../core/widgets/waveform_channel_charts.dart';
 import '../../core/widgets/waveform_control_toolbar.dart';
 import '../../navigation/app_coordinator.dart';
@@ -73,22 +75,48 @@ class _QualityIssueBody extends StatelessWidget {
     final mode = context.select<QualityIssueViewModel, _QualityPageMode>(
       _pageMode,
     );
-    return ColoredBox(
-      color: AppTheme.SURFACE,
-      child: SizedBox.expand(
-        child: ScaffoldPage(
-          padding: EdgeInsets.zero,
-          content: Padding(
-            padding: const EdgeInsets.all(16),
-            child: switch (mode) {
-              _QualityPageMode.loading => const Center(child: ProgressRing()),
-              _QualityPageMode.error => const _QualityIssueError(),
-              _QualityPageMode.empty => const _QualityIssueEmpty(),
-              _QualityPageMode.ready => const _QualityIssueReady(),
-            },
-          ),
+    final ctx = context.select<QualityIssueViewModel, PassJointContext?>(
+      (viewModel) => viewModel.board?.context,
+    );
+    final jobId = context.select<QualityIssueViewModel, String>(
+      (viewModel) => viewModel.jobId,
+    );
+    final commonKey = context.select<QualityIssueViewModel, String>(
+      (viewModel) => viewModel.commonKey,
+    );
+    final coordinator = context.read<AppCoordinator>();
+    final title = ctx == null
+        ? '품질 이슈'
+        : '${ctx.projectNo}_${ctx.unitNo}-${ctx.itemCode} · ${ctx.jointNo}';
+    return LookupDetailScaffold(
+      title: title,
+      subtitle: jobId.isEmpty ? '' : '#$jobId',
+      onBack: () => coordinator.didTapBackToWorkHistory(context),
+      commandBarExtra: [
+        CommandBarButton(
+          icon: const Icon(FluentIcons.red_eye),
+          label: const CommandBarLabel('작업 상세'),
+          onPressed: jobId.isEmpty
+              ? null
+              : () => coordinator.didTapOpenWorkDetail(context, jobId: jobId),
         ),
-      ),
+        CommandBarButton(
+          icon: const Icon(FluentIcons.line_chart),
+          label: const CommandBarLabel('프로파일'),
+          onPressed: commonKey.isEmpty
+              ? null
+              : () => coordinator.didTapOpenPassProfile(
+                  commonKey: commonKey,
+                  jobId: jobId,
+                ),
+        ),
+      ],
+      body: switch (mode) {
+        _QualityPageMode.loading => const Center(child: ProgressRing()),
+        _QualityPageMode.error => const _QualityIssueError(),
+        _QualityPageMode.empty => const _QualityIssueEmpty(),
+        _QualityPageMode.ready => const _QualityIssueReady(),
+      },
     );
   }
 }
