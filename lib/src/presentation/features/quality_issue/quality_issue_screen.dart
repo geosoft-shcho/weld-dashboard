@@ -6,8 +6,9 @@ import '../../../domain/entities/quality_link.dart';
 import '../../../domain/entities/quality_result_report.dart';
 import '../../../domain/entities/waveform_series_bundle.dart';
 import '../../core/di/locator.dart';
+import '../../core/widgets/job_context_entries.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
-import '../../core/widgets/pass_context_bar.dart';
+import '../../core/widgets/context_summary_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/screen_command_bar.dart';
 import '../../core/widgets/waveform_channel_charts.dart';
@@ -201,7 +202,10 @@ class _QualityContextSection extends StatelessWidget {
       (viewModel) => _contextKey(viewModel),
     );
     final data = context.read<QualityIssueViewModel>().board?.context;
-    return PassContextBar(key: ValueKey(key), contextData: data);
+    return ContextSummaryBar(
+      key: ValueKey(key),
+      entries: data == null ? null : jobContextEntries(data),
+    );
   }
 }
 

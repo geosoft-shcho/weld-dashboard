@@ -5,7 +5,6 @@ import '../../../domain/entities/asset_upload.dart';
 import '../../../domain/entities/camera_recording.dart';
 import '../../../domain/entities/equipment.dart';
 import '../../../domain/entities/job_detail.dart';
-import '../../../domain/entities/pass_joint_context.dart';
 import '../../../domain/entities/work_history_catalog.dart';
 import '../../../domain/entities/work_history_item.dart';
 import '../../../domain/entities/work_history_project_filter.dart';
@@ -63,32 +62,6 @@ class JobLookupDetailViewModel extends ChangeNotifier {
 
   WorkHistoryItem? get job => _job;
   JobDetail? get detail => _detail;
-
-  /// 작업 상세 상단 `PassContextBar`용. 작업이 없으면 null.
-  PassJointContext? get contextData {
-    final job = _job;
-    if (job == null) return null;
-    return PassJointContext(
-      commonKey: job.commonKey,
-      jobKey: (_detail?.jobKey.isNotEmpty ?? false)
-          ? _detail!.jobKey
-          : job.jobKey,
-      projectNo: job.projectNo,
-      unitNo: job.unitNo,
-      itemCode: job.itemCode,
-      itemName: job.itemName,
-      jointNo: job.jointNo,
-      workerName: job.workerName,
-      workerKind: job.workerKind,
-      equipmentName: job.equipmentName,
-      startedAt: _detail?.startedAt ?? job.workedAt,
-      material: _detail?.material ?? '',
-      outerDiameterMm: _detail?.outerDiameterMm,
-      thicknessMm: _detail?.thicknessMm,
-      createdByDisplayName: _detail?.createdByDisplayName ?? '',
-      updatedByDisplayName: _detail?.updatedByDisplayName ?? '',
-    );
-  }
 
   List<WorkHistoryProjectFilter> get projects => _masters?.projects ?? const [];
   List<Worker> get workers => _masters?.workers ?? const [];

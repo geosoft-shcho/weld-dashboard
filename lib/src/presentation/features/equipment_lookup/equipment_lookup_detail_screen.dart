@@ -9,7 +9,7 @@ import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../core/widgets/lookup_search_field.dart';
-import '../../core/widgets/pass_context_bar.dart';
+import '../../core/widgets/context_summary_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../navigation/app_coordinator.dart';
 import 'equipment_lookup_detail_view_model.dart';
@@ -253,7 +253,7 @@ class _EquipmentLookupDetailBodyState
     }
     return ListView(
       children: [
-        PassContextBar.entries(
+        ContextSummaryBar(
           entries: [
             ('장비 코드', equipment.equipmentCode),
             ('쓰인 작업', '${equipment.jobCount}건'),

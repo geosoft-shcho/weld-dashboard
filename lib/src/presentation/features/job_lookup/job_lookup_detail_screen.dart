@@ -2,8 +2,9 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/di/locator.dart';
-import '../../core/widgets/pass_context_bar.dart';
+import '../../core/widgets/job_context_entries.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
+import '../../core/widgets/context_summary_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/screen_command_bar.dart';
 import '../../navigation/app_coordinator.dart';
@@ -90,10 +91,13 @@ class _JobLookupDetailBody extends StatelessWidget {
         severity: InfoBarSeverity.warning,
       );
     }
+    final detail = viewModel.detail;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PassContextBar(contextData: viewModel.contextData),
+        ContextSummaryBar(
+          entries: detail == null ? null : jobDetailContextEntries(detail),
+        ),
         const SizedBox(height: 12),
         JobDetailTabsBar(
           selectedTab: viewModel.tab,

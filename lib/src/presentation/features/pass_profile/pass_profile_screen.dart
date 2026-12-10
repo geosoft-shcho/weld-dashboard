@@ -7,8 +7,9 @@ import '../../../domain/entities/waveform_channel_compare_summary.dart';
 import '../../../domain/entities/waveform_series_bundle.dart';
 import '../../core/di/locator.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/widgets/job_context_entries.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
-import '../../core/widgets/pass_context_bar.dart';
+import '../../core/widgets/context_summary_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/screen_command_bar.dart';
 import '../../core/widgets/waveform_channel_charts.dart';
@@ -244,7 +245,10 @@ class _PassContextSection extends StatelessWidget {
       (viewModel) => _contextKey(viewModel.board?.context),
     );
     final data = context.read<PassProfileViewModel>().board?.context;
-    return PassContextBar(key: ValueKey(key), contextData: data);
+    return ContextSummaryBar(
+      key: ValueKey(key),
+      entries: data == null ? null : jobContextEntries(data),
+    );
   }
 }
 

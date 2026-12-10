@@ -10,7 +10,7 @@ import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
-import '../../core/widgets/pass_context_bar.dart';
+import '../../core/widgets/context_summary_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
@@ -248,7 +248,7 @@ class _ProjectLookupDetailBodyState extends State<_ProjectLookupDetailBody> {
         if (_isEditing)
           _editForm(project)
         else ...[
-          PassContextBar.entries(
+          ContextSummaryBar(
             entries: [
               ('공사 번호', project.projectNo),
               ('공사 이름', project.projectName),
@@ -303,7 +303,7 @@ class _ProjectLookupDetailBodyState extends State<_ProjectLookupDetailBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PassContextBar.entries(
+        ContextSummaryBar(
           entries: [
             ('공사 번호', project.projectNo),
             ('작업', '${project.jobCount}건'),

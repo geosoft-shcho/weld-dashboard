@@ -8,7 +8,7 @@ import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../core/widgets/lookup_search_field.dart';
-import '../../core/widgets/pass_context_bar.dart';
+import '../../core/widgets/context_summary_bar.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../navigation/app_coordinator.dart';
 import 'worker_lookup_detail_view_model.dart';
@@ -248,7 +248,7 @@ class _WorkerLookupDetailBodyState extends State<_WorkerLookupDetailBody> {
         : '파형 비교의 명장 목록에는 안 들어갑니다.';
     return ListView(
       children: [
-        PassContextBar.entries(
+        ContextSummaryBar(
           entries: [
             ('종류', worker.workerKind.label),
             ('사번', worker.employeeNo),
