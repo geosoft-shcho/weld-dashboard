@@ -417,9 +417,13 @@ class _ParentCommentSection extends StatelessWidget {
                         const SizedBox(width: 8),
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppTheme.STATUS_ERROR.withValues(alpha: 0.14),
+                            color: AppTheme.STATUS_ERROR.withValues(
+                              alpha: 0.14,
+                            ),
                             border: Border.all(
-                              color: AppTheme.STATUS_ERROR.withValues(alpha: 0.5),
+                              color: AppTheme.STATUS_ERROR.withValues(
+                                alpha: 0.5,
+                              ),
                             ),
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -478,7 +482,9 @@ class _ParentCommentSection extends StatelessWidget {
                       if (comment.startedAt != null)
                         _MetaItem(
                           label: '시작 시각',
-                          value: DashboardFormatters.dateTime(comment.startedAt),
+                          value: DashboardFormatters.dateTime(
+                            comment.startedAt,
+                          ),
                         ),
                       _MetaItem(
                         label: '생성 시각',
@@ -487,12 +493,16 @@ class _ParentCommentSection extends StatelessWidget {
                       if (comment.updatedAt != null)
                         _MetaItem(
                           label: '수정 시각',
-                          value: DashboardFormatters.dateTime(comment.updatedAt),
+                          value: DashboardFormatters.dateTime(
+                            comment.updatedAt,
+                          ),
                         ),
                       if (comment.deletedAt != null)
                         _MetaItem(
                           label: '삭제 시각',
-                          value: DashboardFormatters.dateTime(comment.deletedAt),
+                          value: DashboardFormatters.dateTime(
+                            comment.deletedAt,
+                          ),
                           valueColor: AppTheme.STATUS_ERROR,
                         ),
                       _MetaItem(label: '답글 수', value: '${comment.replyCount}개'),
@@ -506,7 +516,7 @@ class _ParentCommentSection extends StatelessWidget {
                     const Divider(),
                     const SizedBox(height: 10),
                     Text(
-                      '관련 에셋',
+                      '관련 파일',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -599,17 +609,17 @@ class _ParentCommentSection extends StatelessWidget {
 
     addAsset(
       assetId: comment.videoAssetId,
-      label: '영상 에셋',
+      label: '영상',
       icon: FluentIcons.video,
     );
     addAsset(
       assetId: comment.audioAssetId,
-      label: '음성 에셋',
+      label: '음성',
       icon: FluentIcons.microphone,
     );
     addAsset(
       assetId: comment.subtitleAssetId,
-      label: '자막 에셋',
+      label: '자막',
       icon: FluentIcons.closed_caption,
     );
     addAsset(
@@ -719,11 +729,7 @@ class _NoteRow extends StatelessWidget {
 }
 
 class _MetaItem extends StatelessWidget {
-  const _MetaItem({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _MetaItem({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
@@ -746,10 +752,7 @@ class _MetaItem extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             value.isEmpty ? '—' : value,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: valueColor ?? AppTheme.INK,
-            ),
+            style: TextStyle(fontSize: 12.5, color: valueColor ?? AppTheme.INK),
           ),
         ],
       ),

@@ -329,7 +329,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                 if (_hasRelatedAssets(widget.comment)) ...[
                   const SizedBox(height: 8),
                   const Text(
-                    '관련 에셋',
+                    '관련 파일',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
