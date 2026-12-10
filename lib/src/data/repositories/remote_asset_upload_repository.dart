@@ -689,7 +689,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       sttMessage: hasRun ? comment.stt.errorMessage.trim() : '',
       playClipId: playback.clipId,
       playheadNs: playback.playheadNs,
+      audioAssetId: idText(comment.audioAssetId),
       videoAssetId: idText(comment.videoAssetId),
+      subtitleAssetId: idText(comment.subtitleAssetId),
       createdByDisplayName:
           comment.hasCreatedBy() ? comment.createdBy.displayName : '',
       updatedByDisplayName:

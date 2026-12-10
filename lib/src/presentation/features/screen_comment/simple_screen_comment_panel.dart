@@ -103,7 +103,12 @@ class _SimpleScreenCommentPanelBodyState
   void didUpdateWidget(covariant _SimpleScreenCommentPanelBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.reloadCount != widget.reloadCount) {
-      context.read<ScreenCommentListViewModel>().loadComments();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        context.read<ScreenCommentListViewModel>().loadComments();
+      });
     }
   }
 
@@ -135,7 +140,8 @@ class _SimpleScreenCommentPanelBodyState
               final comment = comments[index];
               return _SimpleCommentRow(
                 comment: comment,
-                canManage: !widget.readOnly && comment.isOwnedByAccount(accountId),
+                canManage:
+                    !widget.readOnly && comment.isOwnedByAccount(accountId),
                 isBusy: viewModel.isBusy(comment.commentId),
                 failureText: viewModel.failureText(comment.commentId),
                 onSelect: widget.onSelect,
@@ -321,44 +327,102 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(body, style: const TextStyle(fontSize: 13)),
-                  ),
-                  if (widget.onSelect != null) ...[
-                    const SizedBox(width: 8),
-                    Button(
-                      onPressed: widget.isBusy
-                          ? null
-                          : () => widget.onSelect!(widget.comment),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(FluentIcons.video, size: 12),
-                          SizedBox(width: 6),
-                          Text('멀티모달 이동', style: TextStyle(fontSize: 11)),
-                        ],
-                      ),
+                    child: Text(
+                      body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13),
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (widget.comment.commentId.isNotEmpty)
+                        Button(
+                          onPressed: widget.isBusy
+                              ? null
+                              : () =>
+                                    Provider.of<AppCoordinator?>(
+                                      context,
+                                      listen: false,
+                                    )?.didTapOpenCommentDetail(
+                                      widget.comment.commentId,
+                                    ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                FluentIcons.open_in_new_window,
+                                size: 11,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '코멘트 #${widget.comment.commentId}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.onSelect != null)
+                        Button(
+                          onPressed: widget.isBusy
+                              ? null
+                              : () => widget.onSelect!(widget.comment),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(FluentIcons.video, size: 12),
+                              SizedBox(width: 6),
+                              Text('멀티모달 이동', style: TextStyle(fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             const SizedBox(height: 6),
-            Text(
-              [
-                if (widget.comment.commentId.isNotEmpty)
-                  '#${widget.comment.commentId}',
-                '작성자 $author',
-                '수정자 $editor',
-                if (widget.comment.createdAt != null)
-                  DashboardFormatters.dateTime(widget.comment.createdAt),
-                if (widget.comment.replyCount > 0)
-                  '답글 ${widget.comment.replyCount}개',
-                if (widget.comment.isDeleted) '삭제됨',
-              ].join(' · '),
-              style: TextStyle(
-                fontSize: 11,
-                color: AppTheme.INK.withValues(alpha: 0.65),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  [
+                    if (widget.comment.commentId.isNotEmpty)
+                      '#${widget.comment.commentId}',
+                    '작성자 $author',
+                    '수정자 $editor',
+                    if (widget.comment.createdAt != null)
+                      DashboardFormatters.dateTime(widget.comment.createdAt),
+                    if (widget.comment.replyCount > 0)
+                      '답글 ${widget.comment.replyCount}개',
+                    if (widget.comment.isDeleted) '삭제됨',
+                  ].join(' · '),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.INK.withValues(alpha: 0.65),
+                  ),
+                ),
+                if (widget.comment.sttLabel.isNotEmpty &&
+                    widget.comment.sttLabel != '없음')
+                  _SttStatusBadge(label: widget.comment.sttLabel),
+              ],
             ),
+            if (_hasRelatedAssets(widget.comment)) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _buildRelatedAssetButtons(context, widget.comment),
+              ),
+            ],
+            if (_sttNotes(widget.comment).isNotEmpty) ...[
+              const SizedBox(height: 6),
+              _SttNotesPreview(notes: _sttNotes(widget.comment)),
+            ],
             if (_contextParts(widget.comment).isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
@@ -410,10 +474,7 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                                 children: [
                                   Icon(FluentIcons.open_in_new_tab, size: 11),
                                   SizedBox(width: 4),
-                                  Text(
-                                    '작업 상세',
-                                    style: TextStyle(fontSize: 11),
-                                  ),
+                                  Text('작업 상세', style: TextStyle(fontSize: 11)),
                                 ],
                               ),
                             ),
@@ -600,4 +661,162 @@ String _formatLocator(Map<String, Object?> locator) {
         '${w.toStringAsFixed(2)}×${h.toStringAsFixed(2)})';
   }
   return '위치 ${locator.entries.map((e) => '${e.key}=${e.value}').join(', ')}';
+}
+
+bool _hasRelatedAssets(ScreenComment comment) {
+  return comment.videoAssetId.isNotEmpty ||
+      comment.audioAssetId.isNotEmpty ||
+      comment.subtitleAssetId.isNotEmpty;
+}
+
+List<Widget> _buildRelatedAssetButtons(
+  BuildContext context,
+  ScreenComment comment,
+) {
+  final coordinator = Provider.of<AppCoordinator?>(context, listen: false);
+  final buttons = <Widget>[];
+  final shownIds = <String>{};
+  void addAsset({
+    required String assetId,
+    required String label,
+    required IconData icon,
+  }) {
+    if (assetId.isEmpty || !shownIds.add(assetId)) {
+      return;
+    }
+    buttons.add(
+      Button(
+        onPressed: coordinator == null
+            ? null
+            : () => coordinator.didTapOpenAssetDetail(assetId),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 11),
+            const SizedBox(width: 4),
+            Text('$label #$assetId', style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  addAsset(assetId: comment.videoAssetId, label: '영상', icon: FluentIcons.video);
+  addAsset(
+    assetId: comment.audioAssetId,
+    label: '음성',
+    icon: FluentIcons.microphone,
+  );
+  addAsset(
+    assetId: comment.subtitleAssetId,
+    label: '자막',
+    icon: FluentIcons.closed_caption,
+  );
+  return buttons;
+}
+
+List<ScreenCommentNote> _sttNotes(ScreenComment comment) {
+  return [
+    for (final note in comment.notes)
+      if (note.source.trim().toLowerCase() == 'stt' &&
+          note.text.trim().isNotEmpty)
+        note,
+  ];
+}
+
+class _SttStatusBadge extends StatelessWidget {
+  const _SttStatusBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (label) {
+      '완료' => AppTheme.STATUS_OK,
+      '처리 중' => AppTheme.ACCENT_STEEL,
+      '실패' || '취소' => AppTheme.STATUS_ERROR,
+      _ => AppTheme.STATUS_OFF,
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        child: Text(
+          'STT $label',
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SttNotesPreview extends StatelessWidget {
+  const _SttNotesPreview({required this.notes});
+
+  final List<ScreenCommentNote> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = notes.take(2).toList();
+    final remaining = notes.length - shown.length;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppTheme.SURFACE,
+        border: Border.all(color: const Color(0xFF3E424A)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final note in shown)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  note.tMs == null
+                      ? 'STT · ${note.text}'
+                      : 'STT ${_formatMs(note.tMs!)} · ${note.text}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.INK.withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
+            if (remaining > 0)
+              Text(
+                '외 $remaining건',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: AppTheme.INK.withValues(alpha: 0.55),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatMs(int ms) {
+    final totalSeconds = (ms < 0 ? 0 : ms) ~/ 1000;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final hours = totalSeconds ~/ 3600;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
+    }
+    return '$mm:$ss';
+  }
 }

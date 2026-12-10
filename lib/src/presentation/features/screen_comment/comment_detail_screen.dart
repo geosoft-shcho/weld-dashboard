@@ -249,6 +249,7 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                 _ParentCommentSection(
                   commentId: widget.commentId,
                   parent: parent,
+                  onOpenAsset: coordinator.didTapOpenAssetDetail,
                 ),
                 const SizedBox(height: 12),
                 Padding(
@@ -368,10 +369,15 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
 }
 
 class _ParentCommentSection extends StatelessWidget {
-  const _ParentCommentSection({required this.commentId, required this.parent});
+  const _ParentCommentSection({
+    required this.commentId,
+    required this.parent,
+    required this.onOpenAsset,
+  });
 
   final String commentId;
   final ScreenComment? parent;
+  final void Function(String assetId) onOpenAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -495,6 +501,44 @@ class _ParentCommentSection extends StatelessWidget {
                         _MetaItem(label: 'STT', value: comment.sttLabel),
                     ],
                   ),
+                  if (_hasRelatedAssets(comment)) ...[
+                    const SizedBox(height: 12),
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    Text(
+                      '관련 에셋',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.INK.withValues(alpha: 0.78),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _buildRelatedAssetButtons(comment),
+                    ),
+                  ],
+                  if (comment.notes.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    Text(
+                      '노트 (${comment.notes.length})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.INK.withValues(alpha: 0.78),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    for (final note in comment.notes)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: _NoteRow(note: note),
+                      ),
+                  ],
                   if (comment.targets.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     const Divider(),
@@ -518,6 +562,159 @@ class _ParentCommentSection extends StatelessWidget {
               ),
       ),
     );
+  }
+
+  bool _hasRelatedAssets(ScreenComment comment) {
+    return comment.videoAssetId.isNotEmpty ||
+        comment.audioAssetId.isNotEmpty ||
+        comment.subtitleAssetId.isNotEmpty ||
+        comment.contextMediaAssetId.isNotEmpty;
+  }
+
+  List<Widget> _buildRelatedAssetButtons(ScreenComment comment) {
+    final buttons = <Widget>[];
+    final shownIds = <String>{};
+    void addAsset({
+      required String assetId,
+      required String label,
+      required IconData icon,
+    }) {
+      if (assetId.isEmpty || !shownIds.add(assetId)) {
+        return;
+      }
+      buttons.add(
+        Button(
+          onPressed: () => onOpenAsset(assetId),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 12),
+              const SizedBox(width: 6),
+              Text('$label #$assetId'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    addAsset(
+      assetId: comment.videoAssetId,
+      label: '영상 에셋',
+      icon: FluentIcons.video,
+    );
+    addAsset(
+      assetId: comment.audioAssetId,
+      label: '음성 에셋',
+      icon: FluentIcons.microphone,
+    );
+    addAsset(
+      assetId: comment.subtitleAssetId,
+      label: '자막 에셋',
+      icon: FluentIcons.closed_caption,
+    );
+    addAsset(
+      assetId: comment.contextMediaAssetId,
+      label: '대상 파일',
+      icon: FluentIcons.open_file,
+    );
+    return buttons;
+  }
+}
+
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({required this.note});
+
+  final ScreenCommentNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = note.source.trim().toLowerCase();
+    final isStt = source == 'stt';
+    final badgeLabel = switch (source) {
+      'stt' => 'STT',
+      'typed' => '작성',
+      _ => note.source.isEmpty ? '노트' : note.source,
+    };
+    final badgeColor = isStt ? AppTheme.ACCENT_STEEL : AppTheme.STATUS_OK;
+    final timeRange = _formatNoteRange(note.tMs, note.endMs);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppTheme.SURFACE,
+        border: Border.all(color: const Color(0xFF3E424A)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.16),
+                border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  badgeLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ),
+            if (timeRange.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  timeRange,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppTheme.INK.withValues(alpha: 0.65),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                note.text,
+                style: const TextStyle(fontSize: 12.5, color: AppTheme.INK),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatNoteRange(int? startMs, int? endMs) {
+    if (startMs == null) {
+      return '';
+    }
+    final start = _formatMs(startMs);
+    if (endMs == null || endMs <= startMs) {
+      return start;
+    }
+    return '$start ~ ${_formatMs(endMs)}';
+  }
+
+  String _formatMs(int ms) {
+    final totalSeconds = (ms < 0 ? 0 : ms) ~/ 1000;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
+    }
+    return '$mm:$ss';
   }
 }
 

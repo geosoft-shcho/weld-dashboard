@@ -125,7 +125,9 @@ class ScreenComment {
     this.sttMessage = '',
     this.playClipId = '',
     this.playheadNs,
+    this.audioAssetId = '',
     this.videoAssetId = '',
+    this.subtitleAssetId = '',
     this.createdByDisplayName = '',
     this.updatedByDisplayName = '',
     this.createdByAccountId = 0,
@@ -155,7 +157,9 @@ class ScreenComment {
   final String sttMessage;
   final String playClipId;
   final int? playheadNs;
+  final String audioAssetId;
   final String videoAssetId;
+  final String subtitleAssetId;
   final String createdByDisplayName;
   final String updatedByDisplayName;
   final int createdByAccountId;

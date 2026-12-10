@@ -733,7 +733,8 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     final boardComment = boardCommentById(comment.commentId);
     final resolvedClipId = _resolveCommentClipId(comment, boardComment);
     final resolvedPlayheadNs = comment.playheadNs ?? boardComment?.playheadNs;
-    if (resolvedClipId.isNotEmpty || comment.videoAssetId.isNotEmpty) {
+    final hasAssetClip = _videoClipForAsset(comment.videoAssetId) != null;
+    if (resolvedClipId.isNotEmpty || hasAssetClip) {
       didPlayCommentTarget(
         clipId: resolvedClipId,
         playheadNs: resolvedPlayheadNs,

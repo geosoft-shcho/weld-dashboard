@@ -9,6 +9,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/author_display.dart';
 import '../../../core/widgets/waveform_material_scope.dart';
+import '../../../navigation/app_coordinator.dart';
 import '../../screen_comment/edit_screen_comment_dialog.dart';
 import '../screen_comment_list_view_model.dart';
 
@@ -80,7 +81,12 @@ class _ScreenCommentListBodyState extends State<_ScreenCommentListBody> {
   void didUpdateWidget(covariant _ScreenCommentListBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.reloadCount != widget.reloadCount) {
-      context.read<ScreenCommentListViewModel>().loadComments();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        context.read<ScreenCommentListViewModel>().loadComments();
+      });
     }
   }
 
@@ -150,68 +156,18 @@ class _ScreenCommentTile extends StatefulWidget {
 }
 
 class _ScreenCommentTileState extends State<_ScreenCommentTile> {
-  late final TextEditingController _bodyController;
   late final TextEditingController _replyController;
-  late final FocusNode _bodyFocus;
 
   @override
   void initState() {
     super.initState();
-    _bodyController = TextEditingController(text: widget.comment.body);
     _replyController = TextEditingController();
-    _bodyFocus = FocusNode();
-  }
-
-  @override
-  void didUpdateWidget(covariant _ScreenCommentTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final bodyChanged =
-        oldWidget.comment.commentId != widget.comment.commentId ||
-        (oldWidget.comment.body != widget.comment.body && !_bodyFocus.hasFocus);
-    if (bodyChanged && _bodyController.text != widget.comment.body) {
-      _bodyController.text = widget.comment.body;
-    }
   }
 
   @override
   void dispose() {
-    _bodyController.dispose();
     _replyController.dispose();
-    _bodyFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _didTapSave() async {
-    await context.read<ScreenCommentListViewModel>().updateBody(
-      commentId: widget.comment.commentId,
-      body: _bodyController.text,
-    );
-  }
-
-  Future<void> _didTapDelete() async {
-    final confirmed = await showDialog<bool>(
-      context: _fluentDialogContext(context),
-      builder: (dialogContext) => ContentDialog(
-        title: const Text('코멘트를 지울까요?'),
-        content: const Text('코멘트만 지웁니다. 녹화 파일은 남습니다.'),
-        actions: [
-          Button(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('지우기'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) {
-      return;
-    }
-    await context.read<ScreenCommentListViewModel>().deleteComment(
-      commentId: widget.comment.commentId,
-    );
   }
 
   Future<void> _didTapReply() async {
@@ -245,13 +201,10 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
         ? status
         : widget.comment.sttMessage;
     final color = _statusColor(status);
-    final isRelation =
-        widget.comment.targets.where((t) => t.clipId.isNotEmpty).length >= 2;
-    final canPlay =
-        widget.onPlay != null &&
-        (widget.comment.canPlay ||
-            widget.comment.playheadNs != null ||
-            isRelation);
+    final hasTargetClip = widget.comment.targets.any(
+      (t) => t.clipId.isNotEmpty,
+    );
+    final canPlay = widget.onPlay != null && hasTargetClip;
     final replies = viewModel.repliesFor(widget.comment.commentId);
     final locationParts = <String>[
       if (widget.comment.contextScreen.isNotEmpty)
@@ -349,22 +302,60 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     style: const TextStyle(fontSize: 11),
                   ),
                 ],
-                if (widget.comment.notes.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Button(
+                      onPressed: () {
+                        Provider.of<AppCoordinator?>(
+                          context,
+                          listen: false,
+                        )?.didTapOpenCommentDetail(widget.comment.commentId);
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(FluentIcons.open_in_new_window, size: 11),
+                          const SizedBox(width: 4),
+                          Text(
+                            '코멘트 #${widget.comment.commentId}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (_hasRelatedAssets(widget.comment)) ...[
                   const SizedBox(height: 8),
                   const Text(
-                    '노트',
+                    '관련 에셋',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _buildRelatedAssetButtons(
+                      context,
+                      widget.comment,
+                    ),
+                  ),
+                ],
+                if (widget.comment.notes.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '노트 (${widget.comment.notes.length})',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   for (final note in widget.comment.notes)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Text(
-                        note.tMs == null
-                            ? '${note.source}: ${note.text}'
-                            : '${note.source} @${note.tMs}ms: ${note.text}',
-                        style: const TextStyle(fontSize: 11),
-                      ),
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: _CommentNoteRow(note: note),
                     ),
                 ],
                 const SizedBox(height: 8),
@@ -384,51 +375,6 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppTheme.STATUS_ERROR,
-                    ),
-                  ),
-                ],
-                if (!isDeleted) ...[
-                  const SizedBox(height: 8),
-                  const Text(
-                    '내용',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  WaveformMaterialScope(
-                    child: TextField(
-                      controller: _bodyController,
-                      focusNode: _bodyFocus,
-                      enabled: !widget.isBusy,
-                      minLines: 2,
-                      maxLines: 4,
-                      style: const TextStyle(color: AppTheme.INK, fontSize: 13),
-                      cursorColor: AppTheme.ACCENT_STEEL,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: '녹화에 덧붙일 글',
-                        hintStyle: TextStyle(
-                          color: AppTheme.INK.withValues(alpha: 0.45),
-                          fontSize: 13,
-                        ),
-                        filled: true,
-                        fillColor: AppTheme.SURFACE,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(4),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF3E424A),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(4),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF3E424A),
-                          ),
-                        ),
-                      ),
                     ),
                   ),
                 ],
@@ -531,52 +477,6 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     ),
                   ],
                 ),
-                if (!isDeleted) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Spacer(),
-                      Tooltip(
-                        message: '삭제',
-                        child: IconButton(
-                          icon: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                FluentIcons.delete,
-                                size: 14,
-                                color: AppTheme.STATUS_ERROR,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                '삭제',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.STATUS_ERROR,
-                                ),
-                              ),
-                            ],
-                          ),
-                          onPressed: widget.isBusy ? null : _didTapDelete,
-                        ),
-                      ),
-                      Tooltip(
-                        message: '저장',
-                        child: IconButton(
-                          icon: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(FluentIcons.save),
-                              SizedBox(width: 4),
-                              Text('저장', style: TextStyle(fontSize: 12)),
-                            ],
-                          ),
-                          onPressed: widget.isBusy ? null : _didTapSave,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
@@ -651,6 +551,161 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       minutes.toString().padLeft(2, '0'),
       seconds.toString().padLeft(2, '0'),
     ].join(':');
+  }
+
+  bool _hasRelatedAssets(ScreenComment comment) {
+    return comment.videoAssetId.isNotEmpty ||
+        comment.audioAssetId.isNotEmpty ||
+        comment.subtitleAssetId.isNotEmpty ||
+        comment.contextMediaAssetId.isNotEmpty;
+  }
+
+  List<Widget> _buildRelatedAssetButtons(
+    BuildContext context,
+    ScreenComment comment,
+  ) {
+    final coordinator = Provider.of<AppCoordinator?>(context, listen: false);
+    final buttons = <Widget>[];
+    final shownIds = <String>{};
+    void addAsset({
+      required String assetId,
+      required String label,
+      required IconData icon,
+    }) {
+      if (assetId.isEmpty || !shownIds.add(assetId)) {
+        return;
+      }
+      buttons.add(
+        Button(
+          onPressed: coordinator == null
+              ? null
+              : () => coordinator.didTapOpenAssetDetail(assetId),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 11),
+              const SizedBox(width: 4),
+              Text('$label #$assetId', style: const TextStyle(fontSize: 11)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    addAsset(
+      assetId: comment.videoAssetId,
+      label: '영상',
+      icon: FluentIcons.video,
+    );
+    addAsset(
+      assetId: comment.audioAssetId,
+      label: '음성',
+      icon: FluentIcons.microphone,
+    );
+    addAsset(
+      assetId: comment.subtitleAssetId,
+      label: '자막',
+      icon: FluentIcons.closed_caption,
+    );
+    addAsset(
+      assetId: comment.contextMediaAssetId,
+      label: '파일',
+      icon: FluentIcons.open_file,
+    );
+    return buttons;
+  }
+}
+
+class _CommentNoteRow extends StatelessWidget {
+  const _CommentNoteRow({required this.note});
+
+  final ScreenCommentNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = note.source.trim().toLowerCase();
+    final isStt = source == 'stt';
+    final badgeLabel = switch (source) {
+      'stt' => 'STT',
+      'typed' => '작성',
+      _ => note.source.isEmpty ? '노트' : note.source,
+    };
+    final badgeColor = isStt ? AppTheme.ACCENT_STEEL : AppTheme.STATUS_OK;
+    final timeRange = _formatNoteRange(note.tMs, note.endMs);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppTheme.SURFACE,
+        border: Border.all(color: const Color(0xFF3E424A)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.16),
+                border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                child: Text(
+                  badgeLabel,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ),
+            if (timeRange.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Text(
+                timeRange,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: AppTheme.INK.withValues(alpha: 0.65),
+                ),
+              ),
+            ],
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                note.text,
+                style: const TextStyle(fontSize: 11.5, color: AppTheme.INK),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatNoteRange(int? startMs, int? endMs) {
+    if (startMs == null) {
+      return '';
+    }
+    final start = _formatMs(startMs);
+    if (endMs == null || endMs <= startMs) {
+      return start;
+    }
+    return '$start ~ ${_formatMs(endMs)}';
+  }
+
+  String _formatMs(int ms) {
+    final totalSeconds = (ms < 0 ? 0 : ms) ~/ 1000;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
+    }
+    return '$mm:$ss';
   }
 }
 
