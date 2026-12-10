@@ -22,10 +22,10 @@ class MultimodalSidePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = switch (viewModel.side) {
-      VideoMultimodalSide.ask => 360.0,
+      VideoMultimodalSide.ask => 440.0,
       VideoMultimodalSide.assets => 440.0,
-      VideoMultimodalSide.properties => 360.0,
-      VideoMultimodalSide.comments => 360.0,
+      VideoMultimodalSide.properties => 440.0,
+      VideoMultimodalSide.comments => 440.0,
       _ => 320.0,
     };
     return WaveformMaterialScope(
