@@ -983,6 +983,20 @@ void main() {
       await tester.tapAt(tester.getTopLeft(ruler) + const Offset(1000, 5));
       await tester.pump();
       expect(viewModel.playheadSeconds, closeTo(100, 0.001));
+
+      final drag = await tester.startGesture(
+        tester.getTopLeft(ruler) + const Offset(800, 5),
+      );
+      await tester.pump();
+      expect(viewModel.playheadSeconds, closeTo(80, 0.001));
+      await drag.moveBy(const Offset(150, 0));
+      await tester.pump();
+      expect(viewModel.playheadSeconds, closeTo(95, 0.001));
+      await drag.moveBy(const Offset(-250, 0));
+      await tester.pump();
+      expect(viewModel.playheadSeconds, closeTo(70, 0.001));
+      await drag.up();
+      await tester.pump();
     },
   );
 

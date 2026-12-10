@@ -48,10 +48,6 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   String _trackedChartClipId = '';
   double _trackedPixelsPerSecond = -1;
   TimelineClipEdit? _edit;
-  bool _isRulerDragging = false;
-  int? _rulerPointer;
-  bool _rulerDidPan = false;
-  double _rulerDragDistance = 0;
 
   VideoMultimodalViewModel get viewModel => widget.viewModel;
 
@@ -441,72 +437,6 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     viewModel.didSeekToSeconds(seconds);
   }
 
-  void _panRulerBy(double deltaDx) {
-    if (!_scrollController.hasClients) {
-      return;
-    }
-    final position = _scrollController.position;
-    final next = (_scrollController.offset - deltaDx).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if ((next - _scrollController.offset).abs() < 0.01) {
-      return;
-    }
-    _scrollController.jumpTo(next);
-  }
-
-  void _onRulerPointerDown(PointerDownEvent event) {
-    if (event.buttons == kSecondaryMouseButton) {
-      return;
-    }
-    _rulerPointer = event.pointer;
-    _rulerDidPan = false;
-    _rulerDragDistance = 0;
-    setState(() => _isRulerDragging = true);
-  }
-
-  void _onRulerPointerMove(PointerMoveEvent event) {
-    if (_rulerPointer != event.pointer) {
-      return;
-    }
-    _rulerDragDistance += event.delta.dx.abs();
-    if (_rulerDragDistance < 2 && !_rulerDidPan) {
-      return;
-    }
-    final before = _scrollController.hasClients
-        ? _scrollController.offset
-        : 0.0;
-    _panRulerBy(event.delta.dx);
-    final after = _scrollController.hasClients ? _scrollController.offset : 0.0;
-    if ((after - before).abs() > 0.01) {
-      _rulerDidPan = true;
-    }
-  }
-
-  void _onRulerPointerUp(PointerUpEvent event) {
-    if (_rulerPointer != event.pointer) {
-      return;
-    }
-    if (!_rulerDidPan) {
-      _seekRulerAtContentX(event.localPosition.dx);
-    }
-    _rulerPointer = null;
-    _rulerDidPan = false;
-    _rulerDragDistance = 0;
-    setState(() => _isRulerDragging = false);
-  }
-
-  void _onRulerPointerCancel(PointerCancelEvent event) {
-    if (_rulerPointer != event.pointer) {
-      return;
-    }
-    _rulerPointer = null;
-    _rulerDidPan = false;
-    _rulerDragDistance = 0;
-    setState(() => _isRulerDragging = false);
-  }
-
   Widget _tracks(List<TimelineBoardRow> rows) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -659,11 +589,16 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   Widget _ruler(double width) {
     final span = viewModel.spanSeconds;
     return MouseRegion(
-      cursor: _isRulerDragging
-          ? SystemMouseCursors.grabbing
-          : SystemMouseCursors.grab,
+      cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onHorizontalDragDown: (details) =>
+            _seekRulerAtContentX(details.localPosition.dx),
+        onHorizontalDragStart: (details) =>
+            _seekRulerAtContentX(details.localPosition.dx),
+        onHorizontalDragUpdate: (details) =>
+            _seekRulerAtContentX(details.localPosition.dx),
         onSecondaryTapUp: (details) async {
           final didSelect = await showCommentRegisterContextMenu(
             context,
@@ -674,18 +609,11 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
           }
           await _didCommentAtRulerPoint(details.localPosition.dx);
         },
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: _onRulerPointerDown,
-          onPointerMove: _onRulerPointerMove,
-          onPointerUp: _onRulerPointerUp,
-          onPointerCancel: _onRulerPointerCancel,
-          child: CustomPaint(
-            size: Size(width, _RULER_HEIGHT),
-            painter: TimelineRulerPainter(
-              spanSeconds: span,
-              pixelsPerSecond: viewModel.pixelsPerSecond,
-            ),
+        child: CustomPaint(
+          size: Size(width, _RULER_HEIGHT),
+          painter: TimelineRulerPainter(
+            spanSeconds: span,
+            pixelsPerSecond: viewModel.pixelsPerSecond,
           ),
         ),
       ),
