@@ -2,7 +2,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/entities/asset_lookup_kind.dart';
-import '../../../domain/entities/asset_lookup_row.dart';
 import '../../../domain/entities/camera_recording.dart';
 import '../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../core/browser_open_url.dart';
@@ -131,7 +130,6 @@ class _AssetLookupBody extends StatelessWidget {
         actionsBuilder: (context, index) {
           final row = viewModel.visibleRows[index];
           return _AssetRowActions(
-            row: row,
             onDownload: row.contentUrl.isEmpty
                 ? null
                 : () async {
@@ -157,7 +155,6 @@ class _AssetLookupBody extends StatelessWidget {
                       },
                     );
                   },
-            onDelete: () => _didTapDelete(context, viewModel, row),
           );
         },
       ),
@@ -166,15 +163,9 @@ class _AssetLookupBody extends StatelessWidget {
 }
 
 class _AssetRowActions extends StatelessWidget {
-  const _AssetRowActions({
-    required this.row,
-    required this.onDownload,
-    required this.onDelete,
-  });
+  const _AssetRowActions({required this.onDownload});
 
-  final AssetLookupRow row;
   final VoidCallback? onDownload;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -188,81 +179,9 @@ class _AssetRowActions extends StatelessWidget {
             onPressed: onDownload,
           ),
         ),
-        Tooltip(
-          message: '삭제',
-          child: IconButton(
-            icon: const Icon(FluentIcons.delete, size: 14),
-            onPressed: row.assetId.isEmpty ? null : onDelete,
-          ),
-        ),
       ],
     );
   }
-}
-
-Future<void> _didTapDelete(
-  BuildContext context,
-  AssetLookupViewModel viewModel,
-  AssetLookupRow row,
-) async {
-  var error = '';
-  var busy = false;
-  await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (context, setDialogState) {
-          return ContentDialog(
-            title: Text(
-              '파일 ${row.assetId}를 지울까요?',
-              style: const TextStyle(fontSize: 16),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('행과 저장된 파일이 지워집니다. 되돌릴 수 없습니다.'),
-                if (error.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(error, style: TextStyle(color: Colors.red)),
-                ],
-              ],
-            ),
-            actions: [
-              Button(
-                onPressed: busy
-                    ? null
-                    : () => Navigator.of(dialogContext).pop(false),
-                child: const Text('취소'),
-              ),
-              FilledButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        setDialogState(() {
-                          busy = true;
-                          error = '';
-                        });
-                        try {
-                          await viewModel.deleteAsset(assetId: row.assetId);
-                          if (dialogContext.mounted) {
-                            Navigator.of(dialogContext).pop(true);
-                          }
-                        } catch (e) {
-                          setDialogState(() {
-                            busy = false;
-                            error = '$e';
-                          });
-                        }
-                      },
-                child: const Text('지우기'),
-              ),
-            ],
-          );
-        },
-      );
-    },
-  );
 }
 
 Future<void> _didTapDeleteSelected(
