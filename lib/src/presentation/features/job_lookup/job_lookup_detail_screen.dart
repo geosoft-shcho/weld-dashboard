@@ -1,14 +1,12 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../domain/entities/pass_joint_context.dart';
 import '../../core/di/locator.dart';
 import '../../core/widgets/pass_context_bar.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import '../../core/widgets/screen_command_bar.dart';
 import '../../navigation/app_coordinator.dart';
-import '../auth/auth_session_view_model.dart';
 import '../screen_comment/screen_comment_session.dart';
 import '../screen_comment/simple_screen_comment_panel.dart';
 import 'job_lookup_detail_view_model.dart';
@@ -38,25 +36,15 @@ class _JobLookupDetailBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewModel = context.watch<JobLookupDetailViewModel>();
     final coordinator = context.watch<AppCoordinator>();
-    final canOpenVideo = context.select<AuthSessionViewModel, bool>(
-      (auth) => auth.canAccessVideoMultimodal,
-    );
     final job = viewModel.job;
     final title = job == null
         ? '작업 상세'
         : '${job.projectNo}_${job.unitNo}-${job.itemCode} · ${job.jointNo}';
     return LookupDetailScaffold(
       title: title,
-      subtitle: job == null ? '' : 'Job ID #${job.jobId}',
+      subtitle: job == null ? '' : '#${job.jobId}',
       onBack: () => coordinator.didTapBackToWorkHistory(context),
       commandBarExtra: [
-        CommandBarButton(
-          icon: const Icon(FluentIcons.video),
-          label: const CommandBarLabel('비디오 멀티모달'),
-          onPressed: job == null || !canOpenVideo
-              ? null
-              : () => coordinator.didTapOpenVideoMultimodal(context),
-        ),
         CommandBarButton(
           icon: const Icon(FluentIcons.line_chart),
           label: const CommandBarLabel('프로파일'),
@@ -102,27 +90,10 @@ class _JobLookupDetailBody extends StatelessWidget {
         severity: InfoBarSeverity.warning,
       );
     }
-    final detail = viewModel.detail;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PassContextBar(
-          contextData: PassJointContext(
-            commonKey: job.commonKey,
-            projectNo: job.projectNo,
-            unitNo: job.unitNo,
-            itemCode: job.itemCode,
-            itemName: job.itemName,
-            jointNo: job.jointNo,
-            workerName: job.workerName,
-            workerKind: job.workerKind,
-            equipmentName: job.equipmentName,
-            startedAt: detail?.startedAt ?? job.workedAt,
-            material: detail?.material ?? '',
-            outerDiameterMm: detail?.outerDiameterMm,
-            thicknessMm: detail?.thicknessMm,
-          ),
-        ),
+        PassContextBar(contextData: viewModel.contextData),
         const SizedBox(height: 12),
         JobDetailTabsBar(
           selectedTab: viewModel.tab,
