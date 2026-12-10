@@ -3,6 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../../../domain/entities/pass_joint_context.dart';
 import '../formatters/dashboard_formatters.dart';
 import '../themes/app_theme.dart';
+import 'author_display.dart';
 import 'section_empty_placeholder.dart';
 
 /// 공통 컨텍스트 카드: 공통키·공사·호기·품목·이음부·작업자·구분·장비를
@@ -34,6 +35,7 @@ class PassContextBar extends StatelessWidget {
     }
     return _card([
       ('공통키', data.commonKey),
+      ('작업키', data.jobKey),
       ('공사', data.projectNo),
       ('호기', DashboardFormatters.unitNo(data.unitNo)),
       ('품목', data.itemName.isEmpty ? data.itemCode : data.itemName),
@@ -45,6 +47,8 @@ class PassContextBar extends StatelessWidget {
       ('재질', data.material),
       ('외경', _mmLabel(data.outerDiameterMm)),
       ('두께', _mmLabel(data.thicknessMm)),
+      ('작성자', authorDisplayLabel(data.createdByDisplayName)),
+      ('수정자', authorDisplayLabel(data.updatedByDisplayName)),
     ]);
   }
 

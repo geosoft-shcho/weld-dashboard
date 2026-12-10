@@ -518,6 +518,7 @@ class RemotePassWaveformRepository implements PassWaveformRepository {
     ];
     return PassJointContext(
       commonKey: job.commonKey,
+      jobKey: job.jobKey,
       projectNo: job.projectNo,
       unitNo: job.unitNo,
       itemCode: job.itemCode,
@@ -534,6 +535,10 @@ class RemotePassWaveformRepository implements PassWaveformRepository {
       material: job.material,
       outerDiameterMm: job.hasOuterDiameterMm() ? job.outerDiameterMm : null,
       thicknessMm: job.hasThicknessMm() ? job.thicknessMm : null,
+      createdByDisplayName:
+          job.hasCreatedBy() ? job.createdBy.displayName : '',
+      updatedByDisplayName:
+          job.hasUpdatedBy() ? job.updatedBy.displayName : '',
     );
   }
 }
