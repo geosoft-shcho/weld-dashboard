@@ -1,6 +1,7 @@
 import 'package:fixnum/fixnum.dart';
 
 import '../../domain/entities/job_detail.dart';
+import '../../domain/entities/worker_kind.dart';
 import '../../domain/repositories/job_admin_repository.dart';
 import '../datasources/generated/google/protobuf/field_mask.pb.dart';
 import '../datasources/generated/google/protobuf/timestamp.pb.dart';
@@ -8,6 +9,7 @@ import '../datasources/generated/mediatag/asset/v1/asset.pb.dart' as asset_pb;
 import '../datasources/generated/mediatag/work/v1/work.pb.dart' as work_pb;
 import '../datasources/remote/media_tag_data_source.dart';
 import 'proto_id.dart';
+import 'worker_kind_mapper.dart';
 
 class RemoteJobAdminRepository implements JobAdminRepository {
   RemoteJobAdminRepository(this._mediaTag);
@@ -38,6 +40,13 @@ class RemoteJobAdminRepository implements JobAdminRepository {
       thicknessMm: job.hasThicknessMm() ? job.thicknessMm : null,
       workerId: idText(job.workerId),
       workerName: response.hasWorker() ? response.worker.workerName : '',
+      workerKind: response.hasWorker()
+          ? workerKindFromProto(response.worker.workerType)
+          : WorkerKind.unknown,
+      equipmentNames: [
+        for (final item in response.equipment)
+          if (item.equipmentName.isNotEmpty) item.equipmentName,
+      ],
       startedAt: job.hasStartedAt()
           ? job.startedAt.toDateTime().toLocal()
           : null,

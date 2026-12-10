@@ -1,4 +1,5 @@
 import 'job_draft.dart';
+import 'worker_kind.dart';
 
 enum PassKind { unknown, root, hot, fill, cap }
 
@@ -58,6 +59,8 @@ class JobDetail {
     required this.thicknessMm,
     required this.workerId,
     required this.workerName,
+    this.workerKind = WorkerKind.unknown,
+    this.equipmentNames = const [],
     required this.startedAt,
     required this.endedAt,
     required this.reportSetId,
@@ -86,6 +89,8 @@ class JobDetail {
   final double? thicknessMm;
   final String workerId;
   final String workerName;
+  final WorkerKind workerKind;
+  final List<String> equipmentNames;
   final DateTime? startedAt;
   final DateTime? endedAt;
   /// 작업이 지정한 세트. 비어 있으면 본인 세트 자동.
