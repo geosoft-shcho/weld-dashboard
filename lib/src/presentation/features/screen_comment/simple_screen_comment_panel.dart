@@ -423,7 +423,8 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
               const SizedBox(height: 6),
               _SttNotesPreview(notes: _sttNotes(widget.comment)),
             ],
-            if (_contextParts(widget.comment).isNotEmpty) ...[
+            if (widget.comment.targets.isEmpty &&
+                _contextParts(widget.comment).isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 _contextParts(widget.comment).join(' · '),
@@ -460,7 +461,11 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                               ),
                             ),
                           ),
-                          if (target.jobId.isNotEmpty) ...[
+                          if (target.jobId.isNotEmpty &&
+                              target.jobId !=
+                                  context
+                                      .read<ScreenCommentListViewModel>()
+                                      .jobId) ...[
                             const SizedBox(width: 8),
                             Button(
                               onPressed: () => context
