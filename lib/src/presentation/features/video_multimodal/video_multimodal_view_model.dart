@@ -184,6 +184,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   final Set<String> _hiddenTrackIds = {};
   String _selectedAttachmentId = '';
   String _selectedClipId = '';
+  String _selectedTrackId = '';
   Set<String> _relationSelectedClipIds = const {};
   int _clipDetailEpoch = 0;
   bool _isClipDetailLoading = false;
@@ -312,11 +313,12 @@ class VideoMultimodalViewModel extends ChangeNotifier {
 
   TimelineTrack? get selectedServerTrack {
     final clip = _timelineClip(_selectedClipId);
-    if (clip == null) {
+    final trackId = clip?.trackId ?? _selectedTrackId;
+    if (trackId.isEmpty) {
       return null;
     }
     for (final track in _timeline.tracks) {
-      if (track.trackId == clip.trackId) {
+      if (track.trackId == trackId) {
         return track;
       }
     }
@@ -1279,6 +1281,18 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void didSelectTimelineTrack(String trackId) {
+    if (!isServerTimelineTrack(trackId)) {
+      return;
+    }
+    _selectedTrackId = trackId;
+    _selectedClipId = '';
+    _selectedAttachmentId = '';
+    _relationSelectedClipIds = const {};
+    _dropClipDetail();
+    notifyListeners();
+  }
+
   void didSelectSampleClip(String clipId) {
     final timelineClip = _timelineClip(clipId);
     if (timelineClip == null) {
@@ -1289,6 +1303,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         timelineClip.kind != TimelineClipKind.video &&
         timelineClip.kind != TimelineClipKind.pose;
     _selectedClipId = clipId;
+    _selectedTrackId = '';
     _relationSelectedClipIds = const {};
     _clearPoseOverlayOnly();
     if (timelineClip.kind == TimelineClipKind.pose) {
@@ -1322,6 +1337,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       return;
     }
     _selectedClipId = clip.clipId;
+    _selectedTrackId = '';
     _showsMissingTargetVideoBanner = false;
     _clearPosePlayback();
     final seconds = playheadNs == null
@@ -3902,6 +3918,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       return _writeFailureMessage('타임라인을 지우지 못했습니다.');
     }
     _selectedClipId = '';
+    _selectedTrackId = '';
     _relationSelectedClipIds = const {};
     _dropClipDetail();
     _relationAnchorClipId = '';
@@ -3952,6 +3969,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     );
     if (didSave) {
       _selectedClipId = '';
+      _selectedTrackId = '';
       _dropClipDetail();
       notifyListeners();
     }

@@ -476,6 +476,40 @@ void main() {
     expect(repository.lastUpdatedTrackIsVisible, isNull);
   });
 
+  test('empty server track can be selected for rename and delete', () async {
+    final repository = _ScriptedTimelineRepository(
+      const JobTimeline(
+        jobId: 'job-1',
+        name: '작업',
+        tracks: [
+          TimelineTrack(
+            trackId: 'track-empty',
+            name: '빈 트랙',
+            order: 1,
+            isVisible: true,
+            clips: [],
+          ),
+        ],
+      ),
+    );
+    final viewModel = _viewModel(repository);
+    await viewModel.openTimeline();
+
+    viewModel.didSelectTimelineTrack('track-empty');
+    expect(viewModel.selectedServerTrack?.trackId, 'track-empty');
+    expect(viewModel.canEditSelectedServerTrack, isTrue);
+
+    await viewModel.didSubmitTimelineTrackName('새 이름');
+    expect(repository.updateTrackCount, 1);
+    expect(repository.lastUpdatedTrackId, 'track-empty');
+    expect(repository.lastUpdatedTrackName, '새 이름');
+
+    await viewModel.didTapDeleteSelectedTimelineTrack();
+    expect(repository.deleteTrackCount, 1);
+    expect(repository.lastDeletedTrackId, 'track-empty');
+    expect(viewModel.selectedServerTrack, isNull);
+  });
+
   test('dropping an asset on a server track creates a clip', () async {
     final repository = _ScriptedTimelineRepository(_loadedTimeline());
     final viewModel = _viewModel(

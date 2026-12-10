@@ -118,16 +118,24 @@ class TimelineBoardTrackLabels extends StatelessWidget {
 
   Widget _trackLabelRow(BuildContext context, TimelineBoardRow row) {
     // 행·mute·모니터가 트랙 단위이므로 보조 식별자는 trackId. 클립 목록은 Tooltip.
-    final identity = row.trackId;
-    if (row.clips.isEmpty) {
-      return _trackLabel(context, row, identity: identity);
+    final hasClips = row.clips.isNotEmpty;
+    final isSelected = hasClips
+        ? row.clips.any(_isClipSelected)
+        : _isSelectedEditableTrack(row);
+    final VoidCallback? onSelect;
+    if (hasClips) {
+      onSelect = () => onSelectClip(_rowSelection(row));
+    } else if (viewModel.isServerTimelineTrack(row.trackId)) {
+      onSelect = () => viewModel.didSelectTimelineTrack(row.trackId);
+    } else {
+      onSelect = null;
     }
     return _trackLabel(
       context,
       row,
-      isSelected: row.clips.any(_isClipSelected),
-      identity: identity,
-      onSelect: () => onSelectClip(_rowSelection(row)),
+      isSelected: isSelected,
+      identity: row.trackId,
+      onSelect: onSelect,
     );
   }
 
@@ -254,7 +262,7 @@ class TimelineBoardTrackLabels extends StatelessWidget {
           ),
       ],
     );
-    // 체크·CRUD 밖. 활성+클립 있을 때만 본문 탭으로 선택.
+    // 체크·CRUD 밖. 활성+선택 가능한 트랙일 때 본문 탭으로 선택.
     final Widget bodyArea;
     if (!row.isEnabled) {
       bodyArea = IgnorePointer(
