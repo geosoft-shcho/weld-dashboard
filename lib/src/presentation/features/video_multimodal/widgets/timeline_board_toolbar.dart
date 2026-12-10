@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../video_multimodal_view_model.dart';
+import 'multimodal_dialogs.dart';
 import 'multimodal_studio_palette.dart';
 
 const double TIMELINE_BOARD_EDIT_TOOL_HEIGHT = 28;
@@ -22,13 +23,13 @@ class TimelineBoardToolbar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _toolbar(),
+        _toolbar(context),
         if (viewModel.isRelationMode) _relationBanner(),
       ],
     );
   }
 
-  Widget _toolbar() {
+  Widget _toolbar(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: const BoxDecoration(
@@ -77,6 +78,16 @@ class TimelineBoardToolbar extends StatelessWidget {
               icon: Icons.view_list,
               selected: viewModel.isTrackMenuOpen,
               onPressed: viewModel.didTapToggleTrackMenu,
+            ),
+          ]),
+          const SizedBox(width: 8),
+          TimelineBoardToolGroup([
+            TimelineBoardToolButton(
+              '타임라인 삭제',
+              icon: Icons.delete_forever_outlined,
+              onPressed: viewModel.isLoading
+                  ? null
+                  : () => showMultimodalLayerDeleteDialog(context, viewModel),
             ),
           ], isLast: true),
         ],

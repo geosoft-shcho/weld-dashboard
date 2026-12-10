@@ -125,6 +125,7 @@ class MultimodalPageToolbar extends StatelessWidget {
                   ),
                   _group(
                     theme,
+                    isLast: true,
                     children: [
                       _ToolbarButton(
                         icon: FluentIcons.auto_enhance_on,
@@ -132,27 +133,6 @@ class MultimodalPageToolbar extends StatelessWidget {
                         enabled: !locked,
                         onPressed: () =>
                             showMultimodalInferencePicker(context, viewModel),
-                      ),
-                    ],
-                  ),
-                  _group(
-                    theme,
-                    isLast: true,
-                    children: [
-                      _ToolbarButton(
-                        icon: FluentIcons.save,
-                        label: '타임라인 저장',
-                        enabled: !locked,
-                        accent: true,
-                        onPressed: () =>
-                            showMultimodalPersistDialog(context, viewModel),
-                      ),
-                      _ToolbarButton(
-                        icon: FluentIcons.delete,
-                        label: '타임라인 삭제',
-                        enabled: !locked,
-                        onPressed: () =>
-                            showMultimodalLayerDeleteDialog(context, viewModel),
                       ),
                     ],
                   ),
@@ -206,14 +186,12 @@ class _ToolbarButton extends StatelessWidget {
     required this.enabled,
     required this.onPressed,
     this.selected = false,
-    this.accent = false,
   });
 
   final IconData icon;
   final String label;
   final bool enabled;
   final bool selected;
-  final bool accent;
   final VoidCallback onPressed;
 
   @override
@@ -221,8 +199,6 @@ class _ToolbarButton extends StatelessWidget {
     final theme = FluentTheme.of(context);
     final foreground = selected
         ? Colors.white
-        : accent
-        ? AppTheme.ACCENT_STEEL
         : theme.resources.textFillColorPrimary;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
