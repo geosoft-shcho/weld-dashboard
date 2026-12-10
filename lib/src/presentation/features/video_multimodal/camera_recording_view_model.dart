@@ -26,6 +26,9 @@ class CameraRecordingArgs {
     this.capturesScreenComment = false,
     this.onRecordingStarted,
     this.takeScreenCommentContext,
+    this.onPendingCommentCreated,
+    this.onPendingCommentFinished,
+    this.hasCommentContent,
   });
 
   final String jobId;
@@ -37,6 +40,9 @@ class CameraRecordingArgs {
   final bool capturesScreenComment;
   final void Function()? onRecordingStarted;
   final List<Map<String, Object?>> Function()? takeScreenCommentContext;
+  final void Function(String commentId)? onPendingCommentCreated;
+  final void Function(String commentId)? onPendingCommentFinished;
+  final bool Function(String commentId)? hasCommentContent;
 }
 
 class CameraRecordingViewModel extends ChangeNotifier {
@@ -56,6 +62,9 @@ class CameraRecordingViewModel extends ChangeNotifier {
     this.capturesScreenComment = false,
     this.onRecordingStarted,
     this.takeScreenCommentContext,
+    this.onPendingCommentCreated,
+    this.onPendingCommentFinished,
+    this.hasCommentContent,
   });
 
   final PrepareCameraRecordingUseCase _prepareCameraRecordingUseCase;
@@ -74,6 +83,9 @@ class CameraRecordingViewModel extends ChangeNotifier {
   final bool capturesScreenComment;
   final void Function()? onRecordingStarted;
   final List<Map<String, Object?>> Function()? takeScreenCommentContext;
+  final void Function(String commentId)? onPendingCommentCreated;
+  final void Function(String commentId)? onPendingCommentFinished;
+  final bool Function(String commentId)? hasCommentContent;
 
   String commentBody = '';
   String pendingCommentId = '';
@@ -120,7 +132,15 @@ class CameraRecordingViewModel extends ChangeNotifier {
       recording != null &&
       !canStop &&
       !isUploading &&
+      (!capturesScreenComment || pendingCommentId.isNotEmpty) &&
       (!videoUploaded || !audioUploaded);
+
+  bool get canRetryPendingComment =>
+      capturesScreenComment &&
+      pendingCommentId.isEmpty &&
+      !isUploading &&
+      (phase == CameraRecordingPhase.recording ||
+          phase == CameraRecordingPhase.stopped);
 
   bool get canRetry => phase == CameraRecordingPhase.failed;
 
@@ -228,10 +248,15 @@ class CameraRecordingViewModel extends ChangeNotifier {
     try {
       recording = await _stopCameraRecordingUseCase.execute();
       phase = CameraRecordingPhase.stopped;
-      noticeText = usesPendingCommentUpload
-          ? '코멘트에 올리기를 눌러 저장하세요.'
-          : '타임라인에 올리기를 눌러 저장하세요.';
-      isNoticeError = false;
+      if (capturesScreenComment && pendingCommentId.isEmpty) {
+        noticeText = '코멘트가 연결되지 않아 업로드할 수 없습니다. 코멘트 다시 연결을 누르세요.';
+        isNoticeError = true;
+      } else {
+        noticeText = usesPendingCommentUpload
+            ? '코멘트에 올리기를 눌러 저장하세요.'
+            : '타임라인에 올리기를 눌러 저장하세요.';
+        isNoticeError = false;
+      }
     } catch (error) {
       phase = CameraRecordingPhase.ready;
       recording = null;
@@ -321,8 +346,12 @@ class CameraRecordingViewModel extends ChangeNotifier {
         );
       }
     } else if (errors.isEmpty && audioUploaded && videoUploaded) {
+      final finishedCommentId = pendingCommentId;
       pendingCommentId = '';
       _pendingCommentStartedAt = null;
+      if (finishedCommentId.isNotEmpty) {
+        onPendingCommentFinished?.call(finishedCommentId);
+      }
     }
     if (_isDisposed) {
       return;
@@ -411,6 +440,20 @@ class CameraRecordingViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> didTapRetryPendingComment() async {
+    if (!canRetryPendingComment) {
+      return;
+    }
+    noticeText = '';
+    isNoticeError = false;
+    await _createPendingScreenComment();
+    if (pendingCommentId.isNotEmpty && phase == CameraRecordingPhase.stopped) {
+      noticeText = '코멘트에 연결했습니다. 코멘트에 올리기를 눌러 저장하세요.';
+      isNoticeError = false;
+    }
+    _publish();
+  }
+
   Future<void> _createPendingScreenComment() async {
     try {
       final context =
@@ -427,15 +470,18 @@ class CameraRecordingViewModel extends ChangeNotifier {
         allowPending: true,
       );
       pendingCommentId = created.commentId;
+      onPendingCommentCreated?.call(created.commentId);
       if (noticeText == '녹화 중입니다.') {
         noticeText = '녹화 중입니다. 코멘트에 연결했습니다.';
       }
+      isNoticeError = false;
     } catch (error) {
       pendingCommentId = '';
       final prefix = noticeText.trim();
-      final suffix = '대기 코멘트를 만들지 못했습니다: ${_message(error)}';
+      final suffix =
+          '대기 코멘트를 만들지 못했습니다. 코멘트 연결 후 업로드할 수 있습니다: ${_message(error)}';
       noticeText = prefix.isEmpty ? suffix : '$prefix $suffix';
-      isNoticeError = false;
+      isNoticeError = true;
     }
   }
 
@@ -446,6 +492,10 @@ class CameraRecordingViewModel extends ChangeNotifier {
     }
     pendingCommentId = '';
     _pendingCommentStartedAt = null;
+    if (hasCommentContent?.call(commentId) == true) {
+      return;
+    }
+    onPendingCommentFinished?.call(commentId);
     try {
       await _deleteScreenCommentUseCase.execute(commentId: commentId);
     } catch (_) {

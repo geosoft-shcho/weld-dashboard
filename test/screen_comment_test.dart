@@ -20,6 +20,7 @@ import 'package:weld_dashboard/src/domain/use_cases/read_camera_preview_handle_u
 import 'package:weld_dashboard/src/domain/use_cases/release_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/start_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/stop_camera_recording_use_case.dart';
+import 'package:weld_dashboard/src/presentation/features/screen_comment/screen_comment_session.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/camera_recording_view_model.dart';
 import 'package:weld_dashboard/src/presentation/navigation/app_route_state.dart';
 
@@ -406,6 +407,125 @@ void main() {
     expect(upload.createCount, 0);
     expect(viewModel.pendingCommentId, isEmpty);
   });
+
+  test(
+    'blocks upload until pending comment exists and retries connection',
+    () async {
+      final upload = _CommentUpload();
+      final camera = _IdleCamera();
+      var openedCommentId = '';
+      final viewModel = CameraRecordingViewModel(
+        prepareCameraRecordingUseCase: PrepareCameraRecordingUseCase(camera),
+        startCameraRecordingUseCase: StartCameraRecordingUseCase(camera),
+        stopCameraRecordingUseCase: StopCameraRecordingUseCase(camera),
+        releaseCameraRecordingUseCase: ReleaseCameraRecordingUseCase(camera),
+        readCameraPreviewHandleUseCase: ReadCameraPreviewHandleUseCase(camera),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        jobId: '128',
+        onUploaded: () async {},
+        onRecordingPlaced:
+            ({required String assetId, required bool isVideo}) async {},
+        capturesScreenComment: true,
+        onPendingCommentCreated: (id) => openedCommentId = id,
+      );
+      viewModel.phase = CameraRecordingPhase.stopped;
+      viewModel.recording = CameraRecording(
+        recordedAt: DateTime.utc(2026, 12, 10),
+        video: CameraRecordingFile(
+          bytes: Uint8List.fromList([1]),
+          mimeType: 'video/webm',
+          fileName: 'video.webm',
+        ),
+        audio: CameraRecordingFile(
+          bytes: Uint8List.fromList([2]),
+          mimeType: 'audio/webm',
+          fileName: 'audio.webm',
+        ),
+      );
+
+      expect(viewModel.canUpload, isFalse);
+      expect(viewModel.canRetryPendingComment, isTrue);
+
+      await viewModel.didTapRetryPendingComment();
+
+      expect(upload.createCount, 1);
+      expect(viewModel.pendingCommentId, '1');
+      expect(openedCommentId, '1');
+      expect(viewModel.canUpload, isTrue);
+      expect(viewModel.canRetryPendingComment, isFalse);
+    },
+  );
+
+  test(
+    'abandoning upload keeps pending comment if written and deletes if empty',
+    () async {
+      final upload = _CommentUpload();
+      final camera = _IdleCamera();
+      var hasContent = true;
+      var closedCommentId = '';
+      final viewModel = CameraRecordingViewModel(
+        prepareCameraRecordingUseCase: PrepareCameraRecordingUseCase(camera),
+        startCameraRecordingUseCase: StartCameraRecordingUseCase(camera),
+        stopCameraRecordingUseCase: StopCameraRecordingUseCase(camera),
+        releaseCameraRecordingUseCase: ReleaseCameraRecordingUseCase(camera),
+        readCameraPreviewHandleUseCase: ReadCameraPreviewHandleUseCase(camera),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        jobId: '128',
+        onUploaded: () async {},
+        onRecordingPlaced:
+            ({required String assetId, required bool isVideo}) async {},
+        capturesScreenComment: true,
+        hasCommentContent: (_) => hasContent,
+        onPendingCommentFinished: (id) => closedCommentId = id,
+      );
+
+      viewModel.pendingCommentId = '42';
+      await viewModel.didAbandonUploadDialog();
+      expect(upload.deletedCommentId, isEmpty);
+      expect(closedCommentId, isEmpty);
+
+      hasContent = false;
+      viewModel.pendingCommentId = '43';
+      await viewModel.didAbandonUploadDialog();
+      expect(upload.deletedCommentId, '43');
+      expect(closedCommentId, '43');
+    },
+  );
+
+  test(
+    'session manages floating comment overlay move, resize, and completion',
+    () async {
+      final session = ScreenCommentSession();
+      final future = session.openCommentOverlay();
+      expect(session.isCommentOpen, isTrue);
+      expect(session.activeCommentId, isEmpty);
+
+      final startX = session.commentOffsetX;
+      final startWidth = session.commentWidth;
+      session.didMoveComment(20, 15);
+      session.didResizeComment(50, 40);
+      expect(session.commentOffsetX, startX + 20);
+      expect(session.commentWidth, startWidth + 50);
+
+      session.closeCommentOverlay(didSave: true);
+      expect(await future, isTrue);
+      expect(session.isCommentOpen, isFalse);
+
+      session.openCommentForRecording(commentId: '77');
+      expect(session.isCommentOpen, isTrue);
+      expect(session.activeCommentId, '77');
+      expect(session.hasCommentContentFor('77'), isFalse);
+
+      session.didChangeCommentDraft('녹화 중 메모');
+      expect(session.hasCommentContentFor('77'), isTrue);
+      expect(session.unsavedCommentDraftFor('77'), '녹화 중 메모');
+
+      session.closeCommentForRecording('77');
+      expect(session.isCommentOpen, isFalse);
+    },
+  );
 
   test(
     'save updates that comment body and delete removes only the comment',

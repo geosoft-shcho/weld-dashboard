@@ -76,7 +76,12 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.reloadCount != widget.reloadCount) {
       _selectedIds.clear();
-      context.read<ScreenCommentListViewModel>().loadComments();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        context.read<ScreenCommentListViewModel>().loadComments();
+      });
     }
   }
 

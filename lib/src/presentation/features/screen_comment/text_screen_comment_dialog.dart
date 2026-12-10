@@ -8,45 +8,64 @@ import '../../../domain/entities/asset_upload.dart';
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
 import '../../../domain/use_cases/create_screen_comment_use_case.dart';
+import '../../../domain/use_cases/update_screen_comment_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
 import 'screen_comment_session.dart';
 
-Future<bool> showTextScreenCommentDialog(BuildContext context) async {
+Future<bool> showTextScreenCommentDialog(BuildContext context) {
   final session = context.read<ScreenCommentSession>();
   final coordinator = context.read<AppCoordinator>();
-  session.didSyncFromCoordinator(coordinator);
   if (kIsWeb) {
     FocusManager.instance.primaryFocus?.unfocus();
   }
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (_) => _TextScreenCommentDialog(session: session),
-  );
-  return result == true;
+  return session.openCommentOverlay(coordinator: coordinator);
 }
 
-class _TextScreenCommentDialog extends StatefulWidget {
-  const _TextScreenCommentDialog({required this.session});
+class ScreenCommentOverlay extends StatefulWidget {
+  const ScreenCommentOverlay({
+    super.key,
+    required this.session,
+    required this.commentId,
+    required this.width,
+    required this.height,
+    required this.isMinimized,
+    required this.onMove,
+    required this.onResize,
+    required this.onToggleMinimized,
+    required this.onClose,
+  });
 
   final ScreenCommentSession session;
+  final String commentId;
+  final double width;
+  final double height;
+  final bool isMinimized;
+  final void Function(double dx, double dy) onMove;
+  final void Function(double dx, double dy) onResize;
+  final VoidCallback onToggleMinimized;
+  final VoidCallback onClose;
 
   @override
-  State<_TextScreenCommentDialog> createState() =>
-      _TextScreenCommentDialogState();
+  State<ScreenCommentOverlay> createState() => _ScreenCommentOverlayState();
 }
 
-class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
+class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
   late final TextEditingController _bodyController;
   late final DateTime _startedAt;
   bool _isSaving = false;
   String _errorText = '';
+  String _statusText = '';
+
+  bool get _isLinkedToRecording => widget.commentId.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _bodyController = TextEditingController();
+    _bodyController = TextEditingController(
+      text: widget.session.commentDraftBody,
+    );
     _startedAt = DateTime.now();
   }
 
@@ -67,8 +86,28 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
     setState(() {
       _isSaving = true;
       _errorText = '';
+      _statusText = '';
     });
     try {
+      if (_isLinkedToRecording) {
+        await locator<UpdateScreenCommentUseCase>().execute(
+          commentId: widget.commentId,
+          body: body,
+          updateMask: const ['body'],
+        );
+        if (!mounted) {
+          return;
+        }
+        widget.session.didChangeCommentDraft(body);
+        widget.session.markActiveCommentSaved();
+        widget.session.didReloadCommentList();
+        setState(() {
+          _isSaving = false;
+          _statusText = '코멘트를 저장했습니다.';
+        });
+        return;
+      }
+
       await locator<CreateScreenCommentUseCase>().execute(
         jobId: widget.session.jobId,
         passId: widget.session.passId,
@@ -85,7 +124,7 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
       if (!mounted) {
         return;
       }
-      Navigator.of(context).pop(true);
+      widget.session.closeCommentOverlay(didSave: true);
     } on AssetUploadException catch (error) {
       if (!mounted) {
         return;
@@ -221,51 +260,203 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return ContentDialog(
-      title: const Text('코멘트 등록'),
-      constraints: const BoxConstraints(maxWidth: 720),
-      content: SizedBox(
-        width: 720,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_contextHint(), style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 12),
-            WaveformMaterialScope(
-              child: TextField(
-                controller: _bodyController,
-                enabled: !_isSaving,
-                maxLines: 16,
-                decoration: const InputDecoration(
-                  hintText: '내용을 입력하세요',
-                  border: OutlineInputBorder(),
+    final theme = FluentTheme.of(context);
+    final title = _isLinkedToRecording
+        ? '코멘트 작성 · #${widget.commentId}'
+        : '코멘트 등록';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: ColoredBox(
+          color: theme.resources.solidBackgroundFillColorBase,
+          child: SizedBox(
+            width: widget.width,
+            height: widget.isMinimized ? null : widget.height,
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: widget.isMinimized
+                      ? MainAxisSize.min
+                      : MainAxisSize.max,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GestureDetector(
+                      onPanUpdate: (details) =>
+                          widget.onMove(details.delta.dx, details.delta.dy),
+                      child: ColoredBox(
+                        color: theme.resources.cardBackgroundFillColorSecondary,
+                        child: SizedBox(
+                          height: 40,
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 8),
+                              const Icon(
+                                FluentIcons.gripper_dots_vertical,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  widget.isMinimized
+                                      ? FluentIcons.chevron_down
+                                      : FluentIcons.chevron_up,
+                                  size: 12,
+                                ),
+                                onPressed: widget.onToggleMinimized,
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  FluentIcons.chrome_close,
+                                  size: 12,
+                                ),
+                                onPressed: _isSaving ? null : widget.onClose,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!widget.isMinimized)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                _contextHint(),
+                                style: const TextStyle(fontSize: 12),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
+                              Expanded(
+                                child: WaveformMaterialScope(
+                                  child: TextField(
+                                    controller: _bodyController,
+                                    enabled: !_isSaving,
+                                    expands: true,
+                                    maxLines: null,
+                                    minLines: null,
+                                    textAlignVertical: TextAlignVertical.top,
+                                    onChanged: (value) {
+                                      widget.session.didChangeCommentDraft(
+                                        value,
+                                      );
+                                      if (_statusText.isNotEmpty) {
+                                        setState(() => _statusText = '');
+                                      }
+                                    },
+                                    decoration: const InputDecoration(
+                                      hintText: '내용을 입력하세요',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (_errorText.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  _errorText,
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                              if (_statusText.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  _statusText,
+                                  style: TextStyle(
+                                    color: theme.resources.textFillColorSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Button(
+                                    onPressed: _isSaving
+                                        ? null
+                                        : widget.onClose,
+                                    child: Text(
+                                      _isLinkedToRecording ? '닫기' : '취소',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton(
+                                    onPressed: _isSaving ? null : _didTapSave,
+                                    child: _isSaving
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: ProgressRing(strokeWidth: 2),
+                                          )
+                                        : Text(
+                                            _isLinkedToRecording ? '저장' : '등록',
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
+                if (!widget.isMinimized)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onPanUpdate: (details) => widget.onResize(
+                          details.delta.dx,
+                          details.delta.dy,
+                        ),
+                        child: const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: Align(
+                            alignment: Alignment.bottomRight,
+                            child: Padding(
+                              padding: EdgeInsets.all(3),
+                              child: Icon(
+                                FluentIcons.gripper_bar_horizontal,
+                                size: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            if (_errorText.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(_errorText, style: TextStyle(color: Colors.red)),
-            ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        Button(
-          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('취소'),
-        ),
-        FilledButton(
-          onPressed: _isSaving ? null : _didTapSave,
-          child: _isSaving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: ProgressRing(strokeWidth: 2),
-                )
-              : const Text('등록'),
-        ),
-      ],
     );
   }
 }

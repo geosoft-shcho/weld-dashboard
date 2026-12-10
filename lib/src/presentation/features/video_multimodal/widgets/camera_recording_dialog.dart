@@ -9,10 +9,12 @@ import '../../../../domain/entities/work_history_query.dart';
 import '../../../../domain/use_cases/list_equipment_lookup_use_case.dart';
 import '../../../../domain/use_cases/list_upload_formats_use_case.dart';
 import '../../../../domain/use_cases/list_jobs_use_case.dart';
+import '../../../../domain/use_cases/update_screen_comment_use_case.dart';
 import '../../../../domain/use_cases/upload_asset_queue_use_case.dart';
 import '../../../../domain/use_cases/upload_asset_use_case.dart';
 import '../../../core/di/locator.dart';
 import '../../asset_lookup/asset_upload_dialog.dart';
+import '../../screen_comment/screen_comment_session.dart';
 import '../camera_recording_view_model.dart';
 
 class CameraRecordingOverlay extends StatelessWidget {
@@ -26,10 +28,16 @@ class CameraRecordingOverlay extends StatelessWidget {
     this.capturesScreenComment = false,
     this.onRecordingStarted,
     this.takeScreenCommentContext,
+    this.onPendingCommentCreated,
+    this.onPendingCommentFinished,
+    this.hasCommentContent,
     required this.onClose,
     required this.isMinimized,
     required this.onMove,
     required this.onToggleMinimized,
+    this.width = PANEL_WIDTH,
+    this.previewHeight = PREVIEW_HEIGHT,
+    this.onResize,
   });
 
   static const double PANEL_WIDTH = 340;
@@ -44,10 +52,16 @@ class CameraRecordingOverlay extends StatelessWidget {
   final bool capturesScreenComment;
   final void Function()? onRecordingStarted;
   final List<Map<String, Object?>> Function()? takeScreenCommentContext;
+  final void Function(String commentId)? onPendingCommentCreated;
+  final void Function(String commentId)? onPendingCommentFinished;
+  final bool Function(String commentId)? hasCommentContent;
   final VoidCallback onClose;
   final bool isMinimized;
   final void Function(double dx, double dy) onMove;
   final VoidCallback onToggleMinimized;
+  final double width;
+  final double previewHeight;
+  final void Function(double dx, double dy)? onResize;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +76,9 @@ class CameraRecordingOverlay extends StatelessWidget {
           capturesScreenComment: capturesScreenComment,
           onRecordingStarted: onRecordingStarted,
           takeScreenCommentContext: takeScreenCommentContext,
+          onPendingCommentCreated: onPendingCommentCreated,
+          onPendingCommentFinished: onPendingCommentFinished,
+          hasCommentContent: hasCommentContent,
         ),
       )..prepare(),
       child: _CameraRecordingCard(
@@ -69,6 +86,9 @@ class CameraRecordingOverlay extends StatelessWidget {
         isMinimized: isMinimized,
         onMove: onMove,
         onToggleMinimized: onToggleMinimized,
+        width: width,
+        previewHeight: previewHeight,
+        onResize: onResize,
       ),
     );
   }
@@ -80,12 +100,18 @@ class _CameraRecordingCard extends StatelessWidget {
     required this.isMinimized,
     required this.onMove,
     required this.onToggleMinimized,
+    required this.width,
+    required this.previewHeight,
+    this.onResize,
   });
 
   final VoidCallback onClose;
   final bool isMinimized;
   final void Function(double dx, double dy) onMove;
   final VoidCallback onToggleMinimized;
+  final double width;
+  final double previewHeight;
+  final void Function(double dx, double dy)? onResize;
 
   Future<void> _didTapUpload(BuildContext context) async {
     final viewModel = context.read<CameraRecordingViewModel>();
@@ -129,6 +155,27 @@ class _CameraRecordingCard extends StatelessWidget {
     final uploadAsset = locator<UploadAssetUseCase>();
     final uploadQueue = locator<UploadAssetQueueUseCase>();
     final commentId = viewModel.pendingCommentId;
+    final session = context.read<ScreenCommentSession>();
+    final unsavedDraft = session.unsavedCommentDraftFor(commentId);
+    if (commentId.isNotEmpty && unsavedDraft.isNotEmpty) {
+      try {
+        await locator<UpdateScreenCommentUseCase>().execute(
+          commentId: commentId,
+          body: unsavedDraft,
+          updateMask: const ['body'],
+        );
+        session.markActiveCommentSaved();
+      } catch (error) {
+        if (!context.mounted) {
+          return;
+        }
+        viewModel.didFailPreparingUploadDialog(error.toString());
+        return;
+      }
+    }
+    if (!context.mounted) {
+      return;
+    }
     final batch = await showAssetUploadDialog(
       context,
       jobs: jobs,
@@ -139,7 +186,8 @@ class _CameraRecordingCard extends StatelessWidget {
       lockJob: viewModel.jobId.isNotEmpty,
       filesLocked: true,
       timelineSaveMode: true,
-      showScreenCommentField: viewModel.capturesScreenComment,
+      showScreenCommentField:
+          viewModel.capturesScreenComment && !viewModel.usesPendingCommentUpload,
       initialFiles: files,
       initialTimeOrigin: recording.recordedAt,
       loadFormats: () => locator<ListUploadFormatsUseCase>().execute(),
@@ -242,139 +290,179 @@ class _CameraRecordingCard extends StatelessWidget {
         child: ColoredBox(
           color: theme.resources.solidBackgroundFillColorBase,
           child: SizedBox(
-            width: CameraRecordingOverlay.PANEL_WIDTH,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            width: width,
+            child: Stack(
               children: [
-                GestureDetector(
-                  onPanUpdate: (details) =>
-                      onMove(details.delta.dx, details.delta.dy),
-                  child: ColoredBox(
-                    color: theme.resources.cardBackgroundFillColorSecondary,
-                    child: SizedBox(
-                      height: 40,
-                      child: Row(
-                        children: [
-                          const SizedBox(width: 8),
-                          const Icon(
-                            FluentIcons.gripper_dots_vertical,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 6),
-                          const Expanded(
-                            child: Text(
-                              '카메라 녹화',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (viewModel.recordingElapsedLabel.isNotEmpty) ...[
-                            Text(
-                              '● 녹화 중  ${viewModel.recordingElapsedLabel}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.red,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onPanUpdate: (details) =>
+                          onMove(details.delta.dx, details.delta.dy),
+                      child: ColoredBox(
+                        color: theme.resources.cardBackgroundFillColorSecondary,
+                        child: SizedBox(
+                          height: 40,
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 8),
+                              const Icon(
+                                FluentIcons.gripper_dots_vertical,
+                                size: 16,
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          IconButton(
-                            icon: Icon(
-                              isMinimized
-                                  ? FluentIcons.chevron_down
-                                  : FluentIcons.chevron_up,
-                              size: 12,
-                            ),
-                            onPressed: onToggleMinimized,
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  '카메라 녹화',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (viewModel
+                                  .recordingElapsedLabel
+                                  .isNotEmpty) ...[
+                                Text(
+                                  '● 녹화 중  ${viewModel.recordingElapsedLabel}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              IconButton(
+                                icon: Icon(
+                                  isMinimized
+                                      ? FluentIcons.chevron_down
+                                      : FluentIcons.chevron_up,
+                                  size: 12,
+                                ),
+                                onPressed: onToggleMinimized,
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  FluentIcons.chrome_close,
+                                  size: 12,
+                                ),
+                                onPressed: onClose,
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            icon: const Icon(
-                              FluentIcons.chrome_close,
-                              size: 12,
-                            ),
-                            onPressed: onClose,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                if (!isMinimized)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (viewModel.noticeText.isNotEmpty)
-                          InfoBar(
-                            title: Text(
-                              viewModel.isNoticeError ? '녹화 실패' : '안내',
-                            ),
-                            content: Text(viewModel.noticeText),
-                            severity: viewModel.isNoticeError
-                                ? InfoBarSeverity.error
-                                : InfoBarSeverity.info,
-                          ),
-                        if (viewModel.noticeText.isNotEmpty)
-                          const SizedBox(height: 12),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: SizedBox(
-                            height: CameraRecordingOverlay.PREVIEW_HEIGHT,
-                            child: controller == null
-                                ? const Center(child: ProgressRing())
-                                : CameraPreview(controller),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        if (viewModel.isUploading) ...[
-                          const ProgressBar(),
-                          if (viewModel.noticeText.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              viewModel.noticeText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: theme.resources.textFillColorSecondary,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                        ],
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                    if (!isMinimized)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            FilledButton(
-                              onPressed: viewModel.canStart
-                                  ? viewModel.didTapStart
-                                  : null,
-                              child: const Text('시작'),
-                            ),
-                            Button(
-                              onPressed: viewModel.canStop
-                                  ? viewModel.didTapStop
-                                  : null,
-                              child: const Text('정지'),
-                            ),
-                            FilledButton(
-                              onPressed: viewModel.canUpload
-                                  ? () => _didTapUpload(context)
-                                  : null,
-                              child: Text(viewModel.uploadActionLabel),
-                            ),
-                            if (viewModel.canRetry)
-                              Button(
-                                onPressed: viewModel.didTapRetry,
-                                child: const Text('다시 시도'),
+                            if (viewModel.noticeText.isNotEmpty)
+                              InfoBar(
+                                title: Text(
+                                  viewModel.isNoticeError ? '녹화 실패' : '안내',
+                                ),
+                                content: Text(viewModel.noticeText),
+                                severity: viewModel.isNoticeError
+                                    ? InfoBarSeverity.error
+                                    : InfoBarSeverity.info,
                               ),
+                            if (viewModel.noticeText.isNotEmpty)
+                              const SizedBox(height: 12),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: SizedBox(
+                                height: previewHeight,
+                                child: controller == null
+                                    ? const Center(child: ProgressRing())
+                                    : CameraPreview(controller),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            if (viewModel.isUploading) ...[
+                              const ProgressBar(),
+                              if (viewModel.noticeText.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  viewModel.noticeText,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color:
+                                        theme.resources.textFillColorSecondary,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                            ],
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton(
+                                  onPressed: viewModel.canStart
+                                      ? viewModel.didTapStart
+                                      : null,
+                                  child: const Text('시작'),
+                                ),
+                                Button(
+                                  onPressed: viewModel.canStop
+                                      ? viewModel.didTapStop
+                                      : null,
+                                  child: const Text('정지'),
+                                ),
+                                FilledButton(
+                                  onPressed: viewModel.canUpload
+                                      ? () => _didTapUpload(context)
+                                      : null,
+                                  child: Text(viewModel.uploadActionLabel),
+                                ),
+                                if (viewModel.canRetryPendingComment)
+                                  Button(
+                                    onPressed:
+                                        viewModel.didTapRetryPendingComment,
+                                    child: const Text('코멘트 다시 연결'),
+                                  ),
+                                if (viewModel.canRetry)
+                                  Button(
+                                    onPressed: viewModel.didTapRetry,
+                                    child: const Text('다시 시도'),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
+                  ],
+                ),
+                if (!isMinimized && onResize != null)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onPanUpdate: (details) =>
+                            onResize!(details.delta.dx, details.delta.dy),
+                        child: const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: Align(
+                            alignment: Alignment.bottomRight,
+                            child: Padding(
+                              padding: EdgeInsets.all(3),
+                              child: Icon(
+                                FluentIcons.gripper_bar_horizontal,
+                                size: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
               ],

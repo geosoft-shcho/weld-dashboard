@@ -9,6 +9,18 @@ import '../../navigation/app_coordinator.dart';
 class ScreenCommentSession extends ChangeNotifier {
   static const double _START_X = 24;
   static const double _START_Y = 24;
+  static const double RECORDING_DEFAULT_WIDTH = 340;
+  static const double RECORDING_MIN_WIDTH = 300;
+  static const double RECORDING_MAX_WIDTH = 640;
+  static const double RECORDING_DEFAULT_PREVIEW_HEIGHT = 180;
+  static const double RECORDING_MIN_PREVIEW_HEIGHT = 120;
+  static const double RECORDING_MAX_PREVIEW_HEIGHT = 480;
+  static const double COMMENT_DEFAULT_WIDTH = 420;
+  static const double COMMENT_MIN_WIDTH = 320;
+  static const double COMMENT_MAX_WIDTH = 860;
+  static const double COMMENT_DEFAULT_HEIGHT = 340;
+  static const double COMMENT_MIN_HEIGHT = 240;
+  static const double COMMENT_MAX_HEIGHT = 720;
 
   Object? _owner;
   String _screen = 'collection';
@@ -28,6 +40,21 @@ class ScreenCommentSession extends ChangeNotifier {
   bool _isMinimized = false;
   double _offsetX = _START_X;
   double _offsetY = _START_Y;
+  double _recordingWidth = RECORDING_DEFAULT_WIDTH;
+  double _recordingPreviewHeight = RECORDING_DEFAULT_PREVIEW_HEIGHT;
+
+  bool _isCommentOpen = false;
+  bool _isCommentMinimized = false;
+  double _commentOffsetX = _START_X + RECORDING_DEFAULT_WIDTH + 16;
+  double _commentOffsetY = _START_Y;
+  double _commentWidth = COMMENT_DEFAULT_WIDTH;
+  double _commentHeight = COMMENT_DEFAULT_HEIGHT;
+  String _activeCommentId = '';
+  String _commentDraftBody = '';
+  bool _hasSavedActiveComment = false;
+  int _commentSessionToken = 0;
+  Completer<bool>? _commentCompleter;
+
   int _listReloadToken = 0;
 
   String get screen => _screen;
@@ -39,6 +66,18 @@ class ScreenCommentSession extends ChangeNotifier {
   bool get isMinimized => _isMinimized;
   double get offsetX => _offsetX;
   double get offsetY => _offsetY;
+  double get recordingWidth => _recordingWidth;
+  double get recordingPreviewHeight => _recordingPreviewHeight;
+  bool get isCommentOpen => _isCommentOpen;
+  bool get isCommentMinimized => _isCommentMinimized;
+  double get commentOffsetX => _commentOffsetX;
+  double get commentOffsetY => _commentOffsetY;
+  double get commentWidth => _commentWidth;
+  double get commentHeight => _commentHeight;
+  String get activeCommentId => _activeCommentId;
+  String get commentDraftBody => _commentDraftBody;
+  bool get hasSavedActiveComment => _hasSavedActiveComment;
+  int get commentSessionToken => _commentSessionToken;
   int get listReloadToken => _listReloadToken;
 
   void bind({
@@ -199,6 +238,129 @@ class ScreenCommentSession extends ChangeNotifier {
   void didMove(double dx, double dy) {
     _offsetX = (_offsetX + dx).clamp(0, 1200);
     _offsetY = (_offsetY + dy).clamp(0, 800);
+    notifyListeners();
+  }
+
+  void didResizeRecording(double dx, double dy) {
+    _recordingWidth = (_recordingWidth + dx).clamp(
+      RECORDING_MIN_WIDTH,
+      RECORDING_MAX_WIDTH,
+    );
+    _recordingPreviewHeight = (_recordingPreviewHeight + dy).clamp(
+      RECORDING_MIN_PREVIEW_HEIGHT,
+      RECORDING_MAX_PREVIEW_HEIGHT,
+    );
+    notifyListeners();
+  }
+
+  Future<bool> openCommentOverlay({AppCoordinator? coordinator}) {
+    final prev = _commentCompleter;
+    if (prev != null && !prev.isCompleted) {
+      prev.complete(false);
+    }
+    if (coordinator != null) {
+      didSyncFromCoordinator(coordinator);
+    }
+    final completer = Completer<bool>();
+    _commentCompleter = completer;
+    _activeCommentId = '';
+    _commentDraftBody = '';
+    _hasSavedActiveComment = false;
+    _isCommentOpen = true;
+    _isCommentMinimized = false;
+    _commentSessionToken += 1;
+    notifyListeners();
+    return completer.future;
+  }
+
+  void openCommentForRecording({required String commentId}) {
+    final prev = _commentCompleter;
+    if (prev != null && !prev.isCompleted) {
+      prev.complete(false);
+    }
+    _commentCompleter = null;
+    _activeCommentId = commentId;
+    _commentDraftBody = '';
+    _hasSavedActiveComment = false;
+    _isCommentOpen = true;
+    _isCommentMinimized = false;
+    _commentOffsetX = (_offsetX + _recordingWidth + 16).clamp(0, 1200);
+    _commentOffsetY = _offsetY.clamp(0, 800);
+    _commentSessionToken += 1;
+    notifyListeners();
+  }
+
+  void closeCommentOverlay({bool didSave = false}) {
+    if (!_isCommentOpen && _commentCompleter == null) {
+      return;
+    }
+    _isCommentOpen = false;
+    _isCommentMinimized = false;
+    _activeCommentId = '';
+    _commentDraftBody = '';
+    _hasSavedActiveComment = false;
+    final completer = _commentCompleter;
+    _commentCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(didSave);
+    }
+    notifyListeners();
+  }
+
+  void closeCommentForRecording(String commentId) {
+    if (commentId.isEmpty || _activeCommentId != commentId) {
+      return;
+    }
+    closeCommentOverlay(didSave: _hasSavedActiveComment);
+  }
+
+  bool hasCommentContentFor(String commentId) {
+    if (commentId.isEmpty || _activeCommentId != commentId) {
+      return false;
+    }
+    return _hasSavedActiveComment || _commentDraftBody.trim().isNotEmpty;
+  }
+
+  String unsavedCommentDraftFor(String commentId) {
+    if (commentId.isEmpty || _activeCommentId != commentId) {
+      return '';
+    }
+    return _commentDraftBody.trim();
+  }
+
+  void didChangeCommentDraft(String text) {
+    _commentDraftBody = text;
+  }
+
+  void markActiveCommentSaved({bool close = false}) {
+    _hasSavedActiveComment = true;
+    if (close) {
+      closeCommentOverlay(didSave: true);
+      return;
+    }
+    notifyListeners();
+  }
+
+  void didToggleCommentMinimized() {
+    _isCommentMinimized = !_isCommentMinimized;
+    notifyListeners();
+  }
+
+  void didMoveComment(double dx, double dy) {
+    _commentOffsetX = (_commentOffsetX + dx).clamp(0, 1200);
+    _commentOffsetY = (_commentOffsetY + dy).clamp(0, 800);
+    notifyListeners();
+  }
+
+  void didResizeComment(double dx, double dy) {
+    _commentWidth = (_commentWidth + dx).clamp(
+      COMMENT_MIN_WIDTH,
+      COMMENT_MAX_WIDTH,
+    );
+    _commentHeight = (_commentHeight + dy).clamp(
+      COMMENT_MIN_HEIGHT,
+      COMMENT_MAX_HEIGHT,
+    );
     notifyListeners();
   }
 }

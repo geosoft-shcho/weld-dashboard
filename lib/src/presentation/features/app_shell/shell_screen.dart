@@ -253,6 +253,7 @@ class _ShellScreenState extends State<ShellScreen> {
           ),
         ),
         const _ShellCameraRecordingHost(),
+        const _ShellScreenCommentHost(),
       ],
     );
   }
@@ -723,6 +724,10 @@ class _ShellCameraRecordingHost extends StatelessWidget {
         capturesScreenComment: session.capturesScreenComment,
         takeScreenCommentContext: session.takeContext,
         onRecordingStarted: session.didBeginRecording,
+        onPendingCommentCreated: (commentId) =>
+            session.openCommentForRecording(commentId: commentId),
+        onPendingCommentFinished: session.closeCommentForRecording,
+        hasCommentContent: session.hasCommentContentFor,
         onUploaded: session.refreshAfterUpload,
         onRecordingPlaced: session.placeRecording,
         onUploadCompleted: session.didUploadCompleted,
@@ -730,6 +735,40 @@ class _ShellCameraRecordingHost extends StatelessWidget {
         isMinimized: session.isMinimized,
         onMove: session.didMove,
         onToggleMinimized: session.didToggleMinimized,
+        width: session.recordingWidth,
+        previewHeight: session.recordingPreviewHeight,
+        onResize: session.didResizeRecording,
+      ),
+    );
+  }
+}
+
+class _ShellScreenCommentHost extends StatelessWidget {
+  const _ShellScreenCommentHost();
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = context.select<ScreenCommentSession, bool>(
+      (session) => session.isCommentOpen,
+    );
+    if (!isOpen) {
+      return const SizedBox.shrink();
+    }
+    final session = context.watch<ScreenCommentSession>();
+    return Positioned(
+      left: session.commentOffsetX,
+      top: session.commentOffsetY,
+      child: ScreenCommentOverlay(
+        key: ValueKey('comment-overlay|${session.commentSessionToken}'),
+        session: session,
+        commentId: session.activeCommentId,
+        width: session.commentWidth,
+        height: session.commentHeight,
+        isMinimized: session.isCommentMinimized,
+        onMove: session.didMoveComment,
+        onResize: session.didResizeComment,
+        onToggleMinimized: session.didToggleCommentMinimized,
+        onClose: session.closeCommentOverlay,
       ),
     );
   }

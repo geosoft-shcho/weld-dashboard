@@ -806,7 +806,7 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
             enabled: !_isUploading,
           ),
         ),
-        if (widget.showScreenCommentField) ...[
+        if (widget.showScreenCommentField && !_uploadsToComment) ...[
           const SizedBox(height: 12),
           InfoLabel(
             label: '화면 코멘트',
