@@ -1,14 +1,13 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../domain/entities/screen_comment.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
+import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/catalog_lookup_table.dart';
 import '../../navigation/app_coordinator.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
-import 'edit_screen_comment_dialog.dart';
 import 'screen_comment_binder.dart';
 import 'screen_comment_session.dart';
 
@@ -69,11 +68,83 @@ class _AllCommentsTableBody extends StatefulWidget {
 }
 
 class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
+  final Set<String> _selectedIds = {};
+  bool _isDeletingSelected = false;
+
   @override
   void didUpdateWidget(covariant _AllCommentsTableBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.reloadCount != widget.reloadCount) {
+      _selectedIds.clear();
       context.read<ScreenCommentListViewModel>().loadComments();
+    }
+  }
+
+  void _didToggleSelected(String commentId, bool? checked) {
+    setState(() {
+      if (checked == true) {
+        _selectedIds.add(commentId);
+      } else {
+        _selectedIds.remove(commentId);
+      }
+    });
+  }
+
+  void _didSetAllSelection(List<String> selectableIds, bool checked) {
+    setState(() {
+      if (checked) {
+        _selectedIds.addAll(selectableIds);
+      } else {
+        _selectedIds.removeAll(selectableIds);
+      }
+    });
+  }
+
+  Future<void> _didTapDeleteSelected(
+    BuildContext context,
+    ScreenCommentListViewModel viewModel,
+    List<String> ids,
+  ) async {
+    if (ids.isEmpty || _isDeletingSelected) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ContentDialog(
+        title: Text('선택한 코멘트 ${ids.length}개를 지울까요?'),
+        content: const Text('코멘트만 지웁니다. 녹화 파일은 남습니다.'),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('지우기'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() {
+      _isDeletingSelected = true;
+    });
+    try {
+      await viewModel.deleteComments(commentIds: ids);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _selectedIds.removeAll(ids);
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDeletingSelected = false;
+        });
+      }
     }
   }
 
@@ -81,82 +152,86 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
   Widget build(BuildContext context) {
     final viewModel = context.watch<ScreenCommentListViewModel>();
     final comments = viewModel.comments;
+    final selectableIds = [
+      for (final comment in comments)
+        if (comment.commentId.isNotEmpty && !comment.isDeleted)
+          comment.commentId,
+    ];
+    final selectedSelectableIds = [
+      for (final id in selectableIds)
+        if (_selectedIds.contains(id)) id,
+    ];
+    final bool? allChecked = selectableIds.isEmpty
+        ? false
+        : selectedSelectableIds.isEmpty
+        ? false
+        : selectedSelectableIds.length == selectableIds.length
+        ? true
+        : null;
+
     return CatalogLookupFrame(
       filters: const [],
-      tableHeader: Text(
-        '코멘트 검색 결과 ${comments.length}건',
-        style: const TextStyle(fontSize: 12),
+      tableHeader: Row(
+        children: [
+          Text(
+            '코멘트 관리 검색 결과 ${viewModel.totalCount}건',
+            style: const TextStyle(fontSize: 12),
+          ),
+          const Spacer(),
+          if (selectedSelectableIds.isNotEmpty)
+            Button(
+              onPressed: _isDeletingSelected
+                  ? null
+                  : () => _didTapDeleteSelected(
+                        context,
+                        viewModel,
+                        selectedSelectableIds,
+                      ),
+              child: Text(
+                '${selectedSelectableIds.length}개 삭제',
+                style: const TextStyle(color: AppTheme.STATUS_ERROR),
+              ),
+            ),
+        ],
       ),
       body: CatalogLookupTable(
-        headers: const ['ID', '내용', '화면', '파일 ID', '작성자', '생성'],
-        columnFlexes: const [8, 36, 8, 10, 10, 12],
+        headers: const ['ID', '내용', '답글', '화면', '작성자', '생성'],
+        columnFlexes: const [7, 36, 6, 9, 11, 13],
+        leadingHeader: Checkbox(
+          checked: allChecked,
+          onChanged: selectableIds.isEmpty || _isDeletingSelected
+              ? null
+              : (value) => _didSetAllSelection(selectableIds, value == true),
+        ),
+        leadingBuilder: (context, index) {
+          final comment = comments[index];
+          final canSelect =
+              comment.commentId.isNotEmpty && !comment.isDeleted;
+          return Checkbox(
+            checked: _selectedIds.contains(comment.commentId),
+            onChanged: !canSelect || _isDeletingSelected
+                ? null
+                : (value) => _didToggleSelected(comment.commentId, value),
+          );
+        },
         emptyTitle: '코멘트가 없습니다',
+        isLoadingMore: viewModel.isLoadingMore,
+        onNearEnd: viewModel.didScrollNearEnd,
+        onRowTap: (index) => context
+            .read<AppCoordinator>()
+            .didTapOpenCommentDetail(comments[index].commentId),
         rows: [
           for (final comment in comments)
             [
               comment.commentId.isEmpty ? '—' : comment.commentId,
-              comment.body.trim().isEmpty ? '(내용 없음)' : comment.body.trim(),
+              comment.displayBody,
+              '${comment.replyCount}',
               comment.contextScreen.isEmpty ? '—' : comment.contextScreen,
-              comment.contextMediaAssetId.isEmpty
-                  ? '—'
-                  : comment.contextMediaAssetId,
               authorDisplayLabel(comment.createdByDisplayName),
               DashboardFormatters.dateTime(comment.createdAt),
             ],
         ],
-        actionsHeader: '동작',
-        actionsBuilder: (context, index) {
-          final comment = comments[index];
-          final assetId = comment.contextMediaAssetId;
-          final isBusy = viewModel.isBusy(comment.commentId);
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Button(
-                onPressed: isBusy
-                    ? null
-                    : () => _didTapEdit(context, viewModel, comment),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(FluentIcons.edit, size: 12),
-                    SizedBox(width: 6),
-                    Text('수정'),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Button(
-                onPressed: assetId.isEmpty
-                    ? null
-                    : () => context
-                          .read<AppCoordinator>()
-                          .didTapOpenAssetDetail(assetId),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(FluentIcons.open_file, size: 12),
-                    SizedBox(width: 6),
-                    Text('파일 상세'),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
       ),
     );
-  }
-
-  Future<void> _didTapEdit(
-    BuildContext context,
-    ScreenCommentListViewModel viewModel,
-    ScreenComment comment,
-  ) async {
-    final body = await showEditScreenCommentDialog(context, comment);
-    if (body == null || !context.mounted) {
-      return;
-    }
-    await viewModel.updateBody(commentId: comment.commentId, body: body);
   }
 }

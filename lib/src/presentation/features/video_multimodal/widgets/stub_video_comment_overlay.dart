@@ -6,7 +6,7 @@ import '../comment_board_marks.dart';
 import 'multimodal_studio_palette.dart';
 import 'video_frame_mark_layer.dart';
 
-/// 오른쪽 드래그로 박스를 그리고 ViewModel 스텁에만 남긴다. 좌표는 CreateComment에 안 넣는다.
+/// 오른쪽 드래그로 Stage 영상 위 영역(0~1)을 지정하고 서버 locator 박스를 표시한다.
 class StubVideoCommentOverlay extends StatefulWidget {
   const StubVideoCommentOverlay({
     super.key,
@@ -44,7 +44,7 @@ class _StubVideoCommentOverlayState extends State<StubVideoCommentOverlay> {
         return Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
-            if (event.buttons != kSecondaryMouseButton) {
+            if ((event.buttons & kSecondaryMouseButton) == 0) {
               return;
             }
             if (frame.isEmpty || !frame.contains(event.localPosition)) {

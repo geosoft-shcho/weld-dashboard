@@ -22,13 +22,59 @@ class CommentBoardMark {
   final String chartUnit;
 }
 
-/// playheadNs가 있는 코멘트만 보드 마커로 만든다.
+/// 관계 코멘트(targets 2개: clipId → clipId)를 타임라인 연결선으로 그리기 위한 모델.
+class CommentRelationLink {
+  const CommentRelationLink({
+    required this.commentId,
+    required this.fromClipId,
+    required this.toClipId,
+    this.label = '',
+  });
+
+  final String commentId;
+  final String fromClipId;
+  final String toClipId;
+  final String label;
+}
+
+/// targets가 2개 이상이고 두 대상의 clipId가 모두 있는 관계 코멘트를 연결선 목록으로 변환한다.
+List<CommentRelationLink> commentRelationLinksFromComments(
+  List<ScreenComment> comments,
+) {
+  final links = <CommentRelationLink>[];
+  for (final comment in comments) {
+    if (comment.isDeleted || comment.targets.length < 2) {
+      continue;
+    }
+    final fromClipId = comment.targets[0].clipId;
+    final toClipId = comment.targets[1].clipId;
+    if (fromClipId.isEmpty || toClipId.isEmpty) {
+      continue;
+    }
+    links.add(
+      CommentRelationLink(
+        commentId: comment.commentId,
+        fromClipId: fromClipId,
+        toClipId: toClipId,
+        label: comment.displayBody,
+      ),
+    );
+  }
+  return links;
+}
+
+/// placements·timeline targets 우선, 없으면 context 재생 위치로 보드 마커를 만든다.
 List<CommentBoardMark> commentBoardMarksFromComments(
   List<ScreenComment> comments,
 ) {
   final marks = <CommentBoardMark>[];
   for (final comment in comments) {
-    final playheadNs = comment.playheadNs;
+    final fromTargets = screenCommentPlaybackFromTargets(
+      targets: comment.targets,
+      placements: comment.placements,
+    );
+    final clipId = fromTargets?.clipId ?? comment.playClipId;
+    final playheadNs = fromTargets?.playheadNs ?? comment.playheadNs;
     if (playheadNs == null) {
       continue;
     }
@@ -37,14 +83,14 @@ List<CommentBoardMark> commentBoardMarksFromComments(
       CommentBoardMark(
         commentId: comment.commentId,
         startSeconds: startSeconds,
-        clipId: comment.playClipId,
+        clipId: clipId,
         chartKind: comment.chartKind,
         chartChannel: comment.chartChannel,
         chartUnit: comment.chartUnit,
         tooltipText: commentBoardMarkTooltipText(
-          body: comment.body,
+          body: comment.displayBody,
           startSeconds: startSeconds,
-          clipId: comment.playClipId,
+          clipId: clipId,
           authorDisplayName: comment.createdByDisplayName,
           chartChannel: comment.chartChannel,
           chartUnit: comment.chartUnit,
@@ -160,7 +206,29 @@ Map<String, List<int>> timeseriesCommentMarkTimesByChannel(
   return byChannel;
 }
 
-/// Stage 로컬 스텁 박스. CreateComment에는 넣지 않는다.
+/// 클립 구간 [clipStartNs, clipEndNs] 안으로 시점을 클램핑한 clip_range target을 만든다.
+ScreenCommentTarget clipRangeCommentTarget({
+  required String clipId,
+  required double seconds,
+  String clipStartNs = '',
+  String clipEndNs = '',
+  Map<String, Object?> locator = const <String, Object?>{},
+}) {
+  var ns = int.tryParse(nanosecondsFromSeconds(seconds)) ?? 0;
+  final start = int.tryParse(clipStartNs);
+  final end = int.tryParse(clipEndNs);
+  if (start != null && end != null && start <= end) {
+    ns = ns.clamp(start, end);
+  }
+  return ScreenCommentTarget.clipRangePoint(
+    clipId: clipId,
+    timelineStartNs: ns,
+    timelineEndNs: ns,
+    locator: locator,
+  );
+}
+
+/// Stage 영상 위 0~1 정규화 영역 박스.
 class StubVideoCommentBox {
   const StubVideoCommentBox({
     required this.left,
@@ -176,4 +244,115 @@ class StubVideoCommentBox {
   final double width;
   final double height;
   final double playheadSeconds;
+}
+
+/// 서버 코멘트 목록에서 [clipId]와 [playheadSeconds]에 해당하는
+/// `targets[].locator`(x, y, width, height) 박스를 뽑는다.
+///
+/// [toleranceSeconds] 이내이거나 [selectedCommentId]와 일치하면 포함한다.
+List<StubVideoCommentBox> stageCommentBoxesFromComments({
+  required List<ScreenComment> comments,
+  required String clipId,
+  required double playheadSeconds,
+  String selectedCommentId = '',
+  double toleranceSeconds = 1.0,
+}) {
+  if (clipId.isEmpty) {
+    return const [];
+  }
+  final result = <StubVideoCommentBox>[];
+  for (final comment in comments) {
+    final locator = _firstBoxLocator(comment.targets);
+    if (locator == null) {
+      continue;
+    }
+    final range = _commentClipRangeNs(comment, clipId);
+    if (range == null) {
+      continue;
+    }
+    final startSec = secondsFromNanoseconds('${range.startNs}');
+    final endSec = secondsFromNanoseconds('${range.endNs}');
+    final isSelected =
+        selectedCommentId.isNotEmpty && comment.commentId == selectedCommentId;
+    if (!isSelected &&
+        (playheadSeconds < startSec - toleranceSeconds ||
+            playheadSeconds > endSec + toleranceSeconds)) {
+      continue;
+    }
+    result.add(
+      StubVideoCommentBox(
+        left: locator.x,
+        top: locator.y,
+        width: locator.width,
+        height: locator.height,
+        playheadSeconds: startSec,
+      ),
+    );
+  }
+  return result;
+}
+
+({double x, double y, double width, double height})? _firstBoxLocator(
+  List<ScreenCommentTarget> targets,
+) {
+  for (final target in targets) {
+    if (target.kind != ScreenCommentTargetKind.asset &&
+        target.kind != ScreenCommentTargetKind.clipRange) {
+      continue;
+    }
+    final x = _unitDouble(target.locator['x']);
+    final y = _unitDouble(target.locator['y']);
+    final width = _unitDouble(target.locator['width']);
+    final height = _unitDouble(target.locator['height']);
+    if (x == null || y == null || width == null || height == null) {
+      continue;
+    }
+    if (width <= 0 || height <= 0) {
+      continue;
+    }
+    return (
+      x: x.clamp(0.0, 1.0),
+      y: y.clamp(0.0, 1.0),
+      width: width.clamp(0.0, 1.0),
+      height: height.clamp(0.0, 1.0),
+    );
+  }
+  return null;
+}
+
+({int startNs, int endNs})? _commentClipRangeNs(
+  ScreenComment comment,
+  String clipId,
+) {
+  for (final placement in comment.placements) {
+    if (placement.clipId == clipId) {
+      final end = placement.timelineEndNs >= placement.timelineStartNs
+          ? placement.timelineEndNs
+          : placement.timelineStartNs;
+      return (startNs: placement.timelineStartNs, endNs: end);
+    }
+  }
+  for (final target in comment.targets) {
+    if (target.kind == ScreenCommentTargetKind.clipRange &&
+        target.clipId == clipId &&
+        target.startNs != null) {
+      final start = target.startNs!;
+      final rawEnd = target.endNs ?? start;
+      return (startNs: start, endNs: rawEnd >= start ? rawEnd : start);
+    }
+  }
+  if (comment.playClipId == clipId && comment.playheadNs != null) {
+    return (startNs: comment.playheadNs!, endNs: comment.playheadNs!);
+  }
+  return null;
+}
+
+double? _unitDouble(Object? raw) {
+  if (raw is num) {
+    return raw.toDouble();
+  }
+  if (raw is String) {
+    return double.tryParse(raw.trim());
+  }
+  return null;
 }

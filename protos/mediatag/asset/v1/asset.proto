@@ -11,6 +11,11 @@
 // 최초 작성: 2026-09-29
 //
 // 수정 이력:
+//   2026-12-09  geosoft-Server: ListCommentsResponse.total_count — 조건에 맞는 원 코멘트 전체 건수(코멘트 관리 목록 쪽 표시)
+//   2026-12-08  geosoft-Server: 코멘트 대상 · 스레드(tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md) — Comment notes · targets(두 개까지) ·
+//                parent_comment_id(답글) · label_value_id(관계 종류 · 답변 평가) · reply_count · deleted_at, 녹화 대기, UpdateComment update_mask,
+//                ListComments asset_id · comment_id 뜻 바꿈(대상 · 답글), clip_id · inspection · relations_only · include_pending.
+//                Asset.parent_asset_id(사람이 정하는 부모)
 //   2026-11-27  geosoft-Server: 코멘트를 글만으로 만들 수 있다 — CreateComment audio_asset_id 선택(0이면 body 필수, STT 없음), ListComments 조건 없으면 전체 · comment_id(그 코멘트를 보며 단 코멘트)
 //   2026-11-17  geosoft-Server: 응답에 created_by · updated_by(mediatag.auth.v1.Author) — 만든 · 고친 사람
 //   2026-11-16  geosoft-Server: Asset.postprocess · Comment.stt를 mediatag.run.v1.Run으로(PostprocessRun · PostprocessStatus 지움),
@@ -65,7 +70,8 @@ service AssetService {
   // Asset 목록(페이지 · kind · 부모 · 작업 필터). 작업의 첨부 목록은 job.job_id로(pass_ids에 패스).
   rpc ListAssets(ListAssetsRequest) returns (ListAssetsResponse);
   rpc GetAsset(GetAssetRequest) returns (GetAssetResponse);
-  // 사람이 정하는 칸을 고친다(update_mask: subject, situation, recorded_at). 글은 빈 글로 보내면 지운다. 파일 · 종류는 못 고친다.
+  // 사람이 정하는 칸을 고친다(update_mask: subject, situation, recorded_at, data_type_id, parent_asset_id). 글은 빈 글로 보내면 지운다. 파일 · 종류는 못 고친다.
+  // parent_asset_id: 도구 파생이면 FailedPrecondition, 고리면 InvalidArgument. 정하면 이 Asset과 후손을 부모가 붙은 작업들에 붙인다(해제는 첨부 그대로).
   // recorded_at(기록 시작 시각 — 틀린 촬영 시각 · timeOrigin 바로잡기): 표준화본도 같은 만큼 옮기고, 그 자료의 자동 배치 클립 중
   // 사람이 손대지 않은 것(옮기거나 고치거나 라벨 · 설명 · 관계를 붙이지 않은 것)을 지운 뒤 후처리를 다시 걸어 새 시각으로 놓는다
   // (replace_run_id). 사람이 손댄 클립은 그대로 둔다. 비울 수는 없다.
@@ -102,18 +108,23 @@ service AssetService {
   // Clip이나 매칭된 성적서 세트가 쓰는 첨부면 FailedPrecondition.
   rpc DetachAsset(DetachAssetRequest) returns (DetachAssetResponse);
 
-  // 화면 코멘트 = 웹캠 녹화 1회(tacit docs/설계/화면 코멘트(웹캠 녹화) 설계.md). 녹화를 POST /assets로 올린 뒤 만든다.
-  // 만들면 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
-  // 녹화 없이 글(body)만 남길 수도 있다(audio_asset_id 0) — 그때는 STT를 걸지 않는다(stt 비어 있음).
-  // 녹화도 글도 없거나, 영상만 있거나, 녹화가 같은 작업에 첨부되지 않았거나, 음성 · 영상 종류가 틀리거나, context 모양이 틀리면 InvalidArgument.
+  // 코멘트 = 말(notes · 녹음 · 녹화) + 가리키는 곳(targets, 두 개까지). 설계: tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md
+  // 녹화가 있으면(audio_asset_id) 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
+  // 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id만(대상 · 라벨은 InvalidArgument).
+  // InvalidArgument: 영상만 있음, 녹화가 단 작업의 첨부가 아님, 음성 · 영상 종류가 틀림, 녹화가 있는데 context가 비었거나 모양이 틀림,
+  //   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 라벨이 relation(대상 둘) · feedback(대상 0~1) 묶음 규칙에 안 맞음.
   // STT를 맡기지 못해도(도구 꺼짐 등) 코멘트는 만들고 stt_run_id가 0이다.
   rpc CreateComment(CreateCommentRequest) returns (CreateCommentResponse);
-  // 글(body)만 고친다. 녹화 · context는 고치지 않는다. 녹화 없는 코멘트의 글을 비우면 InvalidArgument(DeleteComment로 지운다).
+  // update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context. 마스크가 비면 예전처럼 body만.
+  // 녹화는 고치지 않는다. 답글의 targets · label_value_id는 InvalidArgument.
   rpc UpdateComment(UpdateCommentRequest) returns (UpdateCommentResponse);
-  // 작업(패스)의 코멘트, 또는 그 에셋을 연 채(context의 media) 남긴 코멘트, 조건이 없으면 전체. 만든 순서 거꾸로(최신 먼저).
+  // 코멘트 한 건(답글 · 녹화 대기 · 지운 코멘트도). 없으면 NotFound. placements는 비어 있다(ListComments include_placements로).
+  rpc GetComment(GetCommentRequest) returns (GetCommentResponse);
+  // 조건(모두 AND): 작업(단 곳 또는 대상의 작업) · 패스 · 대상(에셋 · 클립 · 검사 행) · 답글(comment_id). 조건이 없으면 전체.
+  // 답글이 아닌 원 코멘트만 준다(답글은 comment_id로, 오래된 것 먼저). 원 코멘트는 최신 먼저. 녹화 대기는 include_pending일 때만.
   rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
-  // 코멘트 행을 실제로 지운다. 녹화 에셋은 남는다(첨부된 파일). 녹화를 지우려면 이것부터 — DeleteAsset · DetachAsset은
-  // 코멘트가 쓰는 녹화면 FailedPrecondition이다.
+  // 코멘트를 지운다. 답글이 있으면 행을 남기고 deleted_at을 채운 뒤 글 · 녹화 연결을 비운다(답글은 그대로). 녹화 에셋은 남는다.
+  // DeleteAsset · DetachAsset은 코멘트가 쓰는 녹화면 FailedPrecondition이다.
   rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
 }
 
@@ -165,6 +176,13 @@ message Asset {
   // 데이터 유형(WorkService.ListDataTypes) — 공사가 확인하는 단위(앞 깊이 영상 …). 0 = 미지정(커버리지에 들지 않음). 업로드 때
   // metadata dataTypeId로 고르거나, 안 고르면 종류 · 파일 이름 조건이 맞는 유형이 하나뿐일 때 서버가 붙인다. 표준화 파생은 원본 유형을 물려받는다.
   int64 data_type_id = 22;
+  // 무엇으로 만들었나(부모는 하나, 0 = 없음). 도구 파생은 provenance.parent_asset_id와 같다. 밖에서 만들어 올린 파생(영상에서 뽑은 포즈 · 자막)은
+  // 사람이 정한다 — 업로드 metadata parentAssetId 또는 UpdateAsset(update_mask parent_asset_id, 0이면 해제). 도구 파생은 못 바꾼다(FailedPrecondition).
+  // 정하면 이 Asset과 후손이 부모가 붙은 작업들에 붙는다. 부모가 있으면 수집량에 세지 않는다(표준화본 · 잘라 낸 PDF는 원본 대신 셈).
+  int64 parent_asset_id = 23;
+  // 응답 전용: ListAssets query가 처음 걸린 칸 — asset_id · file_name · source_path · subject · situation · channel · data_type ·
+  // equipment · job(붙은 작업의 공통키 · 공사 · 품목 · 이음부 · 작업자). query가 없으면 빈값
+  string matched = 24;
 }
 
 message DisplayField {
@@ -200,7 +218,7 @@ message ListAssetsRequest {
   string file_name = 5;      // 파일 이름 부분 일치(대소문자 무시)
   int64 equipment_id = 6;    // 그 장비가 기록한 것
   bool unattached_only = 7;  // 어느 작업에도 첨부(job_asset)되지 않은 것 — 작업 미지정
-  string query = 8;          // 부분 일치(대소문자 무시): 파일 이름 · 원본 위치. 숫자면 그 번호의 Asset도. 비면 전체
+  string query = 8;          // 부분 일치(대소문자 무시): DB 글자 칸 전부(Asset.matched에 걸린 칸). 숫자면 그 번호의 Asset도. 비면 전체
   AssetJobFilter job = 9;    // 작업으로 거른다. unattached_only와 함께 줄 수 없다
   mediatag.run.v1.RunStatus postprocess_status = 10; // 마지막 후처리가 이 상태인 것(FAILED면 다시 돌릴 것). UNSPECIFIED면 거르지 않는다
 }
@@ -238,7 +256,7 @@ message GetAssetResponse {
 
 message UpdateAssetRequest {
   Asset asset = 1;                           // asset.asset_id 필수
-  google.protobuf.FieldMask update_mask = 2; // subject, situation, recorded_at, data_type_id
+  google.protobuf.FieldMask update_mask = 2; // subject, situation, recorded_at, data_type_id, parent_asset_id
 }
 
 message UpdateAssetResponse {
@@ -378,12 +396,12 @@ message UploadFormat {
   reserved 8; // 옛 processing_profile — 성적서인지는 올리는 사람이 고르지 않고 글자 인식 결과로 정한다
 }
 
-// 화면 코멘트. 타임라인 시각과 관계없다.
+// 코멘트 = 말과 가리키는 곳. job_id · pass_id는 단 화면(녹화 첨부 작업), 무엇에 단 것인지는 targets.
 message Comment {
   int64 comment_id = 1;
-  int64 job_id = 2;         // 0 = 작업 없는 화면에서 남김
-  int64 pass_id = 3;        // 0 = 작업 전체
-  string body = 4;          // 녹화에 덧붙인 글. 없으면 빈값. 녹화가 없으면 이것이 코멘트
+  int64 job_id = 2;         // 단 화면의 작업. 0 = 작업 없는 화면에서 남김
+  int64 pass_id = 3;        // 단 화면의 패스. 0 = 작업 전체
+  string body = 4;          // 응답 전용 호환 값: notes의 typed 줄을 이은 글. 새 화면은 notes를 쓴다
   int64 audio_asset_id = 5; // 코멘트를 만든 웹캠 녹화(음성). 0 = 글만
   int64 video_asset_id = 6; // 〃 (영상). 0 = 음성만
   // 녹화 중(글만이면 쓰는 동안) 보던 페이지 상태의 줄들. 줄마다 {t_ms, screen, job_id?, pass_id?, media?, range?, selected?, view?}
@@ -399,16 +417,92 @@ message Comment {
   int64 subtitle_asset_id = 12; // 응답 전용: STT 결과 자막(음성의 파생 Asset). 아직 없으면 0
   mediatag.auth.v1.Author created_by = 13; // 응답 전용 — 만든 사람(비면 사람이 아닌 일). 보내도 무시한다
   mediatag.auth.v1.Author updated_by = 14; // 응답 전용 — 마지막으로 고친 사람
+  repeated CommentNote notes = 15;   // 글 · 타이밍 글 · STT 한 목록(t_ms 순, 시각 없는 줄이 앞)
+  repeated CommentTarget targets = 16; // 무엇에 단 것인가. 순서 = seq(관계면 1 → 2). 비면 화면 자체에 단 코멘트
+  int64 parent_comment_id = 17;      // 답글이면 원 코멘트(한 단계 — 답글에 단 답글은 원 코멘트로 붙는다). 0 = 원 코멘트
+  int32 reply_count = 18;            // 응답 전용 — 답글 수
+  google.protobuf.Timestamp deleted_at = 19; // 응답 전용 — 답글이 있어 남은, 지운 원 코멘트
+  repeated CommentPlacement placements = 20; // 응답 전용, include_placements일 때만 — 에셋 대상이 타임라인 클립에 놓인 자리(놓인 곳마다)
+  int64 label_value_id = 21;         // 코멘트 라벨. 0 = 없음. relation 묶음(관계 종류) = 대상 둘, feedback 묶음(답변 평가) = 대상 0~1
+}
+
+// notes 한 줄. t_ms가 없으면 전체에 대한 글(0은 "녹화 시작 때 쓴 글"이라 다름). end_ms는 stt 줄의 문장 끝.
+// source: typed(사람) · stt(서버가 채움). 보낸 stt 줄이 저장된 stt 줄과 글자 그대로 같지 않으면 서버가 typed로 바꾼다.
+message CommentNote {
+  optional int64 t_ms = 1;   // 녹화 축 ms(녹화 시작 = 0)
+  optional int64 end_ms = 2;
+  string text = 3;           // 비면 InvalidArgument
+  string source = 4;
+}
+
+// 코멘트가 가리키는 곳 하나. 행 하나로 완결(작업 · 종류 · 위치).
+message CommentTarget {
+  // 이 대상의 작업. job · pass · timeline · inspection은 필수, clip · clip_range는 서버가 클립에서 채움, asset은 선택
+  // (주면 그 작업의 첨부여야 하고 그 작업에서만 그 자리에 그림, 비우면 에셋이 놓인 모든 곳). pass는 비우면 패스에서 채움.
+  int64 job_id = 10;
+  oneof target {
+    AssetRange asset = 1;
+    TimelineRange timeline = 2;   // job_id의 타임라인 축
+    int64 clip_id = 3;            // 클립 자체(태그 판정 · 자막 내용)나 관계의 끝
+    InspectionRef inspection = 4; // 성적서 검사 행
+    ClipRange clip_range = 5;     // 요청 전용 — 서버가 asset(그 클립의 파일 축)으로 바꿔 저장한다
+    bool job = 6;                 // 작업 전체(job_id)
+    int64 pass_id = 7;            // 패스 전체
+  }
+}
+
+// 파일 축 위치. 시간은 start_ns · end_ns(첫 프레임 · 첫 샘플이 0, 시점이면 같음, 시간 없는 파일은 비움), 공간은 locator.
+// locator(0~1 비율 · 좌상단 원점, 쪽은 1부터):
+//   영상 · 이미지: {x, y} 점 · {x, y, width, height} 박스(구간 동안 고정)
+//   PDF: {page} · {page, x, y} · {page, x, y, width, height} · {page_start, page_end}
+//   시계열: {channels: ["current_A"]} 열 · {channels, min, max} 값 구간
+//   포인트클라우드: {points: [[x,y,z], …]} · 음성 · 자막: 없음
+message AssetRange {
+  int64 asset_id = 1;
+  optional int64 start_ns = 2;
+  optional int64 end_ns = 3;
+  google.protobuf.Struct locator = 4;
+}
+
+message TimelineRange {
+  int64 start_ns = 1;
+  int64 end_ns = 2;
+}
+
+// 성적서 검사 행 — UpdateReportField와 같은 쌍(Section.table · 행 id).
+message InspectionRef {
+  string table = 1;
+  int64 row_id = 2;
+}
+
+// 타임라인에서 고른 클립 안의 구간(클립보다 짧아도 됨). 클립 구간 밖이면 InvalidArgument.
+// CommentPlacement는 에셋 대상 구간이 클립에 겹친 자리(타임라인 축). 겹친 부분만, 클립 배속 반영.
+message CommentPlacement {
+  int64 clip_id = 1;
+  int64 track_id = 2;
+  int64 timeline_start_ns = 3;
+  int64 timeline_end_ns = 4;
+}
+
+message ClipRange {
+  int64 clip_id = 1;
+  int64 timeline_start_ns = 2;
+  int64 timeline_end_ns = 3;
+  google.protobuf.Struct locator = 4; // 플레이어 위 점 · 박스(그 파일 종류의 locator)
 }
 
 message CreateCommentRequest {
-  int64 job_id = 1;          // 녹화를 시작한 화면의 작업. 0 = 작업 없음
+  int64 job_id = 1;          // 단 화면의 작업. 0 = 작업 없음
   int64 pass_id = 2;         // 0 = 작업 전체. 그 작업의 패스여야 한다
-  string body = 3;           // audio_asset_id가 0이면 필수
-  int64 audio_asset_id = 4;  // 선택(0 = 글만), kind = audio
+  string body = 3;           // 예전 방식: 시각 없는 typed 줄 하나로 바꿔 notes에 넣는다
+  int64 audio_asset_id = 4;  // 선택(0 = 녹화 없음), kind = audio
   int64 video_asset_id = 5;  // 선택, kind = video. audio_asset_id와 함께만
-  google.protobuf.ListValue context = 6; // 필수, 한 줄 이상
+  google.protobuf.ListValue context = 6; // 녹화가 있으면 필수(한 줄 이상), 없으면 선택
   google.protobuf.Timestamp started_at = 7; // 필수
+  repeated CommentNote notes = 8;      // source는 typed만
+  repeated CommentTarget targets = 9;  // 두 개까지
+  int64 parent_comment_id = 10;        // 답글 — 어느 화면에서든 원 코멘트 번호만
+  int64 label_value_id = 11;
 }
 
 message CreateCommentResponse {
@@ -417,28 +511,50 @@ message CreateCommentResponse {
 
 message UpdateCommentRequest {
   int64 comment_id = 1;
-  string body = 2; // 빈 글이면 지운다
+  string body = 2; // update_mask가 비면 이것만 고친다(시각 없는 typed 줄을 바꿈, 빈 글이면 지움)
+  repeated CommentNote notes = 3;
+  repeated CommentTarget targets = 4;
+  int64 label_value_id = 5;
+  google.protobuf.ListValue context = 6;
+  google.protobuf.FieldMask update_mask = 7; // notes, targets, label_value_id, context
 }
 
 message UpdateCommentResponse {
   Comment comment = 1;
 }
 
-// job_id(+pass_id) · asset_id · comment_id 중 하나. 모두 0이면 전체 코멘트(코멘트 관리 화면). 둘 이상 주면 InvalidArgument.
+// 조건은 모두 AND. 모두 비면 전체 코멘트(코멘트 관리 화면).
+message GetCommentRequest {
+  int64 comment_id = 1;
+}
+
+message GetCommentResponse {
+  Comment comment = 1;
+}
+
 message ListCommentsRequest {
-  int64 job_id = 1;
-  int64 pass_id = 2;   // job_id와 함께. 0이면 작업 전체(패스 코멘트 포함)
-  int64 asset_id = 3;  // 그 에셋을 media로 연 줄이 있는 코멘트
+  int64 job_id = 1;    // 그 작업에서 단 것 + 대상이 그 작업에 있는 것 + 작업 없이 단 에셋 대상 중 그 에셋이 이 작업에 첨부된 것
+  // job_id와 함께 — 그 패스 화면에서 단 것 + 대상이 그 패스에 드는 것(pass 대상, 위치가 패스 구간에 걸친 클립 · 타임라인 대상,
+  // 그 패스로 첨부된 에셋 대상)
+  int64 pass_id = 2;
+  int64 asset_id = 3;  // 그 에셋이 대상인 것
   int32 page_size = 4; // 기본 50, 최대 200
   string page_token = 5;
-  // 그 코멘트를 보며(context의 selected에 {comment_id}) 남긴 코멘트 — 코멘트 관리 화면의 "코멘트에 단 코멘트".
-  // ponytail: 답글 관계(FK)가 아니라 보던 화면 기록이다. 원 코멘트를 지워도 남는다. 스레드가 필요하면 parent_comment_id로 간다.
-  int64 comment_id = 6;
+  int64 comment_id = 6; // 그 코멘트의 답글(오래된 것 먼저)
+  int64 clip_id = 7;    // 그 클립이 대상인 것
+  InspectionRef inspection = 8; // 그 검사 행이 대상인 것
+  optional int64 asset_start_ns = 9; // asset_id와 함께 — 이 창(파일 축)과 겹치는 것만. 구간 없는 대상(에셋 전체)은 늘 든다
+  optional int64 asset_end_ns = 10;
+  bool on_timeline = 11;        // job_id와 함께 — 그 작업 타임라인 클립에 놓인 구간의 에셋 대상 코멘트까지
+  bool include_placements = 12; // Comment.placements를 채운다(job_id가 있으면 그 작업 클립만)
+  bool include_pending = 13;    // 녹화 대기(글 · 녹화 · 라벨 없음)도
+  bool relations_only = 14;     // 대상 둘 + 라벨이 있는 것만(관계선 그리기)
 }
 
 message ListCommentsResponse {
   repeated Comment comments = 1;
-  string next_page_token = 2;
+  string next_page_token = 2; // 비어 있으면 마지막 페이지. 값은 건너뛸 건수 — n쪽으로 바로 가려면 (n − 1) × page_size
+  int32 total_count = 3;      // 조건에 맞는 전체 건수(페이지와 상관없음)
 }
 
 message DeleteCommentRequest {

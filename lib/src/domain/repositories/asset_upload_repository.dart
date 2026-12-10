@@ -1,5 +1,6 @@
 import '../entities/asset_upload.dart';
 import '../entities/camera_recording.dart';
+import '../entities/lookup_page.dart';
 import '../entities/screen_comment.dart';
 import '../entities/upload_data_type.dart';
 
@@ -27,6 +28,7 @@ abstract class AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     void Function(double progressPercent)? onProgress,
   });
 
@@ -40,6 +42,7 @@ abstract class AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
   });
 
   /// 앱 관리자·이어 올리기 — PATCH 조각.
@@ -66,6 +69,7 @@ abstract class AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   });
@@ -80,19 +84,54 @@ abstract class AssetUploadRepository {
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
-    required List<Map<String, Object?>> context,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
   });
 
-  /// jobId · assetId · commentId 중 하나만. 모두 비우면 전체.
+  /// 조건은 AND. 모두 비우면 전체.
+  Future<ScreenComment?> getScreenComment({required String commentId});
+
+  Future<LookupPage<ScreenComment>> listScreenCommentsPage({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+    int pageSize = 20,
+    String pageToken = '',
+  });
+
   Future<List<ScreenComment>> listScreenComments({
     String jobId = '',
     String assetId = '',
     String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
   });
 
   Future<ScreenComment> updateScreenComment({
     required String commentId,
-    required String body,
+    String? body,
+    List<ScreenCommentNote>? notes,
+    List<ScreenCommentTarget>? targets,
+    String? labelValueId,
+    List<Map<String, Object?>>? context,
+    List<String> updateMask = const [],
   });
 
   Future<void> deleteScreenComment({required String commentId});

@@ -69,6 +69,29 @@ class ClipKind extends $pb.ProtobufEnum {
   const ClipKind._(super.value, super.name);
 }
 
+/// 누가 놓았나(Clip.origin). 만든 뒤 바뀌지 않는다. provenance와 다르다 — 파일만 놓은 자동 클립은 provenance가 없다(검수할 판단 없음).
+class ClipOrigin extends $pb.ProtobufEnum {
+  static const ClipOrigin CLIP_ORIGIN_UNSPECIFIED =
+      ClipOrigin._(0, _omitEnumNames ? '' : 'CLIP_ORIGIN_UNSPECIFIED');
+  static const ClipOrigin CLIP_ORIGIN_MANUAL =
+      ClipOrigin._(1, _omitEnumNames ? '' : 'CLIP_ORIGIN_MANUAL');
+  static const ClipOrigin CLIP_ORIGIN_AUTO =
+      ClipOrigin._(2, _omitEnumNames ? '' : 'CLIP_ORIGIN_AUTO');
+
+  static const $core.List<ClipOrigin> values = <ClipOrigin>[
+    CLIP_ORIGIN_UNSPECIFIED,
+    CLIP_ORIGIN_MANUAL,
+    CLIP_ORIGIN_AUTO,
+  ];
+
+  static final $core.List<ClipOrigin?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 2);
+  static ClipOrigin? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const ClipOrigin._(super.value, super.name);
+}
+
 /// 클립을 만든 실행이 무엇을 대상으로 돌았는지(ClipProvenance.target_kind).
 class ClipTargetKind extends $pb.ProtobufEnum {
   static const ClipTargetKind CLIP_TARGET_KIND_UNSPECIFIED =

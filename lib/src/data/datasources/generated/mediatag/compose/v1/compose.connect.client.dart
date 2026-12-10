@@ -170,7 +170,7 @@ extension type MediaComposeServiceClient (connect.Transport _transport) {
     );
   }
 
-  /// 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 update_mask "provenance.reviewed".
+  /// 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 여기서 못 한다(ReviewClips) — 고쳐도 검수 상태는 그대로다.
   Future<mediatagcomposev1compose.UpdateClipResponse> updateClip(
     mediatagcomposev1compose.UpdateClipRequest input, {
     connect.Headers? headers,
@@ -198,6 +198,28 @@ extension type MediaComposeServiceClient (connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.MediaComposeService.deleteClip,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// 도구가 만든 클립(provenance 있음)들의 검수를 켜거나 끈다. 한 트랜잭션 — 하나라도 걸리면 아무것도 안 바뀐다:
+  /// 없는 번호 NOT_FOUND, provenance 없는 클립(사람이 놓은 것 · 파일만 놓은 자동 배치) INVALID_ARGUMENT(메시지에 번호).
+  /// 켜면 reviewed_by = 부른 계정 · reviewed_at = 지금, 끄면 둘 다 비운다. 이미 같은 상태인 클립은 건드리지 않는다(처음 검수한 사람 유지).
+  /// 클립의 updated_at · updated_by는 바뀌지 않는다 — 검수는 임베딩할 내용이 아니라 다시 임베딩하지 않는다.
+  /// 고치면서 검수하려면 UpdateClip 뒤에 이것을 부른다. 검수 이력(켜고 끈 사람 · 시각)은 DB 변경 이력에 남는다.
+  Future<mediatagcomposev1compose.ReviewClipsResponse> reviewClips(
+    mediatagcomposev1compose.ReviewClipsRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.MediaComposeService.reviewClips,
       input,
       signal: signal,
       headers: headers,

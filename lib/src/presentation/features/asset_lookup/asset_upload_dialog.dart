@@ -17,6 +17,7 @@ typedef AssetUploadQueueRunner =
       required String jobId,
       required String passId,
       required String equipmentId,
+      required String commentId,
       required List<AssetUploadQueueEntry> entries,
       required void Function(AssetUploadQueueItem item) onItemUpdated,
       required String subject,
@@ -40,6 +41,7 @@ typedef AssetStartTusRunner =
       required String subject,
       required String situation,
       required String dataTypeId,
+      required String commentId,
     });
 
 const _stepLabels = {
@@ -69,6 +71,7 @@ Future<AssetUploadBatchResult?> showAssetUploadDialog(
   bool filesLocked = false,
   bool timelineSaveMode = false,
   bool showScreenCommentField = false,
+  String initialCommentId = '',
 }) {
   return showDialog<AssetUploadBatchResult>(
     context: context,
@@ -90,6 +93,7 @@ Future<AssetUploadBatchResult?> showAssetUploadDialog(
       filesLocked: filesLocked,
       timelineSaveMode: timelineSaveMode,
       showScreenCommentField: showScreenCommentField,
+      initialCommentId: initialCommentId,
     ),
   );
 }
@@ -136,6 +140,7 @@ class _AssetUploadDialog extends StatefulWidget {
     this.filesLocked = false,
     this.timelineSaveMode = false,
     this.showScreenCommentField = false,
+    this.initialCommentId = '',
   });
 
   final List<WorkHistoryItem> jobs;
@@ -155,6 +160,7 @@ class _AssetUploadDialog extends StatefulWidget {
   final bool filesLocked;
   final bool timelineSaveMode;
   final bool showScreenCommentField;
+  final String initialCommentId;
 
   @override
   State<_AssetUploadDialog> createState() => _AssetUploadDialogState();
@@ -179,6 +185,10 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
   bool _isUploading = false;
   int _idSeq = 0;
   AssetUploadBatchResult? _batchResult;
+
+  String get _commentId => widget.initialCommentId.trim();
+
+  bool get _uploadsToComment => _commentId.isNotEmpty;
 
   bool get _usesManagerEnqueue =>
       !widget.timelineSaveMode &&
@@ -567,9 +577,12 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     });
     try {
       final result = await widget.uploadQueue(
-        jobId: _jobId,
-        passId: _passId == jobCommonPassToken ? '' : _passId,
+        jobId: _uploadsToComment ? '' : _jobId,
+        passId: _uploadsToComment
+            ? ''
+            : (_passId == jobCommonPassToken ? '' : _passId),
         equipmentId: _equipmentId,
+        commentId: _commentId,
         subject: _subjectController.text.trim(),
         situation: _situationController.text.trim(),
         entries: [
@@ -623,10 +636,12 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
     try {
       for (final row in _rows) {
         final session = await startTus(
-          jobId: _jobId,
-          passId: row.passId.isEmpty
-              ? (_passId == jobCommonPassToken ? '' : _passId)
-              : row.passId,
+          jobId: _uploadsToComment ? '' : _jobId,
+          passId: _uploadsToComment
+              ? ''
+              : (row.passId.isEmpty
+                    ? (_passId == jobCommonPassToken ? '' : _passId)
+                    : row.passId),
           equipmentId: row.equipmentId.isEmpty ? _equipmentId : row.equipmentId,
           timeOrigin: row.timeNeed == _TimeOriginNeed.notNeeded
               ? null
@@ -635,6 +650,7 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
           subject: subject,
           situation: situation,
           dataTypeId: row.dataTypeId,
+          commentId: _commentId,
         );
         manager.enqueueSession(session: session, file: row.file);
       }
@@ -680,7 +696,9 @@ class _AssetUploadDialogState extends State<_AssetUploadDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.timelineSaveMode ? '타임라인에 업로드' : '파일 업로드';
+    final title = widget.timelineSaveMode
+        ? (_uploadsToComment ? '코멘트에 업로드' : '타임라인에 업로드')
+        : '파일 업로드';
     final primaryLabel = widget.timelineSaveMode ? '저장' : '업로드';
     return ContentDialog(
       title: Text(title),

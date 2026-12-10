@@ -16,6 +16,7 @@ class UpdateClipUseCase {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) {
     if (clipId.isEmpty) {
       throw const JobTimelineException(
@@ -38,7 +39,8 @@ class UpdateClipUseCase {
         assetId != null ||
         labelValueId != null ||
         description != null ||
-        isReviewed != null;
+        isReviewed != null ||
+        sourceClipId != null;
     if (!hasChange) {
       return Future.value();
     }
@@ -51,6 +53,7 @@ class UpdateClipUseCase {
       labelValueId: labelValueId,
       description: description,
       isReviewed: isReviewed,
+      sourceClipId: sourceClipId,
     );
   }
 }

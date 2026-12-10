@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
+import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
 import 'package:weld_dashboard/src/domain/repositories/asset_upload_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/camera_recording_repository.dart';
 import 'package:weld_dashboard/src/domain/use_cases/create_screen_comment_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/delete_screen_comment_use_case.dart';
+import 'package:weld_dashboard/src/domain/use_cases/get_screen_comment_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/list_screen_comments_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/prepare_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_screen_comment_use_case.dart';
@@ -19,6 +21,7 @@ import 'package:weld_dashboard/src/domain/use_cases/release_camera_recording_use
 import 'package:weld_dashboard/src/domain/use_cases/start_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/stop_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/camera_recording_view_model.dart';
+import 'package:weld_dashboard/src/presentation/navigation/app_route_state.dart';
 
 AssetUploadBatchResult _recordingBatch({String screenCommentBody = ''}) {
   return AssetUploadBatchResult(
@@ -54,21 +57,31 @@ void main() {
     final created = await CreateScreenCommentUseCase(upload).execute(
       body: '글만',
       startedAt: DateTime.utc(2026, 11, 27),
-      context: [
-        {'t_ms': 0, 'screen': 'queue'},
-      ],
     );
     expect(created.commentId, '1');
     expect(upload.createdAudioAssetId, '');
     expect(upload.createdBody, '글만');
+    expect(upload.createdContext, isEmpty);
   });
 
-  test('list rejects more than one filter key', () async {
+  test('create passes targets to repository', () async {
     final upload = _CommentUpload();
-    expect(
-      () => ListScreenCommentsUseCase(upload).execute(jobId: '1', assetId: '2'),
-      throwsA(isA<AssetUploadException>()),
+    final targets = [ScreenCommentTarget.clipWhole(clipId: '99')];
+    await CreateScreenCommentUseCase(upload).execute(
+      body: '대상',
+      startedAt: DateTime.utc(2026, 11, 27),
+      targets: targets,
     );
+    expect(upload.createdTargets, targets);
+  });
+
+  test('list allows multiple filter keys as AND', () async {
+    final upload = _CommentUpload();
+    final comments = await ListScreenCommentsUseCase(upload).execute(
+      jobId: '1',
+      assetId: '2',
+    );
+    expect(comments, upload.stored);
   });
 
   test('screen comment stt labels', () {
@@ -260,7 +273,7 @@ void main() {
   });
 
   test(
-    'uploaded recording creates one screen comment after placement',
+    'uploaded recording attaches assets to pending comment without timeline placement',
     () async {
       final upload = _CommentUpload();
       final camera = _IdleCamera();
@@ -274,6 +287,7 @@ void main() {
         releaseCameraRecordingUseCase: ReleaseCameraRecordingUseCase(camera),
         readCameraPreviewHandleUseCase: ReadCameraPreviewHandleUseCase(camera),
         createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
         jobId: '128',
         onUploaded: () async {},
         onRecordingPlaced:
@@ -281,6 +295,7 @@ void main() {
         capturesScreenComment: true,
         takeScreenCommentContext: () => context,
       );
+      viewModel.pendingCommentId = '99';
       viewModel.phase = CameraRecordingPhase.stopped;
       viewModel.recording = CameraRecording(
         recordedAt: DateTime.utc(2026, 11, 5),
@@ -299,13 +314,9 @@ void main() {
         _recordingBatch(screenCommentBody: '설명'),
       );
 
-      expect(upload.createCount, 1);
-      expect(upload.createdContext, context);
-      expect(upload.createdAudioAssetId, '77');
-      expect(upload.createdVideoAssetId, '55');
-      expect(upload.createdBody, '설명');
-      expect(viewModel.noticeText, contains('타임라인에 올렸습니다'));
-      expect(viewModel.noticeText, contains('코멘트도 등록되었습니다'));
+      expect(upload.createCount, 0);
+      expect(viewModel.pendingCommentId, isEmpty);
+      expect(viewModel.noticeText, contains('코멘트에 올렸습니다'));
       expect(viewModel.noticeText, contains('다시 녹화하려면 시작을 누르세요'));
       expect(viewModel.phase, CameraRecordingPhase.ready);
       expect(viewModel.recording, isNull);
@@ -325,6 +336,7 @@ void main() {
         releaseCameraRecordingUseCase: ReleaseCameraRecordingUseCase(camera),
         readCameraPreviewHandleUseCase: ReadCameraPreviewHandleUseCase(camera),
         createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
         jobId: '128',
         onUploaded: () async {},
         onRecordingPlaced:
@@ -364,6 +376,7 @@ void main() {
       releaseCameraRecordingUseCase: ReleaseCameraRecordingUseCase(camera),
       readCameraPreviewHandleUseCase: ReadCameraPreviewHandleUseCase(camera),
       createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+      deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
       jobId: '128',
       passId: '9',
       onUploaded: () async {},
@@ -372,6 +385,7 @@ void main() {
       capturesScreenComment: true,
       takeScreenCommentContext: () => context,
     );
+    viewModel.pendingCommentId = '99';
     viewModel.phase = CameraRecordingPhase.stopped;
     viewModel.recording = CameraRecording(
       recordedAt: DateTime.utc(2026, 11, 5),
@@ -389,10 +403,8 @@ void main() {
 
     await viewModel.didFinishAssetUpload(_recordingBatch());
 
-    expect(upload.createCount, 1);
-    expect(upload.createdPassId, '9');
-    expect(upload.createdContext, context);
-    expect(upload.createdContext.single['screen'], 'quality');
+    expect(upload.createCount, 0);
+    expect(viewModel.pendingCommentId, isEmpty);
   });
 
   test(
@@ -401,6 +413,7 @@ void main() {
       final upload = _CommentUpload();
       final viewModel = ScreenCommentListViewModel(
         listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
         updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
         deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
         args: const ScreenCommentListArgs(jobId: '128'),
@@ -422,14 +435,343 @@ void main() {
       expect(viewModel.comments, isEmpty);
     },
   );
+
+  test(
+    'stage bbox clipRangeCommentTarget clamps timestamp and sends locator',
+    () async {
+      final upload = _CommentUpload();
+      final locator = <String, Object?>{
+        'x': 0.1,
+        'y': 0.2,
+        'width': 0.3,
+        'height': 0.4,
+      };
+      final clampedBefore = clipRangeCommentTarget(
+        clipId: '501',
+        seconds: 1.0,
+        clipStartNs: '5000000000',
+        clipEndNs: '10000000000',
+        locator: locator,
+      );
+      final clampedAfter = clipRangeCommentTarget(
+        clipId: '501',
+        seconds: 15.0,
+        clipStartNs: '5000000000',
+        clipEndNs: '10000000000',
+        locator: locator,
+      );
+      final inRange = clipRangeCommentTarget(
+        clipId: '501',
+        seconds: 7.5,
+        clipStartNs: '5000000000',
+        clipEndNs: '10000000000',
+        locator: locator,
+      );
+
+      expect(clampedBefore.startNs, 5000000000);
+      expect(clampedBefore.endNs, 5000000000);
+      expect(clampedAfter.startNs, 10000000000);
+      expect(clampedAfter.endNs, 10000000000);
+      expect(inRange.kind, ScreenCommentTargetKind.clipRange);
+      expect(inRange.clipId, '501');
+      expect(inRange.startNs, 7500000000);
+      expect(inRange.endNs, 7500000000);
+      expect(inRange.locator, locator);
+
+      await CreateScreenCommentUseCase(upload).execute(
+        jobId: '128',
+        body: '스패터 확인',
+        startedAt: DateTime.utc(2026, 12, 9),
+        targets: [inRange],
+      );
+
+      expect(upload.createdTargets, hasLength(1));
+      expect(upload.createdTargets.single.clipId, '501');
+      expect(upload.createdTargets.single.startNs, 7500000000);
+      expect(upload.createdTargets.single.endNs, 7500000000);
+      expect(upload.createdTargets.single.locator, locator);
+    },
+  );
+
+  test(
+    'stageCommentBoxesFromComments maps server asset.locator by clip and time',
+    () {
+      const comments = [
+        ScreenComment(
+          commentId: '10',
+          body: '박스 코멘트',
+          sttLabel: '',
+          targets: [
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.asset,
+              assetId: '900',
+              startNs: 2000000000,
+              endNs: 2000000000,
+              locator: {
+                'x': 0.25,
+                'y': 0.3,
+                'width': 0.2,
+                'height': 0.15,
+              },
+            ),
+          ],
+          placements: [
+            ScreenCommentPlacement(
+              clipId: '501',
+              trackId: '1',
+              timelineStartNs: 7000000000,
+              timelineEndNs: 7000000000,
+            ),
+          ],
+        ),
+        ScreenComment(
+          commentId: '11',
+          body: '다른 클립 박스',
+          sttLabel: '',
+          targets: [
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.asset,
+              assetId: '901',
+              locator: {'x': 0.1, 'y': 0.1, 'width': 0.2, 'height': 0.2},
+            ),
+          ],
+          placements: [
+            ScreenCommentPlacement(
+              clipId: '999',
+              trackId: '2',
+              timelineStartNs: 7000000000,
+              timelineEndNs: 7000000000,
+            ),
+          ],
+        ),
+      ];
+
+      final atSeven = stageCommentBoxesFromComments(
+        comments: comments,
+        clipId: '501',
+        playheadSeconds: 7.5,
+      );
+      expect(atSeven, hasLength(1));
+      expect(atSeven.single.left, 0.25);
+      expect(atSeven.single.top, 0.3);
+      expect(atSeven.single.width, 0.2);
+      expect(atSeven.single.height, 0.15);
+      expect(atSeven.single.playheadSeconds, 7.0);
+
+      final farAway = stageCommentBoxesFromComments(
+        comments: comments,
+        clipId: '501',
+        playheadSeconds: 12.0,
+      );
+      expect(farAway, isEmpty);
+
+      final farButSelected = stageCommentBoxesFromComments(
+        comments: comments,
+        clipId: '501',
+        playheadSeconds: 12.0,
+        selectedCommentId: '10',
+      );
+      expect(farButSelected, hasLength(1));
+    },
+  );
+
+  test(
+    'reply updateBody and deleteComment reload replies for parentCommentId',
+    () async {
+      final upload = _CommentUpload();
+      final viewModel = ScreenCommentListViewModel(
+        listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        args: const ScreenCommentListArgs(jobId: '128'),
+      );
+
+      await viewModel.loadComments();
+      await viewModel.createReply(parentCommentId: '1', body: '새 답글');
+      expect(upload.createdJobId, isEmpty);
+      expect(upload.createdParentCommentId, '1');
+      expect(upload.createdBody, '새 답글');
+
+      await viewModel.updateBody(
+        commentId: '1',
+        body: '고친 답글',
+        parentCommentId: '1',
+      );
+
+      expect(upload.updatedCommentId, '1');
+      expect(upload.updatedBody, '고친 답글');
+      expect(viewModel.repliesFor('1'), hasLength(1));
+      expect(viewModel.repliesFor('1').single.body, '고친 답글');
+
+      await viewModel.deleteComment(commentId: '1', parentCommentId: '1');
+
+      expect(upload.deletedCommentId, '1');
+      expect(viewModel.repliesFor('1'), isEmpty);
+    },
+  );
+
+  test('AppRouteState parses and serializes /comments/:commentId', () {
+    final list = AppRouteState.tryParse(Uri.parse('/comments'));
+    expect(list?.pane, AppPane.comments);
+    expect(list?.lookupDetailId, isEmpty);
+    expect(list?.toLocation(), '/comments');
+
+    final detail = AppRouteState.tryParse(Uri.parse('/comments/42'));
+    expect(detail?.pane, AppPane.comments);
+    expect(detail?.lookupDetailId, '42');
+    expect(detail?.toLocation(), '/comments/42');
+  });
+
+  test(
+    'ScreenCommentListViewModel avoids duplicate listAll ListComments calls',
+    () async {
+      final upload = _CommentUpload();
+      final viewModel = ScreenCommentListViewModel(
+        listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        args: const ScreenCommentListArgs(listAll: true),
+      );
+
+      await Future.wait([viewModel.loadComments(), viewModel.loadComments()]);
+      expect(upload.listAllCount, 1);
+
+      await viewModel.createReply(parentCommentId: '1', body: '답글');
+      expect(upload.listAllCount, 1);
+
+      await viewModel.updateBody(
+        commentId: '2',
+        body: '답글 수정',
+        parentCommentId: '1',
+      );
+      expect(upload.listAllCount, 1);
+
+      await viewModel.deleteComment(commentId: '2', parentCommentId: '1');
+      expect(upload.listAllCount, 1);
+
+      await viewModel.deleteComments(commentIds: const ['1', '2']);
+      expect(upload.listAllCount, 2);
+    },
+  );
+
+  test(
+    'ScreenCommentListViewModel caches replies and refreshes single comment via GetComment',
+    () async {
+      final upload = _CommentUpload();
+      final viewModel = ScreenCommentListViewModel(
+        getScreenCommentUseCase: GetScreenCommentUseCase(upload),
+        listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        args: const ScreenCommentListArgs(jobId: '1460'),
+      );
+
+      await viewModel.loadComments();
+      await viewModel.loadReplies(parentCommentId: '1');
+      await viewModel.loadReplies(parentCommentId: '1');
+      expect(upload.replyListCount, 1);
+
+      await viewModel.loadReplies(parentCommentId: '1', force: true);
+      expect(upload.replyListCount, 2);
+
+      await viewModel.createReply(parentCommentId: '1', body: '새 답글');
+      expect(upload.replyListCount, 3);
+      expect(upload.getCommentCount, 1);
+    },
+  );
+
+  test(
+    'commentRelationLinksFromComments extracts clip-to-clip links from targets',
+    () {
+      final links = commentRelationLinksFromComments([
+        ScreenComment(
+          commentId: '72',
+          body: 'clip A ↔ clip B',
+          sttLabel: '없음',
+          targets: [
+            ScreenCommentTarget.clipWhole(clipId: '19288'),
+            ScreenCommentTarget.clipWhole(clipId: '19289'),
+          ],
+        ),
+        ScreenComment(
+          commentId: '73',
+          body: '단일 대상',
+          sttLabel: '없음',
+          targets: [ScreenCommentTarget.clipWhole(clipId: '19288')],
+        ),
+        ScreenComment(
+          commentId: '74',
+          body: '삭제된 관계',
+          sttLabel: '없음',
+          deletedAt: DateTime(2026, 12, 9),
+          targets: [
+            ScreenCommentTarget.clipWhole(clipId: '19288'),
+            ScreenCommentTarget.clipWhole(clipId: '19289'),
+          ],
+        ),
+      ]);
+
+      expect(links, hasLength(1));
+      expect(links.single.commentId, '72');
+      expect(links.single.fromClipId, '19288');
+      expect(links.single.toClipId, '19289');
+    },
+  );
+
+  test(
+    'ScreenCommentListViewModel listAll paginates with nextPageToken and totalCount',
+    () async {
+      final upload = _CommentUpload()
+        ..pagedItemsByToken[''] = const LookupPage<ScreenComment>(
+          items: [
+            ScreenComment(commentId: '1', body: '첫 번째', sttLabel: '없음'),
+          ],
+          nextPageToken: '50',
+          totalCount: 2,
+        )
+        ..pagedItemsByToken['50'] = const LookupPage<ScreenComment>(
+          items: [
+            ScreenComment(commentId: '2', body: '두 번째', sttLabel: '없음'),
+          ],
+          nextPageToken: '',
+          totalCount: 2,
+        );
+      final viewModel = ScreenCommentListViewModel(
+        listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        args: const ScreenCommentListArgs(listAll: true),
+      );
+
+      await viewModel.loadComments();
+      expect(viewModel.totalCount, 2);
+      expect(viewModel.hasMore, isTrue);
+      expect(viewModel.comments.map((c) => c.commentId), ['1']);
+
+      await viewModel.didScrollNearEnd();
+      expect(viewModel.totalCount, 2);
+      expect(viewModel.hasMore, isFalse);
+      expect(viewModel.comments.map((c) => c.commentId), ['1', '2']);
+    },
+  );
 }
 
 class _CommentUpload implements AssetUploadRepository {
   int createCount = 0;
+  int listAllCount = 0;
+  int replyListCount = 0;
+  int getCommentCount = 0;
   List<Map<String, Object?>> createdContext = const [];
+  List<ScreenCommentTarget> createdTargets = const [];
   String createdAudioAssetId = '';
   String createdVideoAssetId = '';
   String createdBody = '';
+  String createdJobId = '';
+  String createdParentCommentId = '';
   String createdPassId = '';
   String updatedCommentId = '';
   String updatedBody = '';
@@ -447,36 +789,120 @@ class _CommentUpload implements AssetUploadRepository {
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
-    required List<Map<String, Object?>> context,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
   }) async {
     createCount += 1;
     createdAudioAssetId = audioAssetId;
     createdVideoAssetId = videoAssetId;
     createdBody = body;
+    createdJobId = jobId;
+    createdParentCommentId = parentCommentId;
     createdPassId = passId;
     createdContext = context;
+    createdTargets = targets;
     return const ScreenComment(commentId: '1', body: '설명', sttLabel: '처리 중');
   }
+
+  @override
+  Future<ScreenComment?> getScreenComment({required String commentId}) async {
+    getCommentCount += 1;
+    for (final comment in stored) {
+      if (comment.commentId == commentId) {
+        return comment;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<LookupPage<ScreenComment>> listScreenCommentsPage({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+    int pageSize = 50,
+    String pageToken = '',
+  }) async {
+    final items = await listScreenComments(
+      jobId: jobId,
+      assetId: assetId,
+      commentId: commentId,
+      passId: passId,
+      clipId: clipId,
+      onTimeline: onTimeline,
+      includePlacements: includePlacements,
+      includePending: includePending,
+      relationsOnly: relationsOnly,
+      assetStartNs: assetStartNs,
+      assetEndNs: assetEndNs,
+    );
+    if (pagedItemsByToken.isNotEmpty) {
+      return pagedItemsByToken[pageToken] ??
+          const LookupPage<ScreenComment>(items: [], nextPageToken: '');
+    }
+    return LookupPage<ScreenComment>(
+      items: items,
+      nextPageToken: '',
+      totalCount: items.length,
+    );
+  }
+
+  final Map<String, LookupPage<ScreenComment>> pagedItemsByToken = {};
 
   @override
   Future<List<ScreenComment>> listScreenComments({
     String jobId = '',
     String assetId = '',
     String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
   }) async {
+    if (jobId.isEmpty &&
+        assetId.isEmpty &&
+        commentId.isEmpty &&
+        passId.isEmpty &&
+        clipId.isEmpty) {
+      listAllCount += 1;
+    }
+    if (commentId.isNotEmpty) {
+      replyListCount += 1;
+    }
     return stored;
   }
 
   @override
   Future<ScreenComment> updateScreenComment({
     required String commentId,
-    required String body,
+    String? body,
+    List<ScreenCommentNote>? notes,
+    List<ScreenCommentTarget>? targets,
+    String? labelValueId,
+    List<Map<String, Object?>>? context,
+    List<String> updateMask = const [],
   }) async {
     updatedCommentId = commentId;
-    updatedBody = body;
+    final nextBody = (body ?? updatedBody).trim();
+    updatedBody = nextBody;
     final next = ScreenComment(
       commentId: commentId,
-      body: body.trim(),
+      body: nextBody,
       sttLabel: '처리 중',
     );
     stored = [next];
@@ -530,6 +956,7 @@ class _CommentUpload implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
   }) {
     throw UnimplementedError();
   }
@@ -563,6 +990,7 @@ class _CommentUpload implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) => throw UnimplementedError();
@@ -581,7 +1009,8 @@ class _CommentUpload implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
-    void Function(double progressPercent)? onProgress,
+    String commentId = '',
+    void Function(double)? onProgress,
   }) async {
     return AssetUploadResult(
       assetId: file.mimeType.startsWith('audio') ? '77' : '55',

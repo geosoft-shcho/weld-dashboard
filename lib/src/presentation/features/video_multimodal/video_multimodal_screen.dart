@@ -14,15 +14,21 @@ import 'widgets/multimodal_video_stage.dart';
 import 'widgets/vector_db_saved_dialog.dart';
 
 class VideoMultimodalScreen extends StatelessWidget {
-  const VideoMultimodalScreen({super.key, required this.jobId});
+  const VideoMultimodalScreen({
+    super.key,
+    required this.jobId,
+    this.initialCommentId = '',
+  });
 
   final String jobId;
+  final String initialCommentId;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) =>
-          locator<VideoMultimodalViewModel>(param1: jobId)..openTimeline(),
+          locator<VideoMultimodalViewModel>(param1: jobId)
+            ..openTimeline(initialCommentId: initialCommentId),
       child: const _VideoMultimodalBody(),
     );
   }
@@ -39,8 +45,9 @@ class _VideoMultimodalBody extends StatelessWidget {
       screen: 'multimodal',
       jobId: viewModel.jobId,
       passId: coordinator.passId,
-      placesOnTimeline: true,
+      placesOnTimeline: false,
       takeContext: viewModel.takeScreenCommentContext,
+      takeTargets: viewModel.takeScreenCommentTargets,
       onRecordingStarted: viewModel.didBeginScreenCommentCapture,
       onRecordingPlaced: viewModel.didPlaceUploadedRecording,
       onUploaded: viewModel.refreshAfterRecordingUpload,
@@ -311,9 +318,10 @@ String _stageBoardKey(VideoMultimodalViewModel viewModel) {
     viewModel.isTrackMenuOpen,
     viewModel.isRelationMode,
     viewModel.commentBoardMarks.length,
+    viewModel.commentRelationLinks.length,
+    viewModel.relationSelectedClipIds.join(','),
     viewModel.timeseriesCommentChartMarks.length,
     viewModel.selectedCommentId,
-    viewModel.stubVideoCommentBoxes.length,
     viewModel.timelineTracks
         .where((track) => !viewModel.isTrackVisible(track.trackId))
         .map((track) => track.trackId)

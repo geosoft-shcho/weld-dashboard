@@ -105,15 +105,18 @@ class DataTypePlacement extends $pb.ProtobufEnum {
   static const DataTypePlacement DATA_TYPE_PLACEMENT_ANCHOR_START =
       DataTypePlacement._(
           2, _omitEnumNames ? '' : 'DATA_TYPE_PLACEMENT_ANCHOR_START');
+  static const DataTypePlacement DATA_TYPE_PLACEMENT_NONE =
+      DataTypePlacement._(3, _omitEnumNames ? '' : 'DATA_TYPE_PLACEMENT_NONE');
 
   static const $core.List<DataTypePlacement> values = <DataTypePlacement>[
     DATA_TYPE_PLACEMENT_UNSPECIFIED,
     DATA_TYPE_PLACEMENT_RECORDED,
     DATA_TYPE_PLACEMENT_ANCHOR_START,
+    DATA_TYPE_PLACEMENT_NONE,
   ];
 
   static final $core.List<DataTypePlacement?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 2);
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
   static DataTypePlacement? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

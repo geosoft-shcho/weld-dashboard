@@ -50,6 +50,21 @@ final $typed_data.Uint8List clipKindDescriptor = $convert.base64Decode(
     'UF9LSU5EX0ZJTEUQCRIRCg1DTElQX0tJTkRfVEFHEAoSFAoQQ0xJUF9LSU5EX1JFR0lPThALEh'
     'YKEkNMSVBfS0lORF9SRUxBVElPThAM');
 
+@$core.Deprecated('Use clipOriginDescriptor instead')
+const ClipOrigin$json = {
+  '1': 'ClipOrigin',
+  '2': [
+    {'1': 'CLIP_ORIGIN_UNSPECIFIED', '2': 0},
+    {'1': 'CLIP_ORIGIN_MANUAL', '2': 1},
+    {'1': 'CLIP_ORIGIN_AUTO', '2': 2},
+  ],
+};
+
+/// Descriptor for `ClipOrigin`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List clipOriginDescriptor = $convert.base64Decode(
+    'CgpDbGlwT3JpZ2luEhsKF0NMSVBfT1JJR0lOX1VOU1BFQ0lGSUVEEAASFgoSQ0xJUF9PUklHSU'
+    '5fTUFOVUFMEAESFAoQQ0xJUF9PUklHSU5fQVVUTxAC');
+
 @$core.Deprecated('Use clipTargetKindDescriptor instead')
 const ClipTargetKind$json = {
   '1': 'ClipTargetKind',
@@ -287,6 +302,15 @@ const Clip$json = {
       '6': '.mediatag.auth.v1.Author',
       '10': 'updatedBy'
     },
+    {
+      '1': 'origin',
+      '3': 17,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.compose.v1.ClipOrigin',
+      '10': 'origin'
+    },
+    {'1': 'source_clip_id', '3': 18, '4': 1, '5': 3, '10': 'sourceClipId'},
   ],
   '8': [
     {'1': '_timeline_start_ns'},
@@ -311,8 +335,9 @@ final $typed_data.Uint8List clipDescriptor = $convert.base64Decode(
     'NvbXBvc2UudjEuQ2xpcFJlbGF0aW9uUghyZWxhdGlvbhIZCgV2YWx1ZRgOIAEoAUgCUgV2YWx1'
     'ZYgBARI3CgpjcmVhdGVkX2J5GA8gASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZW'
     'F0ZWRCeRI3Cgp1cGRhdGVkX2J5GBAgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCXVw'
-    'ZGF0ZWRCeUIUChJfdGltZWxpbmVfc3RhcnRfbnNCEgoQX3RpbWVsaW5lX2VuZF9uc0IICgZfdm'
-    'FsdWU=');
+    'ZGF0ZWRCeRI3CgZvcmlnaW4YESABKA4yHy5tZWRpYXRhZy5jb21wb3NlLnYxLkNsaXBPcmlnaW'
+    '5SBm9yaWdpbhIkCg5zb3VyY2VfY2xpcF9pZBgSIAEoA1IMc291cmNlQ2xpcElkQhQKEl90aW1l'
+    'bGluZV9zdGFydF9uc0ISChBfdGltZWxpbmVfZW5kX25zQggKBl92YWx1ZQ==');
 
 @$core.Deprecated('Use clipRelationDescriptor instead')
 const ClipRelation$json = {
@@ -413,6 +438,22 @@ const ClipProvenance$json = {
       '10': 'targetKind'
     },
     {'1': 'target_id', '3': 8, '4': 1, '5': 3, '10': 'targetId'},
+    {
+      '1': 'reviewed_by',
+      '3': 9,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.auth.v1.Author',
+      '10': 'reviewedBy'
+    },
+    {
+      '1': 'reviewed_at',
+      '3': 10,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'reviewedAt'
+    },
   ],
   '8': [
     {'1': '_confidence'},
@@ -429,8 +470,10 @@ final $typed_data.Uint8List clipProvenanceDescriptor = $convert.base64Decode(
     'oIcmV2aWV3ZWQYAiABKAhSCHJldmlld2VkEhUKBnJ1bl9pZBgDIAEoA1IFcnVuSWQSFwoHdG9v'
     'bF9pZBgEIAEoA1IGdG9vbElkEiEKDHRvb2xfdmVyc2lvbhgFIAEoCVILdG9vbFZlcnNpb24SRA'
     'oLdGFyZ2V0X2tpbmQYByABKA4yIy5tZWRpYXRhZy5jb21wb3NlLnYxLkNsaXBUYXJnZXRLaW5k'
-    'Ugp0YXJnZXRLaW5kEhsKCXRhcmdldF9pZBgIIAEoA1IIdGFyZ2V0SWRCDQoLX2NvbmZpZGVuY2'
-    'VKBAgGEAdSDmlucHV0X2NsaXBfaWRz');
+    'Ugp0YXJnZXRLaW5kEhsKCXRhcmdldF9pZBgIIAEoA1IIdGFyZ2V0SWQSOQoLcmV2aWV3ZWRfYn'
+    'kYCSABKAsyGC5tZWRpYXRhZy5hdXRoLnYxLkF1dGhvclIKcmV2aWV3ZWRCeRI7CgtyZXZpZXdl'
+    'ZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBSCnJldmlld2VkQXRCDQoLX2'
+    'NvbmZpZGVuY2VKBAgGEAdSDmlucHV0X2NsaXBfaWRz');
 
 @$core.Deprecated('Use getTimelineRequestDescriptor instead')
 const GetTimelineRequest$json = {
@@ -916,6 +959,40 @@ const DeleteClipResponse$json = {
 final $typed_data.Uint8List deleteClipResponseDescriptor =
     $convert.base64Decode('ChJEZWxldGVDbGlwUmVzcG9uc2U=');
 
+@$core.Deprecated('Use reviewClipsRequestDescriptor instead')
+const ReviewClipsRequest$json = {
+  '1': 'ReviewClipsRequest',
+  '2': [
+    {'1': 'clip_ids', '3': 1, '4': 3, '5': 3, '10': 'clipIds'},
+    {'1': 'reviewed', '3': 2, '4': 1, '5': 8, '10': 'reviewed'},
+  ],
+};
+
+/// Descriptor for `ReviewClipsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List reviewClipsRequestDescriptor = $convert.base64Decode(
+    'ChJSZXZpZXdDbGlwc1JlcXVlc3QSGQoIY2xpcF9pZHMYASADKANSB2NsaXBJZHMSGgoIcmV2aW'
+    'V3ZWQYAiABKAhSCHJldmlld2Vk');
+
+@$core.Deprecated('Use reviewClipsResponseDescriptor instead')
+const ReviewClipsResponse$json = {
+  '1': 'ReviewClipsResponse',
+  '2': [
+    {
+      '1': 'clips',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.compose.v1.Clip',
+      '10': 'clips'
+    },
+  ],
+};
+
+/// Descriptor for `ReviewClipsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List reviewClipsResponseDescriptor = $convert.base64Decode(
+    'ChNSZXZpZXdDbGlwc1Jlc3BvbnNlEi8KBWNsaXBzGAEgAygLMhkubWVkaWF0YWcuY29tcG9zZS'
+    '52MS5DbGlwUgVjbGlwcw==');
+
 @$core.Deprecated('Use labelValueDescriptor instead')
 const LabelValue$json = {
   '1': 'LabelValue',
@@ -1151,6 +1228,11 @@ const $core.Map<$core.String, $core.dynamic> MediaComposeServiceBase$json = {
       '2': '.mediatag.compose.v1.DeleteClipRequest',
       '3': '.mediatag.compose.v1.DeleteClipResponse'
     },
+    {
+      '1': 'ReviewClips',
+      '2': '.mediatag.compose.v1.ReviewClipsRequest',
+      '3': '.mediatag.compose.v1.ReviewClipsResponse'
+    },
   ],
 };
 
@@ -1198,6 +1280,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.mediatag.compose.v1.UpdateClipResponse': UpdateClipResponse$json,
   '.mediatag.compose.v1.DeleteClipRequest': DeleteClipRequest$json,
   '.mediatag.compose.v1.DeleteClipResponse': DeleteClipResponse$json,
+  '.mediatag.compose.v1.ReviewClipsRequest': ReviewClipsRequest$json,
+  '.mediatag.compose.v1.ReviewClipsResponse': ReviewClipsResponse$json,
 };
 
 /// Descriptor for `MediaComposeService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -1221,7 +1305,9 @@ final $typed_data.Uint8List mediaComposeServiceDescriptor = $convert.base64Decod
     'bXBvc2UudjEuR2V0Q2xpcFJlc3BvbnNlEl0KClVwZGF0ZUNsaXASJi5tZWRpYXRhZy5jb21wb3'
     'NlLnYxLlVwZGF0ZUNsaXBSZXF1ZXN0GicubWVkaWF0YWcuY29tcG9zZS52MS5VcGRhdGVDbGlw'
     'UmVzcG9uc2USXQoKRGVsZXRlQ2xpcBImLm1lZGlhdGFnLmNvbXBvc2UudjEuRGVsZXRlQ2xpcF'
-    'JlcXVlc3QaJy5tZWRpYXRhZy5jb21wb3NlLnYxLkRlbGV0ZUNsaXBSZXNwb25zZQ==');
+    'JlcXVlc3QaJy5tZWRpYXRhZy5jb21wb3NlLnYxLkRlbGV0ZUNsaXBSZXNwb25zZRJgCgtSZXZp'
+    'ZXdDbGlwcxInLm1lZGlhdGFnLmNvbXBvc2UudjEuUmV2aWV3Q2xpcHNSZXF1ZXN0GigubWVkaW'
+    'F0YWcuY29tcG9zZS52MS5SZXZpZXdDbGlwc1Jlc3BvbnNl');
 
 const $core.Map<$core.String, $core.dynamic> LabelServiceBase$json = {
   '1': 'LabelService',

@@ -152,6 +152,7 @@ class RemoteJobTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) {
     return _write(
       emptyMessage: '클립을 만들지 못했습니다.',
@@ -168,6 +169,7 @@ class RemoteJobTimelineRepository implements JobTimelineRepository {
           toClipId: toClipId,
           sourceStartNs: sourceStartNs,
           sourceEndNs: sourceEndNs,
+          sourceClipId: sourceClipId,
         ),
       ),
     );
@@ -183,6 +185,7 @@ class RemoteJobTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) {
     return _write(
       emptyMessage: '클립을 저장하지 못했습니다.',
@@ -196,6 +199,7 @@ class RemoteJobTimelineRepository implements JobTimelineRepository {
           labelValueId: labelValueId,
           description: description,
           isReviewed: isReviewed,
+          sourceClipId: sourceClipId,
         ),
       ),
     );
@@ -429,6 +433,7 @@ TimelineClip? _clipFrom(
     playbackUrl: contentUrl.isEmpty ? '' : resolveContentUrl(contentUrl),
     description: clip.description,
     labelValueId: idText(clip.labelValueId),
+    sourceClipId: clip.hasSourceClipId() ? idText(clip.sourceClipId) : '',
     sourceStartNs: clip.hasSource() && clip.source.hasStartNs()
         ? clip.source.startNs.toString()
         : '',

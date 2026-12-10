@@ -91,6 +91,7 @@ void main() {
         jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
         listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
         listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
+        createScreenCommentUseCase: idleCreateScreenCommentUseCase(),
         jobId: jobId,
       );
     });
@@ -188,6 +189,7 @@ class _FakeTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {}
 
   @override
@@ -200,6 +202,7 @@ class _FakeTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {}
 
   @override

@@ -69,7 +69,7 @@ class AppRouteState {
       case AppPane.assets:
         return _lookupLocation(assetsPath);
       case AppPane.comments:
-        return commentsPath;
+        return _lookupLocation(commentsPath);
       case AppPane.accounts:
         return accountsPath;
       case AppPane.roles:
@@ -169,6 +169,13 @@ class AppRouteState {
     }
     if (path == assetsPath) {
       return const AppRouteState(pane: AppPane.assets);
+    }
+    final commentDetail = _parseLookupDetail(path, commentsPath);
+    if (commentDetail != null) {
+      return AppRouteState(
+        pane: AppPane.comments,
+        lookupDetailId: commentDetail,
+      );
     }
     if (path == commentsPath) {
       return const AppRouteState(pane: AppPane.comments);

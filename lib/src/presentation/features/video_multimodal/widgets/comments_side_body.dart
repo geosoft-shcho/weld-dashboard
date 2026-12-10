@@ -22,13 +22,8 @@ class CommentsSideBody extends StatelessWidget {
         jobId: viewModel.jobId,
         reloadCount: viewModel.commentListReloadCount,
         selectedCommentId: viewModel.selectedCommentId,
-        onPlay: (comment) {
-          viewModel.didPlayCommentTarget(
-            clipId: comment.playClipId,
-            playheadNs: comment.playheadNs,
-            videoAssetId: comment.videoAssetId,
-          );
-        },
+        onSelect: viewModel.didSelectSideComment,
+        onPlay: viewModel.didSelectSideComment,
       ),
     );
   }

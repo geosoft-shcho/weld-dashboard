@@ -49,6 +49,8 @@ abstract class AssetServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $5.CreateCommentRequest request);
   $async.Future<$5.UpdateCommentResponse> updateComment(
       $pb.ServerContext ctx, $5.UpdateCommentRequest request);
+  $async.Future<$5.GetCommentResponse> getComment(
+      $pb.ServerContext ctx, $5.GetCommentRequest request);
   $async.Future<$5.ListCommentsResponse> listComments(
       $pb.ServerContext ctx, $5.ListCommentsRequest request);
   $async.Future<$5.DeleteCommentResponse> deleteComment(
@@ -84,6 +86,8 @@ abstract class AssetServiceBase extends $pb.GeneratedService {
         return $5.CreateCommentRequest();
       case 'UpdateComment':
         return $5.UpdateCommentRequest();
+      case 'GetComment':
+        return $5.GetCommentRequest();
       case 'ListComments':
         return $5.ListCommentsRequest();
       case 'DeleteComment':
@@ -127,6 +131,8 @@ abstract class AssetServiceBase extends $pb.GeneratedService {
         return createComment(ctx, request as $5.CreateCommentRequest);
       case 'UpdateComment':
         return updateComment(ctx, request as $5.UpdateCommentRequest);
+      case 'GetComment':
+        return getComment(ctx, request as $5.GetCommentRequest);
       case 'ListComments':
         return listComments(ctx, request as $5.ListCommentsRequest);
       case 'DeleteComment':

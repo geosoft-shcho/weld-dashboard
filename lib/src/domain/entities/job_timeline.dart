@@ -27,6 +27,7 @@ class TimelineClip {
     required this.description,
     required this.showsToolBadge,
     this.labelValueId = '',
+    this.sourceClipId = '',
     this.sourceStartNs = '',
     this.sourceEndNs = '',
     this.assetDurationNs = '',
@@ -47,6 +48,7 @@ class TimelineClip {
   final String description;
   final bool showsToolBadge;
   final String labelValueId;
+  final String sourceClipId;
   final String sourceStartNs;
   final String sourceEndNs;
   final String assetDurationNs;

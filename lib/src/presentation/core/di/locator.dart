@@ -54,6 +54,7 @@ import '../../../domain/use_cases/list_upload_formats_use_case.dart';
 import '../../../domain/use_cases/upload_asset_queue_use_case.dart';
 import '../../../domain/use_cases/create_screen_comment_use_case.dart';
 import '../../../domain/use_cases/delete_screen_comment_use_case.dart';
+import '../../../domain/use_cases/get_screen_comment_use_case.dart';
 import '../../../domain/use_cases/list_screen_comments_use_case.dart';
 import '../../../domain/use_cases/update_screen_comment_use_case.dart';
 import '../../../domain/use_cases/upload_asset_use_case.dart';
@@ -207,6 +208,7 @@ void setupLocator({required bool pdfrxReady}) {
   );
   locator.registerFactory(() => UploadAssetUseCase(locator()));
   locator.registerFactory(() => CreateScreenCommentUseCase(locator()));
+  locator.registerFactory(() => GetScreenCommentUseCase(locator()));
   locator.registerFactory(() => ListScreenCommentsUseCase(locator()));
   locator.registerFactory(() => UpdateScreenCommentUseCase(locator()));
   locator.registerFactory(() => DeleteScreenCommentUseCase(locator()));
@@ -216,7 +218,9 @@ void setupLocator({required bool pdfrxReady}) {
     void
   >(
     (args, _) => ScreenCommentListViewModel(
+      getScreenCommentUseCase: locator(),
       listScreenCommentsUseCase: locator(),
+      createScreenCommentUseCase: locator(),
       updateScreenCommentUseCase: locator(),
       deleteScreenCommentUseCase: locator(),
       args: args,
@@ -439,6 +443,7 @@ void setupLocator({required bool pdfrxReady}) {
         repository,
       ),
       createScreenCommentUseCase: locator(),
+      deleteScreenCommentUseCase: locator(),
       jobId: args.jobId,
       passId: args.passId,
       capturesScreenComment: args.capturesScreenComment,
@@ -474,6 +479,7 @@ void setupLocator({required bool pdfrxReady}) {
       jobAdminUseCase: locator(),
       listJobPassesUseCase: locator(),
       listScreenCommentsUseCase: locator(),
+      createScreenCommentUseCase: locator(),
       jobId: jobId,
     ),
   );

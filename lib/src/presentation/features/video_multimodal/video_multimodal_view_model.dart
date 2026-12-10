@@ -16,6 +16,7 @@ import '../../../domain/timeline_time.dart';
 import '../../../domain/use_cases/ask_question_use_case.dart';
 import '../../../domain/use_cases/get_session_history_use_case.dart';
 import '../../../domain/use_cases/create_clip_use_case.dart';
+import '../../../domain/use_cases/create_screen_comment_use_case.dart';
 import '../../../domain/use_cases/create_track_use_case.dart';
 import '../../../domain/use_cases/delete_clip_use_case.dart';
 import '../../../domain/use_cases/delete_timeline_use_case.dart';
@@ -89,6 +90,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     required this._jobAdminUseCase,
     required this._listJobPassesUseCase,
     required this._listScreenCommentsUseCase,
+    required this._createScreenCommentUseCase,
     required this.jobId,
     this.toolRunPoll = const Duration(seconds: 2),
   });
@@ -114,6 +116,14 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   static const String LIKE_TRACK_NAME = '좋아요';
   static const String DISLIKE_TRACK_NAME = '싫어요';
   static const String COMMENT_TRACK_NAME = '코멘트';
+  static const List<String> _PREFERRED_LABEL_ROOT_NAMES = [
+    'context',
+    'reasoning',
+    'action',
+    'outcome',
+    'relation',
+    'feedback',
+  ];
   static const String RECORDING_VIDEO_TRACK_NAME = '녹화 영상';
   static const String RECORDING_AUDIO_TRACK_NAME = '녹화 음성';
 
@@ -144,6 +154,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   final JobAdminUseCase _jobAdminUseCase;
   final ListJobPassesUseCase _listJobPassesUseCase;
   final ListScreenCommentsUseCase _listScreenCommentsUseCase;
+  final CreateScreenCommentUseCase _createScreenCommentUseCase;
   final String jobId;
   final Duration toolRunPoll;
 
@@ -173,6 +184,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   final Set<String> _hiddenTrackIds = {};
   String _selectedAttachmentId = '';
   String _selectedClipId = '';
+  Set<String> _relationSelectedClipIds = const {};
   int _clipDetailEpoch = 0;
   bool _isClipDetailLoading = false;
   String _clipDetailMessage = '';
@@ -226,10 +238,11 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   final Map<String, Future<void>> _cuesInflight = {};
   final Map<String, List<PoseBoardMark>> _poseBoardMarksByClipId = {};
   List<CommentBoardMark> _commentBoardMarks = const [];
+  List<CommentRelationLink> _commentRelationLinks = const [];
   List<ScreenComment> _boardComments = const [];
   String _selectedCommentId = '';
-  final List<StubVideoCommentBox> _stubVideoCommentBoxes = [];
   List<Map<String, Object?>>? _pendingCommentContext;
+  List<ScreenCommentTarget>? _pendingCommentTargets;
   final List<SampleLayerSummary> _sampleLayers = const [];
 
   /// Stage에 동시에 보여 줄 비디오 트랙(최대 [MAX_MONITORED_TRACK_COUNT]).
@@ -377,6 +390,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   List<CommentBoardMark> get commentBoardMarks => _commentBoardMarks;
+  List<CommentRelationLink> get commentRelationLinks => _commentRelationLinks;
 
   String get selectedCommentId => _selectedCommentId;
 
@@ -410,8 +424,14 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     return null;
   }
 
-  List<StubVideoCommentBox> get stubVideoCommentBoxes =>
-      List<StubVideoCommentBox>.unmodifiable(_stubVideoCommentBoxes);
+  List<StubVideoCommentBox> stageCommentBoxesForClip(String clipId) {
+    return stageCommentBoxesFromComments(
+      comments: _boardComments,
+      clipId: clipId,
+      playheadSeconds: playheadSeconds,
+      selectedCommentId: _selectedCommentId,
+    );
+  }
 
   bool get canAttachLabelToSelection =>
       isSelectedServerClip && _selectedLabelValueId.isNotEmpty;
@@ -518,6 +538,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   String get selectedClipId => _selectedClipId;
+  Set<String> get relationSelectedClipIds => _relationSelectedClipIds;
   bool get isClipDetailLoading => _isClipDetailLoading;
   String get clipDetailMessage => _clipDetailMessage;
   List<ClipField> get clipDetailFields =>
@@ -556,7 +577,20 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   List<AskTurn> get askTurns => List.unmodifiable(_askTurns);
   bool get isAsking => _isAsking;
   bool get isLoadingAskHistory => _isLoadingAskHistory;
-  List<LabelNode> get labelRoots => List.unmodifiable(_labelRoots);
+  List<LabelNode> get labelRoots {
+    final sorted = List<LabelNode>.from(_labelRoots);
+    sorted.sort((left, right) {
+      final leftIndex = _preferredLabelRootIndex(left.name);
+      final rightIndex = _preferredLabelRootIndex(right.name);
+      if (leftIndex != rightIndex) {
+        return leftIndex.compareTo(rightIndex);
+      }
+      return left.name.compareTo(right.name);
+    });
+    return List.unmodifiable(sorted);
+  }
+
+  TimelineClip? get selectedTimelineClip => _timelineClip(_selectedClipId);
   List<SampleLayerSummary> get sampleLayers => List.unmodifiable(_sampleLayers);
 
   TimelineSampleClip? get selectedClip {
@@ -629,7 +663,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   /// GetTimeline까지 블로킹한 뒤 보드를 그리고, 첨·라벨·도구·오버레이는 백그라운드.
-  Future<void> openTimeline() async {
+  Future<void> openTimeline({String initialCommentId = ''}) async {
     _isLoading = true;
     _hasError = false;
     _errorMessage = '';
@@ -655,6 +689,88 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       return;
     }
     await _loadOpenTimelineBackground();
+    if (initialCommentId.isNotEmpty && !_isClosed) {
+      _selectInitialComment(initialCommentId);
+    }
+  }
+
+  void _selectInitialComment(String commentId) {
+    for (final mark in _commentBoardMarks) {
+      if (mark.commentId == commentId) {
+        didSelectCommentBoardMark(mark);
+        return;
+      }
+    }
+    final comment = boardCommentById(commentId);
+    if (comment != null) {
+      didSelectSideComment(comment);
+      _side = VideoMultimodalSide.comments;
+      notifyListeners();
+      return;
+    }
+    _selectedCommentId = commentId;
+    _side = VideoMultimodalSide.comments;
+    notifyListeners();
+  }
+
+  /// 코멘트 사이드 목록에서 코멘트를 선택했을 때 타임라인 위치 이동·관계 연결선 강조를 맞춘다.
+  void didSelectSideComment(ScreenComment comment) {
+    if (_isClosed) {
+      return;
+    }
+    _selectedCommentId = comment.commentId;
+    final relationClipIds = {
+      for (final target in comment.targets)
+        if (target.clipId.isNotEmpty) target.clipId,
+    };
+    if (relationClipIds.length >= 2) {
+      _relationSelectedClipIds = relationClipIds;
+      _selectedClipId = relationClipIds.first;
+      notifyListeners();
+      return;
+    }
+    _relationSelectedClipIds = const {};
+    final boardComment = boardCommentById(comment.commentId);
+    final resolvedClipId = _resolveCommentClipId(comment, boardComment);
+    final resolvedPlayheadNs = comment.playheadNs ?? boardComment?.playheadNs;
+    if (resolvedClipId.isNotEmpty || comment.videoAssetId.isNotEmpty) {
+      didPlayCommentTarget(
+        clipId: resolvedClipId,
+        playheadNs: resolvedPlayheadNs,
+        videoAssetId: comment.videoAssetId,
+      );
+      return;
+    }
+    if (resolvedPlayheadNs != null) {
+      didSeekToSeconds(secondsFromNanoseconds('$resolvedPlayheadNs'));
+      return;
+    }
+    notifyListeners();
+  }
+
+  String _resolveCommentClipId(
+    ScreenComment comment,
+    ScreenComment? boardComment,
+  ) {
+    if (comment.playClipId.isNotEmpty) {
+      return comment.playClipId;
+    }
+    if (boardComment != null && boardComment.playClipId.isNotEmpty) {
+      return boardComment.playClipId;
+    }
+    for (final target in comment.targets) {
+      if (target.clipId.isNotEmpty) {
+        return target.clipId;
+      }
+      if (target.assetId.isNotEmpty) {
+        for (final clip in _timeline.clips) {
+          if (clip.assetId == target.assetId) {
+            return clip.clipId;
+          }
+        }
+      }
+    }
+    return '';
   }
 
   Future<bool> _fetchGetTimeline() async {
@@ -697,18 +813,24 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       return;
     }
     try {
-      final comments = await _listScreenCommentsUseCase.execute(jobId: jobId);
+      final comments = await _listScreenCommentsUseCase.execute(
+        jobId: jobId,
+        onTimeline: true,
+        includePlacements: true,
+      );
       if (_isClosed) {
         return;
       }
       _boardComments = comments;
       _commentBoardMarks = commentBoardMarksFromComments(comments);
+      _commentRelationLinks = commentRelationLinksFromComments(comments);
     } catch (_) {
       if (_isClosed) {
         return;
       }
       _boardComments = const [];
       _commentBoardMarks = const [];
+      _commentRelationLinks = const [];
     }
   }
 
@@ -723,7 +845,8 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         ? comment.playClipId
         : mark.clipId;
     final videoAssetId = comment?.videoAssetId ?? '';
-    final playheadNs = comment?.playheadNs ??
+    final playheadNs =
+        comment?.playheadNs ??
         int.tryParse(nanosecondsFromSeconds(mark.startSeconds));
     if (clipId.isNotEmpty || videoAssetId.isNotEmpty) {
       didPlayCommentTarget(
@@ -981,6 +1104,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       note: '',
       content: row.contentUrl,
       durationNs: row.durationNs?.toString() ?? '',
+      clipKind: _clipKindFromKindCode(row.kindCode),
     );
   }
 
@@ -998,6 +1122,29 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       default:
         return WorkAttachmentType.fromFileName(fileName) ??
             WorkAttachmentType.text;
+    }
+  }
+
+  TimelineClipKind? _clipKindFromKindCode(String kindCode) {
+    switch (kindCode.trim().toLowerCase()) {
+      case 'video':
+        return TimelineClipKind.video;
+      case 'audio':
+        return TimelineClipKind.audio;
+      case 'image':
+        return TimelineClipKind.image;
+      case 'document':
+      case 'pdf':
+        return TimelineClipKind.pdf;
+      case 'timeseries':
+        return TimelineClipKind.timeseries;
+      case 'point_cloud':
+      case 'pointcloud':
+        return TimelineClipKind.pointCloud;
+      case 'subtitle':
+        return TimelineClipKind.subtitle;
+      default:
+        return null;
     }
   }
 
@@ -1141,6 +1288,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         timelineClip.kind != TimelineClipKind.video &&
         timelineClip.kind != TimelineClipKind.pose;
     _selectedClipId = clipId;
+    _relationSelectedClipIds = const {};
     _clearPoseOverlayOnly();
     if (timelineClip.kind == TimelineClipKind.pose) {
       _playbackVideoClip = null;
@@ -2117,10 +2265,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
 
   /// 툴바 줌 인. 앵커는 재생 헤드.
   void didTapTimelineZoomIn() {
-    didZoomTimeline(
-      factor: TIMELINE_ZOOM_STEP,
-      anchorSeconds: playheadSeconds,
-    );
+    didZoomTimeline(factor: TIMELINE_ZOOM_STEP, anchorSeconds: playheadSeconds);
   }
 
   /// 툴바 줌 아웃. 앵커는 재생 헤드.
@@ -2976,9 +3121,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   List<Map<String, Object?>> takeScreenCommentContext() {
     final pending = _pendingCommentContext;
     if (pending != null && pending.isNotEmpty) {
-      return [
-        for (final row in pending) Map<String, Object?>.from(row),
-      ];
+      return [for (final row in pending) Map<String, Object?>.from(row)];
     }
     if (_screenCommentRows.isEmpty) {
       return [_screenCommentRow(0)];
@@ -2986,6 +3129,14 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     return [
       for (final row in _screenCommentRows) Map<String, Object?>.from(row),
     ];
+  }
+
+  List<ScreenCommentTarget> takeScreenCommentTargets() {
+    final pending = _pendingCommentTargets;
+    if (pending != null) {
+      return [for (final target in pending) target];
+    }
+    return const [];
   }
 
   /// 타임라인 클립 지점·Stage 시각만 코멘트용 context를 한 줄로 준비한다.
@@ -2999,6 +3150,9 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     didSeekToSeconds(seconds);
     _pendingCommentContext = [
       _pointCommentRow(tMs: 0, clipId: clipId, seconds: seconds),
+    ];
+    _pendingCommentTargets = [
+      _pointCommentTarget(clipId: clipId, seconds: seconds),
     ];
   }
 
@@ -3031,10 +3185,94 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     view['chart'] = chart;
     row['view'] = view;
     _pendingCommentContext = [row];
+    _pendingCommentTargets = [
+      _clipRangeCommentTarget(
+        clipId: clipId,
+        seconds: seconds,
+        locator: const <String, Object?>{},
+      ),
+    ];
+  }
+
+  /// Stage 영상 박스: 클립 구간 시점과 0~1 locator.
+  void prepareStageBoxCommentContext({
+    required String clipId,
+    required double seconds,
+    required StubVideoCommentBox box,
+  }) {
+    if (clipId.isNotEmpty) {
+      _selectedClipId = clipId;
+    }
+    didSeekToSeconds(seconds);
+    _pendingCommentContext = [
+      _pointCommentRow(tMs: 0, clipId: clipId, seconds: seconds),
+    ];
+    _pendingCommentTargets = [
+      _clipRangeCommentTarget(
+        clipId: clipId,
+        seconds: seconds,
+        locator: <String, Object?>{
+          'x': box.left,
+          'y': box.top,
+          'width': box.width,
+          'height': box.height,
+        },
+      ),
+    ];
   }
 
   void clearPendingCommentContext() {
     _pendingCommentContext = null;
+    _pendingCommentTargets = null;
+  }
+
+  ScreenCommentTarget _pointCommentTarget({
+    required String clipId,
+    required double seconds,
+  }) {
+    if (clipId.isEmpty) {
+      final ns = int.tryParse(nanosecondsFromSeconds(seconds)) ?? 0;
+      return ScreenCommentTarget.timelinePoint(jobId: jobId, startNs: ns);
+    }
+    final clip = _timelineClip(clipId);
+    if (clip != null && _clipWholeForScreenComment(clip)) {
+      return ScreenCommentTarget.clipWhole(clipId: clipId);
+    }
+    return _clipRangeCommentTarget(
+      clipId: clipId,
+      seconds: seconds,
+      locator: const <String, Object?>{},
+    );
+  }
+
+  ScreenCommentTarget _clipRangeCommentTarget({
+    required String clipId,
+    required double seconds,
+    required Map<String, Object?> locator,
+  }) {
+    final clip = _timelineClip(clipId);
+    return clipRangeCommentTarget(
+      clipId: clipId,
+      seconds: seconds,
+      clipStartNs: clip?.startNs ?? '',
+      clipEndNs: clip?.endNs ?? '',
+      locator: locator,
+    );
+  }
+
+  bool _clipWholeForScreenComment(TimelineClip clip) {
+    if (clip.assetId.trim().isEmpty) {
+      return true;
+    }
+    switch (clip.kind) {
+      case TimelineClipKind.tag:
+      case TimelineClipKind.subtitle:
+      case TimelineClipKind.relation:
+      case TimelineClipKind.region:
+        return true;
+      default:
+        return false;
+    }
   }
 
   /// 글 코멘트 등록 후 사이드 목록·눈금자 깃발 마커를 갱신한다.
@@ -3049,11 +3287,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     if (!_isClosed) {
       notifyListeners();
     }
-  }
-
-  void didAddStubVideoCommentBox(StubVideoCommentBox box) {
-    _stubVideoCommentBoxes.add(box);
-    notifyListeners();
   }
 
   Map<String, Object?> _pointCommentRow({
@@ -3531,8 +3764,18 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     String sourceStartNs = '',
     String sourceEndNs = '',
     String sourceLimitNs = '',
+    String sourceClipId = '',
     bool announceVectorSave = true,
   }) {
+    var resolvedLabelValueId = labelValueId;
+    var resolvedDescription = description;
+    if (kind == TimelineClipKind.tag) {
+      if (!_isLegacyFeedbackTagTrack(trackId)) {
+        resolvedDescription = '';
+      }
+    } else {
+      resolvedLabelValueId = '';
+    }
     return _commitServerWrite(
       () => _createClipUseCase.execute(
         trackId: trackId,
@@ -3540,13 +3783,14 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         startNs: startNs,
         endNs: endNs,
         assetId: assetId,
-        labelValueId: labelValueId,
-        description: description,
+        labelValueId: resolvedLabelValueId,
+        description: resolvedDescription,
         fromClipId: fromClipId,
         toClipId: toClipId,
         sourceStartNs: sourceStartNs,
         sourceEndNs: sourceEndNs,
         sourceLimitNs: sourceLimitNs,
+        sourceClipId: sourceClipId,
       ),
       changedTrackCount: 1,
       announceVectorSave: announceVectorSave,
@@ -3657,6 +3901,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       return _writeFailureMessage('타임라인을 지우지 못했습니다.');
     }
     _selectedClipId = '';
+    _relationSelectedClipIds = const {};
     _dropClipDetail();
     _relationAnchorClipId = '';
     _isRelationMode = false;
@@ -3813,10 +4058,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     if (_isClosed) {
       return;
     }
-    await Future.wait<void>([
-      _loadSideAssets(),
-      _loadCommentBoardMarks(),
-    ]);
+    await Future.wait<void>([_loadSideAssets(), _loadCommentBoardMarks()]);
     if (!_isClosed) {
       notifyListeners();
     }
@@ -4032,59 +4274,44 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     }
-    final trackId = await _relationTrackIdAfterEnsure();
-    if (trackId == null) {
-      return true;
-    }
     final description = '${labelForClip(anchor)} ↔ ${labelForClip(clip)}';
-    final didSave = await createTimelineClip(
-      trackId: trackId,
-      kind: TimelineClipKind.relation,
-      startNs: startNs,
-      endNs: endNs,
-      description: description,
-      fromClipId: anchor.clipId,
-      toClipId: clip.clipId,
-    );
-    if (didSave) {
+    final relationLabelId = _relationLabelValueIdIfSelected();
+    try {
+      final created = await _createScreenCommentUseCase.execute(
+        jobId: jobId,
+        targets: [
+          ScreenCommentTarget.clipWhole(clipId: anchor.clipId),
+          ScreenCommentTarget.clipWhole(clipId: clip.clipId),
+        ],
+        body: description,
+        startedAt: DateTime.now(),
+        labelValueId: relationLabelId ?? '',
+      );
+      _boardComments = [
+        created,
+        for (final existing in _boardComments)
+          if (existing.commentId != created.commentId) existing,
+      ];
+      _commentBoardMarks = commentBoardMarksFromComments(_boardComments);
+      _commentRelationLinks = commentRelationLinksFromComments(_boardComments);
+      _selectedCommentId = created.commentId;
+      final relationClipIds = {
+        for (final target in created.targets)
+          if (target.clipId.isNotEmpty) target.clipId,
+      };
+      _relationSelectedClipIds = relationClipIds.length >= 2
+          ? relationClipIds
+          : const {};
       _isRelationMode = false;
       _relationAnchorClipId = '';
-      _createdClipNotice = _noticeForCreatedClip(
-        kind: TimelineClipKind.relation,
-        detail: description,
-      );
+      _commentListReloadCount += 1;
+      _noticeText = '관계 코멘트를 등록했습니다.';
+      notifyListeners();
+    } catch (_) {
+      _timelineHint = '관계 코멘트를 만들지 못했습니다.';
       notifyListeners();
     }
     return true;
-  }
-
-  Future<String?> _relationTrackIdAfterEnsure() async {
-    final existing = _relationTrackId();
-    if (existing != null) {
-      return existing;
-    }
-    final didCreate = await createTimelineTrack(name: RELATION_TRACK_NAME);
-    if (!didCreate) {
-      return null;
-    }
-    return _relationTrackId();
-  }
-
-  String? _relationTrackId() {
-    TimelineTrack? chosen;
-    for (final track in _timeline.tracks) {
-      if (track.name.trim() != RELATION_TRACK_NAME) {
-        continue;
-      }
-      if (chosen == null || track.order < chosen.order) {
-        chosen = track;
-      }
-    }
-    final trackId = chosen?.trackId ?? '';
-    if (trackId.isEmpty) {
-      return null;
-    }
-    return trackId;
   }
 
   String? _earlierNanoseconds(String left, String right) {
@@ -4370,6 +4597,60 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     return '트랙';
   }
 
+  int _preferredLabelRootIndex(String name) {
+    final key = name.trim().toLowerCase();
+    final index = _PREFERRED_LABEL_ROOT_NAMES.indexOf(key);
+    return index < 0 ? _PREFERRED_LABEL_ROOT_NAMES.length : index;
+  }
+
+  bool _isLegacyFeedbackTagTrack(String trackId) {
+    final name = _trackName(trackId);
+    return name == LIKE_TRACK_NAME ||
+        name == DISLIKE_TRACK_NAME ||
+        name == COMMENT_TRACK_NAME;
+  }
+
+  String? _relationLabelValueIdIfSelected() {
+    final valueId = _selectedLabelValueId.trim();
+    if (valueId.isEmpty) {
+      return null;
+    }
+    if (_labelRootName(valueId).trim().toLowerCase() != 'relation') {
+      return null;
+    }
+    return valueId;
+  }
+
+  String _labelRootName(String valueId) {
+    for (final root in _labelRoots) {
+      if (root.valueId == valueId) {
+        return root.name;
+      }
+      final nested = _labelRootNameIn(root.children, root.name, valueId);
+      if (nested != null) {
+        return nested;
+      }
+    }
+    return '';
+  }
+
+  String? _labelRootNameIn(
+    List<LabelNode> nodes,
+    String rootName,
+    String valueId,
+  ) {
+    for (final node in nodes) {
+      if (node.valueId == valueId) {
+        return rootName;
+      }
+      final nested = _labelRootNameIn(node.children, rootName, valueId);
+      if (nested != null) {
+        return nested;
+      }
+    }
+    return null;
+  }
+
   String clipCaption(TimelineClip clip) {
     final text = labelForClip(clip);
     if (clip.labelValueId.isEmpty) {
@@ -4393,6 +4674,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     }
     return timelineTracks.isNotEmpty;
   }
+
   CreatedClipNotice? takeCreatedClipNotice() {
     final notice = _createdClipNotice;
     _createdClipNotice = null;

@@ -399,6 +399,7 @@ Future<void> _didTapUpload(
           required String subject,
           required String situation,
           required String dataTypeId,
+          required String commentId,
         }) {
           return uploadAsset.startTusUpload(
             jobId: jobId,
@@ -409,6 +410,7 @@ Future<void> _didTapUpload(
             subject: subject,
             situation: situation,
             dataTypeId: dataTypeId,
+            commentId: commentId,
           );
         },
   );

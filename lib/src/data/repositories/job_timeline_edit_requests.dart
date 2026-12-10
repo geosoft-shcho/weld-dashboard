@@ -68,6 +68,7 @@ compose_pb.CreateClipRequest buildCreateClipRequest({
   String toClipId = '',
   String sourceStartNs = '',
   String sourceEndNs = '',
+  String sourceClipId = '',
 }) {
   final clip = compose_pb.Clip(
     trackId: protoId(trackId),
@@ -100,6 +101,10 @@ compose_pb.CreateClipRequest buildCreateClipRequest({
   if (description.isNotEmpty) {
     clip.description = description;
   }
+  final sourceClip = protoIdOrNull(sourceClipId);
+  if (sourceClip != null) {
+    clip.sourceClipId = sourceClip;
+  }
   return compose_pb.CreateClipRequest(clip: clip);
 }
 
@@ -112,6 +117,7 @@ compose_pb.UpdateClipRequest buildUpdateClipRequest({
   String? labelValueId,
   String? description,
   bool? isReviewed,
+  String? sourceClipId,
 }) {
   final clip = compose_pb.Clip(clipId: protoId(clipId));
   final paths = <String>[];
@@ -142,6 +148,14 @@ compose_pb.UpdateClipRequest buildUpdateClipRequest({
   if (isReviewed != null) {
     clip.provenance = compose_pb.ClipProvenance(reviewed: isReviewed);
     paths.add('provenance.reviewed');
+  }
+  if (sourceClipId != null) {
+    if (sourceClipId.isEmpty || sourceClipId == '0') {
+      clip.clearSourceClipId();
+    } else {
+      clip.sourceClipId = protoId(sourceClipId);
+    }
+    paths.add('source_clip_id');
   }
   return compose_pb.UpdateClipRequest(
     clip: clip,

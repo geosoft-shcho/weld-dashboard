@@ -32,6 +32,7 @@ const _CLIP_KEYS = {
   'timelineStartNs',
   'timelineEndNs',
   'labelValueId',
+  'sourceClipId',
   'description',
   'embeddedAt',
   'createdAt',
@@ -47,6 +48,7 @@ const _FIELD_LABELS = {
   'timelineStartNs': '타임라인 시작',
   'timelineEndNs': '타임라인 끝',
   'labelValueId': '라벨',
+  'sourceClipId': '근거 클립',
   'description': '설명',
   'embeddedAt': '임베딩 시각',
   'createdAt': '만든 시각',
@@ -100,6 +102,44 @@ const _FIELD_LABELS = {
   'targetAsset.situation': '상황',
   'targetAsset.postprocess.status': '후처리 상태',
 };
+
+List<ClipField> filterClipDetailFields({
+  required List<ClipField> fields,
+  required TimelineClipKind? kind,
+}) {
+  if (kind == null) {
+    return fields;
+  }
+  return [
+    for (final field in fields)
+      if (_showsClipDetailField(field: field, kind: kind)) field,
+  ];
+}
+
+bool _showsClipDetailField({
+  required ClipField field,
+  required TimelineClipKind kind,
+}) {
+  if (kind == TimelineClipKind.tag) {
+    if (field.label == 'labelValueId') {
+      return true;
+    }
+    if (field.label == 'sourceClipId') {
+      return field.value.trim().isNotEmpty && field.value != '—';
+    }
+    if (field.label == 'description') {
+      return field.value.trim().isNotEmpty && field.value != '—';
+    }
+    if (field.label.startsWith('source.')) {
+      return false;
+    }
+    return true;
+  }
+  if (field.label == 'labelValueId' || field.label == 'sourceClipId') {
+    return false;
+  }
+  return true;
+}
 
 List<ClipDetailSection> groupClipDetailFields(List<ClipField> fields) {
   final buckets = <String, List<ClipDetailRow>>{

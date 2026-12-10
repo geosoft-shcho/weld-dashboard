@@ -29,12 +29,16 @@ class UploadAssetQueueUseCase {
     required void Function(AssetUploadQueueItem item) onItemUpdated,
     String subject = '',
     String situation = '',
+    String commentId = '',
     int concurrency = maxConcurrent,
   }) async {
     if (entries.isEmpty) {
       throw const AssetUploadException('올릴 파일을 고르세요.');
     }
-    final limit = concurrency < 1 ? 1 : concurrency;
+    final serialCommentUpload = commentId.isNotEmpty;
+    final limit = serialCommentUpload
+        ? 1
+        : (concurrency < 1 ? 1 : concurrency);
     final items = <String, AssetUploadQueueItem>{
       for (final entry in entries)
         entry.localId: AssetUploadQueueItem(
@@ -63,6 +67,7 @@ class UploadAssetQueueUseCase {
           equipmentId: equipmentId,
           subject: subject,
           situation: situation,
+          commentId: commentId,
           publish: publish,
         );
       }
@@ -85,6 +90,7 @@ class UploadAssetQueueUseCase {
     required String equipmentId,
     required String subject,
     required String situation,
+    required String commentId,
     required void Function(AssetUploadQueueItem item) publish,
   }) async {
     final base = AssetUploadQueueItem(
@@ -102,6 +108,7 @@ class UploadAssetQueueUseCase {
         file: entry.file,
         subject: entry.subject.isEmpty ? subject : entry.subject,
         situation: entry.situation.isEmpty ? situation : entry.situation,
+        commentId: commentId,
         onProgress: (percent) {
           publish(
             base.copyWith(

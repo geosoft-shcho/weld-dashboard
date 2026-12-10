@@ -166,7 +166,7 @@ class AppCoordinator extends ChangeNotifier {
       case ASSET_LOOKUP_PANE_INDEX:
         return _lookupDetailId.isEmpty ? '파일 관리' : '파일 상세';
       case COMMENTS_PANE_INDEX:
-        return '코멘트 관리';
+        return _lookupDetailId.isEmpty ? '코멘트 관리' : '코멘트 상세';
       case ACCOUNTS_PANE_INDEX:
         return '계정 관리';
       case ROLES_PANE_INDEX:
@@ -309,7 +309,8 @@ class AppCoordinator extends ChangeNotifier {
     return index == PROJECT_LOOKUP_PANE_INDEX ||
         index == WORKER_LOOKUP_PANE_INDEX ||
         index == EQUIPMENT_LOOKUP_PANE_INDEX ||
-        index == ASSET_LOOKUP_PANE_INDEX;
+        index == ASSET_LOOKUP_PANE_INDEX ||
+        index == COMMENTS_PANE_INDEX;
   }
 
   void didTapOpenProjectDetail(String projectId) {
@@ -352,6 +353,17 @@ class AppCoordinator extends ChangeNotifier {
     _selectedPaneIndex = ASSET_LOOKUP_PANE_INDEX;
     _resetWorkHistoryToList();
     _lookupDetailId = assetId;
+    notifyListeners();
+    _publishLocation(_RouteWriteMode.push);
+  }
+
+  void didTapOpenCommentDetail(String commentId) {
+    if (commentId.isEmpty) {
+      return;
+    }
+    _selectedPaneIndex = COMMENTS_PANE_INDEX;
+    _resetWorkHistoryToList();
+    _lookupDetailId = commentId;
     notifyListeners();
     _publishLocation(_RouteWriteMode.push);
   }
@@ -441,9 +453,14 @@ class AppCoordinator extends ChangeNotifier {
     didTapOpenQualityIssue(commonKey: commonKey, jobId: jobId, viaDetail: true);
   }
 
+  String _multimodalCommentId = '';
+
+  String get multimodalCommentId => _multimodalCommentId;
+
   void didTapOpenVideoMultimodal(
     BuildContext context, {
     String jobId = '',
+    String commentId = '',
   }) {
     if (jobId.isNotEmpty) {
       _jobId = jobId;
@@ -451,6 +468,7 @@ class AppCoordinator extends ChangeNotifier {
     if (_jobId.isEmpty || !canAccessVideoMultimodal) {
       return;
     }
+    _multimodalCommentId = commentId;
     _selectedPaneIndex = WORK_HISTORY_PANE_INDEX;
     if (_workHistoryStack == WorkHistoryStack.videoMultimodal) {
       notifyListeners();
@@ -734,7 +752,10 @@ class AppCoordinator extends ChangeNotifier {
           lookupDetailId: _lookupDetailId,
         );
       case COMMENTS_PANE_INDEX:
-        return const AppRouteState(pane: AppPane.comments);
+        return AppRouteState(
+          pane: AppPane.comments,
+          lookupDetailId: _lookupDetailId,
+        );
       case ACCOUNTS_PANE_INDEX:
         return const AppRouteState(pane: AppPane.accounts);
       case ROLES_PANE_INDEX:
@@ -812,7 +833,8 @@ class AppCoordinator extends ChangeNotifier {
         return _selectedPaneIndex == ASSET_LOOKUP_PANE_INDEX &&
             state.lookupDetailId == _lookupDetailId;
       case AppPane.comments:
-        return _selectedPaneIndex == COMMENTS_PANE_INDEX;
+        return _selectedPaneIndex == COMMENTS_PANE_INDEX &&
+            state.lookupDetailId == _lookupDetailId;
       case AppPane.accounts:
         return _selectedPaneIndex == ACCOUNTS_PANE_INDEX;
       case AppPane.roles:
@@ -886,7 +908,7 @@ class AppCoordinator extends ChangeNotifier {
       case AppPane.comments:
         _selectedPaneIndex = COMMENTS_PANE_INDEX;
         _resetWorkHistoryToList();
-        _lookupDetailId = '';
+        _lookupDetailId = state.lookupDetailId;
       case AppPane.accounts:
         if (!canAccessAccountManage) {
           _selectedPaneIndex = COLLECTION_PANE_INDEX;

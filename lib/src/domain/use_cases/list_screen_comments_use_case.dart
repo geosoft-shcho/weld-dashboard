@@ -1,4 +1,4 @@
-import '../entities/asset_upload.dart';
+import '../entities/lookup_page.dart';
 import '../entities/screen_comment.dart';
 import '../repositories/asset_upload_repository.dart';
 
@@ -7,25 +7,64 @@ class ListScreenCommentsUseCase {
 
   final AssetUploadRepository _repository;
 
-  /// jobId · assetId · commentId 중 하나만. 모두 비우면 전체.
+  Future<LookupPage<ScreenComment>> executePage({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+    int pageSize = 20,
+    String pageToken = '',
+  }) {
+    return _repository.listScreenCommentsPage(
+      jobId: jobId,
+      assetId: assetId,
+      commentId: commentId,
+      passId: passId,
+      clipId: clipId,
+      onTimeline: onTimeline,
+      includePlacements: includePlacements,
+      includePending: includePending,
+      relationsOnly: relationsOnly,
+      assetStartNs: assetStartNs,
+      assetEndNs: assetEndNs,
+      pageSize: pageSize,
+      pageToken: pageToken,
+    );
+  }
+
+  /// 조건은 AND. 모두 비우면 전체.
   Future<List<ScreenComment>> execute({
     String jobId = '',
     String assetId = '',
     String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
   }) {
-    final hasJob = jobId.isNotEmpty;
-    final hasAsset = assetId.isNotEmpty;
-    final hasComment = commentId.isNotEmpty;
-    final keys = [hasJob, hasAsset, hasComment].where((v) => v).length;
-    if (keys > 1) {
-      throw const AssetUploadException(
-        'jobId · assetId · commentId는 하나만 지정하세요.',
-      );
-    }
     return _repository.listScreenComments(
       jobId: jobId,
       assetId: assetId,
       commentId: commentId,
+      passId: passId,
+      clipId: clipId,
+      onTimeline: onTimeline,
+      includePlacements: includePlacements,
+      includePending: includePending,
+      relationsOnly: relationsOnly,
+      assetStartNs: assetStartNs,
+      assetEndNs: assetEndNs,
     );
   }
 }

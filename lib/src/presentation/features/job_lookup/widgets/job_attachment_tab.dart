@@ -214,6 +214,7 @@ class _JobAttachmentTabState extends State<JobAttachmentTab> {
             required String subject,
             required String situation,
             required String dataTypeId,
+            required String commentId,
           }) {
             return uploadAsset.startTusUpload(
               jobId: jobId,
@@ -224,6 +225,7 @@ class _JobAttachmentTabState extends State<JobAttachmentTab> {
               subject: subject,
               situation: situation,
               dataTypeId: dataTypeId,
+              commentId: commentId,
             );
           },
     );

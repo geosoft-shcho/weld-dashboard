@@ -78,6 +78,7 @@ const DataTypePlacement$json = {
     {'1': 'DATA_TYPE_PLACEMENT_UNSPECIFIED', '2': 0},
     {'1': 'DATA_TYPE_PLACEMENT_RECORDED', '2': 1},
     {'1': 'DATA_TYPE_PLACEMENT_ANCHOR_START', '2': 2},
+    {'1': 'DATA_TYPE_PLACEMENT_NONE', '2': 3},
   ],
 };
 
@@ -85,7 +86,7 @@ const DataTypePlacement$json = {
 final $typed_data.Uint8List dataTypePlacementDescriptor = $convert.base64Decode(
     'ChFEYXRhVHlwZVBsYWNlbWVudBIjCh9EQVRBX1RZUEVfUExBQ0VNRU5UX1VOU1BFQ0lGSUVEEA'
     'ASIAocREFUQV9UWVBFX1BMQUNFTUVOVF9SRUNPUkRFRBABEiQKIERBVEFfVFlQRV9QTEFDRU1F'
-    'TlRfQU5DSE9SX1NUQVJUEAI=');
+    'TlRfQU5DSE9SX1NUQVJUEAISHAoYREFUQV9UWVBFX1BMQUNFTUVOVF9OT05FEAM=');
 
 @$core.Deprecated('Use collectionViewDescriptor instead')
 const CollectionView$json = {

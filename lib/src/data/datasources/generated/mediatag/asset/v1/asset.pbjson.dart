@@ -160,6 +160,8 @@ const Asset$json = {
       '10': 'updatedBy'
     },
     {'1': 'data_type_id', '3': 22, '4': 1, '5': 3, '10': 'dataTypeId'},
+    {'1': 'parent_asset_id', '3': 23, '4': 1, '5': 3, '10': 'parentAssetId'},
+    {'1': 'matched', '3': 24, '4': 1, '5': 9, '10': 'matched'},
   ],
   '8': [
     {'1': '_duration_ns'},
@@ -184,8 +186,9 @@ final $typed_data.Uint8List assetDescriptor = $convert.base64Decode(
     'R1YXRpb24SNgoLcG9zdHByb2Nlc3MYEyABKAsyFC5tZWRpYXRhZy5ydW4udjEuUnVuUgtwb3N0'
     'cHJvY2VzcxI3CgpjcmVhdGVkX2J5GBQgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCW'
     'NyZWF0ZWRCeRI3Cgp1cGRhdGVkX2J5GBUgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JS'
-    'CXVwZGF0ZWRCeRIgCgxkYXRhX3R5cGVfaWQYFiABKANSCmRhdGFUeXBlSWRCDgoMX2R1cmF0aW'
-    '9uX25z');
+    'CXVwZGF0ZWRCeRIgCgxkYXRhX3R5cGVfaWQYFiABKANSCmRhdGFUeXBlSWQSJgoPcGFyZW50X2'
+    'Fzc2V0X2lkGBcgASgDUg1wYXJlbnRBc3NldElkEhgKB21hdGNoZWQYGCABKAlSB21hdGNoZWRC'
+    'DgoMX2R1cmF0aW9uX25z');
 
 @$core.Deprecated('Use displayFieldDescriptor instead')
 const DisplayField$json = {
@@ -1002,6 +1005,47 @@ const Comment$json = {
       '6': '.mediatag.auth.v1.Author',
       '10': 'updatedBy'
     },
+    {
+      '1': 'notes',
+      '3': 15,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentNote',
+      '10': 'notes'
+    },
+    {
+      '1': 'targets',
+      '3': 16,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentTarget',
+      '10': 'targets'
+    },
+    {
+      '1': 'parent_comment_id',
+      '3': 17,
+      '4': 1,
+      '5': 3,
+      '10': 'parentCommentId'
+    },
+    {'1': 'reply_count', '3': 18, '4': 1, '5': 5, '10': 'replyCount'},
+    {
+      '1': 'deleted_at',
+      '3': 19,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'deletedAt'
+    },
+    {
+      '1': 'placements',
+      '3': 20,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentPlacement',
+      '10': 'placements'
+    },
+    {'1': 'label_value_id', '3': 21, '4': 1, '5': 3, '10': 'labelValueId'},
   ],
 };
 
@@ -1018,7 +1062,201 @@ final $typed_data.Uint8List commentDescriptor = $convert.base64Decode(
     'djEuUnVuUgNzdHQSKgoRc3VidGl0bGVfYXNzZXRfaWQYDCABKANSD3N1YnRpdGxlQXNzZXRJZB'
     'I3CgpjcmVhdGVkX2J5GA0gASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZWF0ZWRC'
     'eRI3Cgp1cGRhdGVkX2J5GA4gASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCXVwZGF0ZW'
-    'RCeQ==');
+    'RCeRI0CgVub3RlcxgPIAMoCzIeLm1lZGlhdGFnLmFzc2V0LnYxLkNvbW1lbnROb3RlUgVub3Rl'
+    'cxI6Cgd0YXJnZXRzGBAgAygLMiAubWVkaWF0YWcuYXNzZXQudjEuQ29tbWVudFRhcmdldFIHdG'
+    'FyZ2V0cxIqChFwYXJlbnRfY29tbWVudF9pZBgRIAEoA1IPcGFyZW50Q29tbWVudElkEh8KC3Jl'
+    'cGx5X2NvdW50GBIgASgFUgpyZXBseUNvdW50EjkKCmRlbGV0ZWRfYXQYEyABKAsyGi5nb29nbG'
+    'UucHJvdG9idWYuVGltZXN0YW1wUglkZWxldGVkQXQSQwoKcGxhY2VtZW50cxgUIAMoCzIjLm1l'
+    'ZGlhdGFnLmFzc2V0LnYxLkNvbW1lbnRQbGFjZW1lbnRSCnBsYWNlbWVudHMSJAoObGFiZWxfdm'
+    'FsdWVfaWQYFSABKANSDGxhYmVsVmFsdWVJZA==');
+
+@$core.Deprecated('Use commentNoteDescriptor instead')
+const CommentNote$json = {
+  '1': 'CommentNote',
+  '2': [
+    {'1': 't_ms', '3': 1, '4': 1, '5': 3, '9': 0, '10': 'tMs', '17': true},
+    {'1': 'end_ms', '3': 2, '4': 1, '5': 3, '9': 1, '10': 'endMs', '17': true},
+    {'1': 'text', '3': 3, '4': 1, '5': 9, '10': 'text'},
+    {'1': 'source', '3': 4, '4': 1, '5': 9, '10': 'source'},
+  ],
+  '8': [
+    {'1': '_t_ms'},
+    {'1': '_end_ms'},
+  ],
+};
+
+/// Descriptor for `CommentNote`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List commentNoteDescriptor = $convert.base64Decode(
+    'CgtDb21tZW50Tm90ZRIWCgR0X21zGAEgASgDSABSA3RNc4gBARIaCgZlbmRfbXMYAiABKANIAV'
+    'IFZW5kTXOIAQESEgoEdGV4dBgDIAEoCVIEdGV4dBIWCgZzb3VyY2UYBCABKAlSBnNvdXJjZUIH'
+    'CgVfdF9tc0IJCgdfZW5kX21z');
+
+@$core.Deprecated('Use commentTargetDescriptor instead')
+const CommentTarget$json = {
+  '1': 'CommentTarget',
+  '2': [
+    {'1': 'job_id', '3': 10, '4': 1, '5': 3, '10': 'jobId'},
+    {
+      '1': 'asset',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.asset.v1.AssetRange',
+      '9': 0,
+      '10': 'asset'
+    },
+    {
+      '1': 'timeline',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.asset.v1.TimelineRange',
+      '9': 0,
+      '10': 'timeline'
+    },
+    {'1': 'clip_id', '3': 3, '4': 1, '5': 3, '9': 0, '10': 'clipId'},
+    {
+      '1': 'inspection',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.asset.v1.InspectionRef',
+      '9': 0,
+      '10': 'inspection'
+    },
+    {
+      '1': 'clip_range',
+      '3': 5,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.asset.v1.ClipRange',
+      '9': 0,
+      '10': 'clipRange'
+    },
+    {'1': 'job', '3': 6, '4': 1, '5': 8, '9': 0, '10': 'job'},
+    {'1': 'pass_id', '3': 7, '4': 1, '5': 3, '9': 0, '10': 'passId'},
+  ],
+  '8': [
+    {'1': 'target'},
+  ],
+};
+
+/// Descriptor for `CommentTarget`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List commentTargetDescriptor = $convert.base64Decode(
+    'Cg1Db21tZW50VGFyZ2V0EhUKBmpvYl9pZBgKIAEoA1IFam9iSWQSNQoFYXNzZXQYASABKAsyHS'
+    '5tZWRpYXRhZy5hc3NldC52MS5Bc3NldFJhbmdlSABSBWFzc2V0Ej4KCHRpbWVsaW5lGAIgASgL'
+    'MiAubWVkaWF0YWcuYXNzZXQudjEuVGltZWxpbmVSYW5nZUgAUgh0aW1lbGluZRIZCgdjbGlwX2'
+    'lkGAMgASgDSABSBmNsaXBJZBJCCgppbnNwZWN0aW9uGAQgASgLMiAubWVkaWF0YWcuYXNzZXQu'
+    'djEuSW5zcGVjdGlvblJlZkgAUgppbnNwZWN0aW9uEj0KCmNsaXBfcmFuZ2UYBSABKAsyHC5tZW'
+    'RpYXRhZy5hc3NldC52MS5DbGlwUmFuZ2VIAFIJY2xpcFJhbmdlEhIKA2pvYhgGIAEoCEgAUgNq'
+    'b2ISGQoHcGFzc19pZBgHIAEoA0gAUgZwYXNzSWRCCAoGdGFyZ2V0');
+
+@$core.Deprecated('Use assetRangeDescriptor instead')
+const AssetRange$json = {
+  '1': 'AssetRange',
+  '2': [
+    {'1': 'asset_id', '3': 1, '4': 1, '5': 3, '10': 'assetId'},
+    {
+      '1': 'start_ns',
+      '3': 2,
+      '4': 1,
+      '5': 3,
+      '9': 0,
+      '10': 'startNs',
+      '17': true
+    },
+    {'1': 'end_ns', '3': 3, '4': 1, '5': 3, '9': 1, '10': 'endNs', '17': true},
+    {
+      '1': 'locator',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Struct',
+      '10': 'locator'
+    },
+  ],
+  '8': [
+    {'1': '_start_ns'},
+    {'1': '_end_ns'},
+  ],
+};
+
+/// Descriptor for `AssetRange`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List assetRangeDescriptor = $convert.base64Decode(
+    'CgpBc3NldFJhbmdlEhkKCGFzc2V0X2lkGAEgASgDUgdhc3NldElkEh4KCHN0YXJ0X25zGAIgAS'
+    'gDSABSB3N0YXJ0TnOIAQESGgoGZW5kX25zGAMgASgDSAFSBWVuZE5ziAEBEjEKB2xvY2F0b3IY'
+    'BCABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Ugdsb2NhdG9yQgsKCV9zdGFydF9uc0IJCg'
+    'dfZW5kX25z');
+
+@$core.Deprecated('Use timelineRangeDescriptor instead')
+const TimelineRange$json = {
+  '1': 'TimelineRange',
+  '2': [
+    {'1': 'start_ns', '3': 1, '4': 1, '5': 3, '10': 'startNs'},
+    {'1': 'end_ns', '3': 2, '4': 1, '5': 3, '10': 'endNs'},
+  ],
+};
+
+/// Descriptor for `TimelineRange`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List timelineRangeDescriptor = $convert.base64Decode(
+    'Cg1UaW1lbGluZVJhbmdlEhkKCHN0YXJ0X25zGAEgASgDUgdzdGFydE5zEhUKBmVuZF9ucxgCIA'
+    'EoA1IFZW5kTnM=');
+
+@$core.Deprecated('Use inspectionRefDescriptor instead')
+const InspectionRef$json = {
+  '1': 'InspectionRef',
+  '2': [
+    {'1': 'table', '3': 1, '4': 1, '5': 9, '10': 'table'},
+    {'1': 'row_id', '3': 2, '4': 1, '5': 3, '10': 'rowId'},
+  ],
+};
+
+/// Descriptor for `InspectionRef`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List inspectionRefDescriptor = $convert.base64Decode(
+    'Cg1JbnNwZWN0aW9uUmVmEhQKBXRhYmxlGAEgASgJUgV0YWJsZRIVCgZyb3dfaWQYAiABKANSBX'
+    'Jvd0lk');
+
+@$core.Deprecated('Use commentPlacementDescriptor instead')
+const CommentPlacement$json = {
+  '1': 'CommentPlacement',
+  '2': [
+    {'1': 'clip_id', '3': 1, '4': 1, '5': 3, '10': 'clipId'},
+    {'1': 'track_id', '3': 2, '4': 1, '5': 3, '10': 'trackId'},
+    {'1': 'timeline_start_ns', '3': 3, '4': 1, '5': 3, '10': 'timelineStartNs'},
+    {'1': 'timeline_end_ns', '3': 4, '4': 1, '5': 3, '10': 'timelineEndNs'},
+  ],
+};
+
+/// Descriptor for `CommentPlacement`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List commentPlacementDescriptor = $convert.base64Decode(
+    'ChBDb21tZW50UGxhY2VtZW50EhcKB2NsaXBfaWQYASABKANSBmNsaXBJZBIZCgh0cmFja19pZB'
+    'gCIAEoA1IHdHJhY2tJZBIqChF0aW1lbGluZV9zdGFydF9ucxgDIAEoA1IPdGltZWxpbmVTdGFy'
+    'dE5zEiYKD3RpbWVsaW5lX2VuZF9ucxgEIAEoA1INdGltZWxpbmVFbmROcw==');
+
+@$core.Deprecated('Use clipRangeDescriptor instead')
+const ClipRange$json = {
+  '1': 'ClipRange',
+  '2': [
+    {'1': 'clip_id', '3': 1, '4': 1, '5': 3, '10': 'clipId'},
+    {'1': 'timeline_start_ns', '3': 2, '4': 1, '5': 3, '10': 'timelineStartNs'},
+    {'1': 'timeline_end_ns', '3': 3, '4': 1, '5': 3, '10': 'timelineEndNs'},
+    {
+      '1': 'locator',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Struct',
+      '10': 'locator'
+    },
+  ],
+};
+
+/// Descriptor for `ClipRange`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List clipRangeDescriptor = $convert.base64Decode(
+    'CglDbGlwUmFuZ2USFwoHY2xpcF9pZBgBIAEoA1IGY2xpcElkEioKEXRpbWVsaW5lX3N0YXJ0X2'
+    '5zGAIgASgDUg90aW1lbGluZVN0YXJ0TnMSJgoPdGltZWxpbmVfZW5kX25zGAMgASgDUg10aW1l'
+    'bGluZUVuZE5zEjEKB2xvY2F0b3IYBCABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Ugdsb2'
+    'NhdG9y');
 
 @$core.Deprecated('Use createCommentRequestDescriptor instead')
 const CreateCommentRequest$json = {
@@ -1045,6 +1283,30 @@ const CreateCommentRequest$json = {
       '6': '.google.protobuf.Timestamp',
       '10': 'startedAt'
     },
+    {
+      '1': 'notes',
+      '3': 8,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentNote',
+      '10': 'notes'
+    },
+    {
+      '1': 'targets',
+      '3': 9,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentTarget',
+      '10': 'targets'
+    },
+    {
+      '1': 'parent_comment_id',
+      '3': 10,
+      '4': 1,
+      '5': 3,
+      '10': 'parentCommentId'
+    },
+    {'1': 'label_value_id', '3': 11, '4': 1, '5': 3, '10': 'labelValueId'},
   ],
 };
 
@@ -1055,7 +1317,10 @@ final $typed_data.Uint8List createCommentRequestDescriptor = $convert.base64Deco
     'ASgDUgxhdWRpb0Fzc2V0SWQSJAoOdmlkZW9fYXNzZXRfaWQYBSABKANSDHZpZGVvQXNzZXRJZB'
     'I0Cgdjb250ZXh0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLkxpc3RWYWx1ZVIHY29udGV4dBI5'
     'CgpzdGFydGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcFIJc3RhcnRlZE'
-    'F0');
+    'F0EjQKBW5vdGVzGAggAygLMh4ubWVkaWF0YWcuYXNzZXQudjEuQ29tbWVudE5vdGVSBW5vdGVz'
+    'EjoKB3RhcmdldHMYCSADKAsyIC5tZWRpYXRhZy5hc3NldC52MS5Db21tZW50VGFyZ2V0Ugd0YX'
+    'JnZXRzEioKEXBhcmVudF9jb21tZW50X2lkGAogASgDUg9wYXJlbnRDb21tZW50SWQSJAoObGFi'
+    'ZWxfdmFsdWVfaWQYCyABKANSDGxhYmVsVmFsdWVJZA==');
 
 @$core.Deprecated('Use createCommentResponseDescriptor instead')
 const CreateCommentResponse$json = {
@@ -1083,13 +1348,51 @@ const UpdateCommentRequest$json = {
   '2': [
     {'1': 'comment_id', '3': 1, '4': 1, '5': 3, '10': 'commentId'},
     {'1': 'body', '3': 2, '4': 1, '5': 9, '10': 'body'},
+    {
+      '1': 'notes',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentNote',
+      '10': 'notes'
+    },
+    {
+      '1': 'targets',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.asset.v1.CommentTarget',
+      '10': 'targets'
+    },
+    {'1': 'label_value_id', '3': 5, '4': 1, '5': 3, '10': 'labelValueId'},
+    {
+      '1': 'context',
+      '3': 6,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.ListValue',
+      '10': 'context'
+    },
+    {
+      '1': 'update_mask',
+      '3': 7,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.FieldMask',
+      '10': 'updateMask'
+    },
   ],
 };
 
 /// Descriptor for `UpdateCommentRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List updateCommentRequestDescriptor = $convert.base64Decode(
     'ChRVcGRhdGVDb21tZW50UmVxdWVzdBIdCgpjb21tZW50X2lkGAEgASgDUgljb21tZW50SWQSEg'
-    'oEYm9keRgCIAEoCVIEYm9keQ==');
+    'oEYm9keRgCIAEoCVIEYm9keRI0CgVub3RlcxgDIAMoCzIeLm1lZGlhdGFnLmFzc2V0LnYxLkNv'
+    'bW1lbnROb3RlUgVub3RlcxI6Cgd0YXJnZXRzGAQgAygLMiAubWVkaWF0YWcuYXNzZXQudjEuQ2'
+    '9tbWVudFRhcmdldFIHdGFyZ2V0cxIkCg5sYWJlbF92YWx1ZV9pZBgFIAEoA1IMbGFiZWxWYWx1'
+    'ZUlkEjQKB2NvbnRleHQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuTGlzdFZhbHVlUgdjb250ZX'
+    'h0EjsKC3VwZGF0ZV9tYXNrGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza1IKdXBk'
+    'YXRlTWFzaw==');
 
 @$core.Deprecated('Use updateCommentResponseDescriptor instead')
 const UpdateCommentResponse$json = {
@@ -1111,6 +1414,38 @@ final $typed_data.Uint8List updateCommentResponseDescriptor = $convert.base64Dec
     'ChVVcGRhdGVDb21tZW50UmVzcG9uc2USNAoHY29tbWVudBgBIAEoCzIaLm1lZGlhdGFnLmFzc2'
     'V0LnYxLkNvbW1lbnRSB2NvbW1lbnQ=');
 
+@$core.Deprecated('Use getCommentRequestDescriptor instead')
+const GetCommentRequest$json = {
+  '1': 'GetCommentRequest',
+  '2': [
+    {'1': 'comment_id', '3': 1, '4': 1, '5': 3, '10': 'commentId'},
+  ],
+};
+
+/// Descriptor for `GetCommentRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getCommentRequestDescriptor = $convert.base64Decode(
+    'ChFHZXRDb21tZW50UmVxdWVzdBIdCgpjb21tZW50X2lkGAEgASgDUgljb21tZW50SWQ=');
+
+@$core.Deprecated('Use getCommentResponseDescriptor instead')
+const GetCommentResponse$json = {
+  '1': 'GetCommentResponse',
+  '2': [
+    {
+      '1': 'comment',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.asset.v1.Comment',
+      '10': 'comment'
+    },
+  ],
+};
+
+/// Descriptor for `GetCommentResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getCommentResponseDescriptor = $convert.base64Decode(
+    'ChJHZXRDb21tZW50UmVzcG9uc2USNAoHY29tbWVudBgBIAEoCzIaLm1lZGlhdGFnLmFzc2V0Ln'
+    'YxLkNvbW1lbnRSB2NvbW1lbnQ=');
+
 @$core.Deprecated('Use listCommentsRequestDescriptor instead')
 const ListCommentsRequest$json = {
   '1': 'ListCommentsRequest',
@@ -1121,6 +1456,47 @@ const ListCommentsRequest$json = {
     {'1': 'page_size', '3': 4, '4': 1, '5': 5, '10': 'pageSize'},
     {'1': 'page_token', '3': 5, '4': 1, '5': 9, '10': 'pageToken'},
     {'1': 'comment_id', '3': 6, '4': 1, '5': 3, '10': 'commentId'},
+    {'1': 'clip_id', '3': 7, '4': 1, '5': 3, '10': 'clipId'},
+    {
+      '1': 'inspection',
+      '3': 8,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.asset.v1.InspectionRef',
+      '10': 'inspection'
+    },
+    {
+      '1': 'asset_start_ns',
+      '3': 9,
+      '4': 1,
+      '5': 3,
+      '9': 0,
+      '10': 'assetStartNs',
+      '17': true
+    },
+    {
+      '1': 'asset_end_ns',
+      '3': 10,
+      '4': 1,
+      '5': 3,
+      '9': 1,
+      '10': 'assetEndNs',
+      '17': true
+    },
+    {'1': 'on_timeline', '3': 11, '4': 1, '5': 8, '10': 'onTimeline'},
+    {
+      '1': 'include_placements',
+      '3': 12,
+      '4': 1,
+      '5': 8,
+      '10': 'includePlacements'
+    },
+    {'1': 'include_pending', '3': 13, '4': 1, '5': 8, '10': 'includePending'},
+    {'1': 'relations_only', '3': 14, '4': 1, '5': 8, '10': 'relationsOnly'},
+  ],
+  '8': [
+    {'1': '_asset_start_ns'},
+    {'1': '_asset_end_ns'},
   ],
 };
 
@@ -1129,7 +1505,14 @@ final $typed_data.Uint8List listCommentsRequestDescriptor = $convert.base64Decod
     'ChNMaXN0Q29tbWVudHNSZXF1ZXN0EhUKBmpvYl9pZBgBIAEoA1IFam9iSWQSFwoHcGFzc19pZB'
     'gCIAEoA1IGcGFzc0lkEhkKCGFzc2V0X2lkGAMgASgDUgdhc3NldElkEhsKCXBhZ2Vfc2l6ZRgE'
     'IAEoBVIIcGFnZVNpemUSHQoKcGFnZV90b2tlbhgFIAEoCVIJcGFnZVRva2VuEh0KCmNvbW1lbn'
-    'RfaWQYBiABKANSCWNvbW1lbnRJZA==');
+    'RfaWQYBiABKANSCWNvbW1lbnRJZBIXCgdjbGlwX2lkGAcgASgDUgZjbGlwSWQSQAoKaW5zcGVj'
+    'dGlvbhgIIAEoCzIgLm1lZGlhdGFnLmFzc2V0LnYxLkluc3BlY3Rpb25SZWZSCmluc3BlY3Rpb2'
+    '4SKQoOYXNzZXRfc3RhcnRfbnMYCSABKANIAFIMYXNzZXRTdGFydE5ziAEBEiUKDGFzc2V0X2Vu'
+    'ZF9ucxgKIAEoA0gBUgphc3NldEVuZE5ziAEBEh8KC29uX3RpbWVsaW5lGAsgASgIUgpvblRpbW'
+    'VsaW5lEi0KEmluY2x1ZGVfcGxhY2VtZW50cxgMIAEoCFIRaW5jbHVkZVBsYWNlbWVudHMSJwoP'
+    'aW5jbHVkZV9wZW5kaW5nGA0gASgIUg5pbmNsdWRlUGVuZGluZxIlCg5yZWxhdGlvbnNfb25seR'
+    'gOIAEoCFINcmVsYXRpb25zT25seUIRCg9fYXNzZXRfc3RhcnRfbnNCDwoNX2Fzc2V0X2VuZF9u'
+    'cw==');
 
 @$core.Deprecated('Use listCommentsResponseDescriptor instead')
 const ListCommentsResponse$json = {
@@ -1144,6 +1527,7 @@ const ListCommentsResponse$json = {
       '10': 'comments'
     },
     {'1': 'next_page_token', '3': 2, '4': 1, '5': 9, '10': 'nextPageToken'},
+    {'1': 'total_count', '3': 3, '4': 1, '5': 5, '10': 'totalCount'},
   ],
 };
 
@@ -1151,7 +1535,7 @@ const ListCommentsResponse$json = {
 final $typed_data.Uint8List listCommentsResponseDescriptor = $convert.base64Decode(
     'ChRMaXN0Q29tbWVudHNSZXNwb25zZRI2Cghjb21tZW50cxgBIAMoCzIaLm1lZGlhdGFnLmFzc2'
     'V0LnYxLkNvbW1lbnRSCGNvbW1lbnRzEiYKD25leHRfcGFnZV90b2tlbhgCIAEoCVINbmV4dFBh'
-    'Z2VUb2tlbg==');
+    'Z2VUb2tlbhIfCgt0b3RhbF9jb3VudBgDIAEoBVIKdG90YWxDb3VudA==');
 
 @$core.Deprecated('Use deleteCommentRequestDescriptor instead')
 const DeleteCommentRequest$json = {
@@ -1248,6 +1632,11 @@ const $core.Map<$core.String, $core.dynamic> AssetServiceBase$json = {
       '3': '.mediatag.asset.v1.UpdateCommentResponse'
     },
     {
+      '1': 'GetComment',
+      '2': '.mediatag.asset.v1.GetCommentRequest',
+      '3': '.mediatag.asset.v1.GetCommentResponse'
+    },
+    {
       '1': 'ListComments',
       '2': '.mediatag.asset.v1.ListCommentsRequest',
       '3': '.mediatag.asset.v1.ListCommentsResponse'
@@ -1317,10 +1706,19 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.mediatag.asset.v1.DetachAssetRequest': DetachAssetRequest$json,
   '.mediatag.asset.v1.DetachAssetResponse': DetachAssetResponse$json,
   '.mediatag.asset.v1.CreateCommentRequest': CreateCommentRequest$json,
+  '.mediatag.asset.v1.CommentNote': CommentNote$json,
+  '.mediatag.asset.v1.CommentTarget': CommentTarget$json,
+  '.mediatag.asset.v1.AssetRange': AssetRange$json,
+  '.mediatag.asset.v1.TimelineRange': TimelineRange$json,
+  '.mediatag.asset.v1.InspectionRef': InspectionRef$json,
+  '.mediatag.asset.v1.ClipRange': ClipRange$json,
   '.mediatag.asset.v1.CreateCommentResponse': CreateCommentResponse$json,
   '.mediatag.asset.v1.Comment': Comment$json,
+  '.mediatag.asset.v1.CommentPlacement': CommentPlacement$json,
   '.mediatag.asset.v1.UpdateCommentRequest': UpdateCommentRequest$json,
   '.mediatag.asset.v1.UpdateCommentResponse': UpdateCommentResponse$json,
+  '.mediatag.asset.v1.GetCommentRequest': GetCommentRequest$json,
+  '.mediatag.asset.v1.GetCommentResponse': GetCommentResponse$json,
   '.mediatag.asset.v1.ListCommentsRequest': ListCommentsRequest$json,
   '.mediatag.asset.v1.ListCommentsResponse': ListCommentsResponse$json,
   '.mediatag.asset.v1.DeleteCommentRequest': DeleteCommentRequest$json,
@@ -1355,7 +1753,9 @@ final $typed_data.Uint8List assetServiceDescriptor = $convert.base64Decode(
     'Fzc2V0LnYxLkNyZWF0ZUNvbW1lbnRSZXF1ZXN0GigubWVkaWF0YWcuYXNzZXQudjEuQ3JlYXRl'
     'Q29tbWVudFJlc3BvbnNlEmIKDVVwZGF0ZUNvbW1lbnQSJy5tZWRpYXRhZy5hc3NldC52MS5VcG'
     'RhdGVDb21tZW50UmVxdWVzdBooLm1lZGlhdGFnLmFzc2V0LnYxLlVwZGF0ZUNvbW1lbnRSZXNw'
-    'b25zZRJfCgxMaXN0Q29tbWVudHMSJi5tZWRpYXRhZy5hc3NldC52MS5MaXN0Q29tbWVudHNSZX'
-    'F1ZXN0GicubWVkaWF0YWcuYXNzZXQudjEuTGlzdENvbW1lbnRzUmVzcG9uc2USYgoNRGVsZXRl'
-    'Q29tbWVudBInLm1lZGlhdGFnLmFzc2V0LnYxLkRlbGV0ZUNvbW1lbnRSZXF1ZXN0GigubWVkaW'
-    'F0YWcuYXNzZXQudjEuRGVsZXRlQ29tbWVudFJlc3BvbnNl');
+    'b25zZRJZCgpHZXRDb21tZW50EiQubWVkaWF0YWcuYXNzZXQudjEuR2V0Q29tbWVudFJlcXVlc3'
+    'QaJS5tZWRpYXRhZy5hc3NldC52MS5HZXRDb21tZW50UmVzcG9uc2USXwoMTGlzdENvbW1lbnRz'
+    'EiYubWVkaWF0YWcuYXNzZXQudjEuTGlzdENvbW1lbnRzUmVxdWVzdBonLm1lZGlhdGFnLmFzc2'
+    'V0LnYxLkxpc3RDb21tZW50c1Jlc3BvbnNlEmIKDURlbGV0ZUNvbW1lbnQSJy5tZWRpYXRhZy5h'
+    'c3NldC52MS5EZWxldGVDb21tZW50UmVxdWVzdBooLm1lZGlhdGFnLmFzc2V0LnYxLkRlbGV0ZU'
+    'NvbW1lbnRSZXNwb25zZQ==');

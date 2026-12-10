@@ -56,6 +56,7 @@ ClipDetail clipDetailFromResponse(
     add('source.locator', _dash);
   }
   add('labelValueId', _id(clip.labelValueId));
+  add('sourceClipId', clip.hasSourceClipId() ? _id(clip.sourceClipId) : _dash);
   add('description', _text(clip.description));
   if (provenance != null) {
     add(

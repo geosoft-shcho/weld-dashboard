@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../../domain/entities/screen_comment.dart';
 import 'screen_comment_session.dart';
 
 /// 활성 화면이 [ScreenCommentSession]에 job/pass/context를 등록한다.
@@ -14,6 +15,7 @@ class ScreenCommentBinder extends StatefulWidget {
     this.placesOnTimeline = false,
     this.capturesScreenComment = true,
     this.takeContext,
+    this.takeTargets,
     this.onRecordingStarted,
     this.onRecordingPlaced,
     this.onUploaded,
@@ -26,6 +28,7 @@ class ScreenCommentBinder extends StatefulWidget {
   final bool placesOnTimeline;
   final bool capturesScreenComment;
   final List<Map<String, Object?>> Function()? takeContext;
+  final List<ScreenCommentTarget> Function()? takeTargets;
   final void Function()? onRecordingStarted;
   final Future<void> Function({required String assetId, required bool isVideo})?
   onRecordingPlaced;
@@ -68,6 +71,7 @@ class _ScreenCommentBinderState extends State<ScreenCommentBinder> {
       placesOnTimeline: widget.placesOnTimeline,
       capturesScreenComment: widget.capturesScreenComment,
       takeContext: widget.takeContext,
+      takeTargets: widget.takeTargets,
       onRecordingStarted: widget.onRecordingStarted,
       onRecordingPlaced: widget.onRecordingPlaced,
       onUploaded: widget.onUploaded,

@@ -51,6 +51,8 @@ class Asset extends $pb.GeneratedMessage {
     $3.Author? createdBy,
     $3.Author? updatedBy,
     $fixnum.Int64? dataTypeId,
+    $fixnum.Int64? parentAssetId,
+    $core.String? matched,
   }) {
     final result = create();
     if (assetId != null) result.assetId = assetId;
@@ -75,6 +77,8 @@ class Asset extends $pb.GeneratedMessage {
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
     if (dataTypeId != null) result.dataTypeId = dataTypeId;
+    if (parentAssetId != null) result.parentAssetId = parentAssetId;
+    if (matched != null) result.matched = matched;
     return result;
   }
 
@@ -125,6 +129,8 @@ class Asset extends $pb.GeneratedMessage {
     ..aOM<$3.Author>(21, _omitFieldNames ? '' : 'updatedBy',
         subBuilder: $3.Author.create)
     ..aInt64(22, _omitFieldNames ? '' : 'dataTypeId')
+    ..aInt64(23, _omitFieldNames ? '' : 'parentAssetId')
+    ..aOS(24, _omitFieldNames ? '' : 'matched')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -361,6 +367,29 @@ class Asset extends $pb.GeneratedMessage {
   $core.bool hasDataTypeId() => $_has(21);
   @$pb.TagNumber(22)
   void clearDataTypeId() => $_clearField(22);
+
+  /// 무엇으로 만들었나(부모는 하나, 0 = 없음). 도구 파생은 provenance.parent_asset_id와 같다. 밖에서 만들어 올린 파생(영상에서 뽑은 포즈 · 자막)은
+  /// 사람이 정한다 — 업로드 metadata parentAssetId 또는 UpdateAsset(update_mask parent_asset_id, 0이면 해제). 도구 파생은 못 바꾼다(FailedPrecondition).
+  /// 정하면 이 Asset과 후손이 부모가 붙은 작업들에 붙는다. 부모가 있으면 수집량에 세지 않는다(표준화본 · 잘라 낸 PDF는 원본 대신 셈).
+  @$pb.TagNumber(23)
+  $fixnum.Int64 get parentAssetId => $_getI64(22);
+  @$pb.TagNumber(23)
+  set parentAssetId($fixnum.Int64 value) => $_setInt64(22, value);
+  @$pb.TagNumber(23)
+  $core.bool hasParentAssetId() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearParentAssetId() => $_clearField(23);
+
+  /// 응답 전용: ListAssets query가 처음 걸린 칸 — asset_id · file_name · source_path · subject · situation · channel · data_type ·
+  /// equipment · job(붙은 작업의 공통키 · 공사 · 품목 · 이음부 · 작업자). query가 없으면 빈값
+  @$pb.TagNumber(24)
+  $core.String get matched => $_getSZ(23);
+  @$pb.TagNumber(24)
+  set matched($core.String value) => $_setString(23, value);
+  @$pb.TagNumber(24)
+  $core.bool hasMatched() => $_has(23);
+  @$pb.TagNumber(24)
+  void clearMatched() => $_clearField(24);
 }
 
 class DisplayField extends $pb.GeneratedMessage {
@@ -3011,7 +3040,7 @@ class UploadFormat extends $pb.GeneratedMessage {
   $pb.PbList<$core.String> get steps => $_getList(6);
 }
 
-/// 화면 코멘트. 타임라인 시각과 관계없다.
+/// 코멘트 = 말과 가리키는 곳. job_id · pass_id는 단 화면(녹화 첨부 작업), 무엇에 단 것인지는 targets.
 class Comment extends $pb.GeneratedMessage {
   factory Comment({
     $fixnum.Int64? commentId,
@@ -3028,6 +3057,13 @@ class Comment extends $pb.GeneratedMessage {
     $fixnum.Int64? subtitleAssetId,
     $3.Author? createdBy,
     $3.Author? updatedBy,
+    $core.Iterable<CommentNote>? notes,
+    $core.Iterable<CommentTarget>? targets,
+    $fixnum.Int64? parentCommentId,
+    $core.int? replyCount,
+    $1.Timestamp? deletedAt,
+    $core.Iterable<CommentPlacement>? placements,
+    $fixnum.Int64? labelValueId,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
@@ -3044,6 +3080,13 @@ class Comment extends $pb.GeneratedMessage {
     if (subtitleAssetId != null) result.subtitleAssetId = subtitleAssetId;
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
+    if (notes != null) result.notes.addAll(notes);
+    if (targets != null) result.targets.addAll(targets);
+    if (parentCommentId != null) result.parentCommentId = parentCommentId;
+    if (replyCount != null) result.replyCount = replyCount;
+    if (deletedAt != null) result.deletedAt = deletedAt;
+    if (placements != null) result.placements.addAll(placements);
+    if (labelValueId != null) result.labelValueId = labelValueId;
     return result;
   }
 
@@ -3081,6 +3124,19 @@ class Comment extends $pb.GeneratedMessage {
         subBuilder: $3.Author.create)
     ..aOM<$3.Author>(14, _omitFieldNames ? '' : 'updatedBy',
         subBuilder: $3.Author.create)
+    ..pc<CommentNote>(15, _omitFieldNames ? '' : 'notes', $pb.PbFieldType.PM,
+        subBuilder: CommentNote.create)
+    ..pc<CommentTarget>(
+        16, _omitFieldNames ? '' : 'targets', $pb.PbFieldType.PM,
+        subBuilder: CommentTarget.create)
+    ..aInt64(17, _omitFieldNames ? '' : 'parentCommentId')
+    ..a<$core.int>(18, _omitFieldNames ? '' : 'replyCount', $pb.PbFieldType.O3)
+    ..aOM<$1.Timestamp>(19, _omitFieldNames ? '' : 'deletedAt',
+        subBuilder: $1.Timestamp.create)
+    ..pc<CommentPlacement>(
+        20, _omitFieldNames ? '' : 'placements', $pb.PbFieldType.PM,
+        subBuilder: CommentPlacement.create)
+    ..aInt64(21, _omitFieldNames ? '' : 'labelValueId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3246,6 +3302,758 @@ class Comment extends $pb.GeneratedMessage {
   void clearUpdatedBy() => $_clearField(14);
   @$pb.TagNumber(14)
   $3.Author ensureUpdatedBy() => $_ensure(13);
+
+  @$pb.TagNumber(15)
+  $pb.PbList<CommentNote> get notes => $_getList(14);
+
+  @$pb.TagNumber(16)
+  $pb.PbList<CommentTarget> get targets => $_getList(15);
+
+  @$pb.TagNumber(17)
+  $fixnum.Int64 get parentCommentId => $_getI64(16);
+  @$pb.TagNumber(17)
+  set parentCommentId($fixnum.Int64 value) => $_setInt64(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasParentCommentId() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearParentCommentId() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $core.int get replyCount => $_getIZ(17);
+  @$pb.TagNumber(18)
+  set replyCount($core.int value) => $_setSignedInt32(17, value);
+  @$pb.TagNumber(18)
+  $core.bool hasReplyCount() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearReplyCount() => $_clearField(18);
+
+  @$pb.TagNumber(19)
+  $1.Timestamp get deletedAt => $_getN(18);
+  @$pb.TagNumber(19)
+  set deletedAt($1.Timestamp value) => $_setField(19, value);
+  @$pb.TagNumber(19)
+  $core.bool hasDeletedAt() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearDeletedAt() => $_clearField(19);
+  @$pb.TagNumber(19)
+  $1.Timestamp ensureDeletedAt() => $_ensure(18);
+
+  @$pb.TagNumber(20)
+  $pb.PbList<CommentPlacement> get placements => $_getList(19);
+
+  @$pb.TagNumber(21)
+  $fixnum.Int64 get labelValueId => $_getI64(20);
+  @$pb.TagNumber(21)
+  set labelValueId($fixnum.Int64 value) => $_setInt64(20, value);
+  @$pb.TagNumber(21)
+  $core.bool hasLabelValueId() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearLabelValueId() => $_clearField(21);
+}
+
+/// notes 한 줄. t_ms가 없으면 전체에 대한 글(0은 "녹화 시작 때 쓴 글"이라 다름). end_ms는 stt 줄의 문장 끝.
+/// source: typed(사람) · stt(서버가 채움). 보낸 stt 줄이 저장된 stt 줄과 글자 그대로 같지 않으면 서버가 typed로 바꾼다.
+class CommentNote extends $pb.GeneratedMessage {
+  factory CommentNote({
+    $fixnum.Int64? tMs,
+    $fixnum.Int64? endMs,
+    $core.String? text,
+    $core.String? source,
+  }) {
+    final result = create();
+    if (tMs != null) result.tMs = tMs;
+    if (endMs != null) result.endMs = endMs;
+    if (text != null) result.text = text;
+    if (source != null) result.source = source;
+    return result;
+  }
+
+  CommentNote._();
+
+  factory CommentNote.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory CommentNote.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CommentNote',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'tMs')
+    ..aInt64(2, _omitFieldNames ? '' : 'endMs')
+    ..aOS(3, _omitFieldNames ? '' : 'text')
+    ..aOS(4, _omitFieldNames ? '' : 'source')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentNote clone() => CommentNote()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentNote copyWith(void Function(CommentNote) updates) =>
+      super.copyWith((message) => updates(message as CommentNote))
+          as CommentNote;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static CommentNote create() => CommentNote._();
+  @$core.override
+  CommentNote createEmptyInstance() => create();
+  static $pb.PbList<CommentNote> createRepeated() => $pb.PbList<CommentNote>();
+  @$core.pragma('dart2js:noInline')
+  static CommentNote getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CommentNote>(create);
+  static CommentNote? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get tMs => $_getI64(0);
+  @$pb.TagNumber(1)
+  set tMs($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTMs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTMs() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get endMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set endMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEndMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEndMs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get text => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set text($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasText() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearText() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get source => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set source($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSource() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSource() => $_clearField(4);
+}
+
+enum CommentTarget_Target {
+  asset,
+  timeline,
+  clipId,
+  inspection,
+  clipRange,
+  job,
+  passId,
+  notSet
+}
+
+/// 코멘트가 가리키는 곳 하나. 행 하나로 완결(작업 · 종류 · 위치).
+class CommentTarget extends $pb.GeneratedMessage {
+  factory CommentTarget({
+    AssetRange? asset,
+    TimelineRange? timeline,
+    $fixnum.Int64? clipId,
+    InspectionRef? inspection,
+    ClipRange? clipRange,
+    $core.bool? job,
+    $fixnum.Int64? passId,
+    $fixnum.Int64? jobId,
+  }) {
+    final result = create();
+    if (asset != null) result.asset = asset;
+    if (timeline != null) result.timeline = timeline;
+    if (clipId != null) result.clipId = clipId;
+    if (inspection != null) result.inspection = inspection;
+    if (clipRange != null) result.clipRange = clipRange;
+    if (job != null) result.job = job;
+    if (passId != null) result.passId = passId;
+    if (jobId != null) result.jobId = jobId;
+    return result;
+  }
+
+  CommentTarget._();
+
+  factory CommentTarget.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory CommentTarget.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, CommentTarget_Target>
+      _CommentTarget_TargetByTag = {
+    1: CommentTarget_Target.asset,
+    2: CommentTarget_Target.timeline,
+    3: CommentTarget_Target.clipId,
+    4: CommentTarget_Target.inspection,
+    5: CommentTarget_Target.clipRange,
+    6: CommentTarget_Target.job,
+    7: CommentTarget_Target.passId,
+    0: CommentTarget_Target.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CommentTarget',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..oo(0, [1, 2, 3, 4, 5, 6, 7])
+    ..aOM<AssetRange>(1, _omitFieldNames ? '' : 'asset',
+        subBuilder: AssetRange.create)
+    ..aOM<TimelineRange>(2, _omitFieldNames ? '' : 'timeline',
+        subBuilder: TimelineRange.create)
+    ..aInt64(3, _omitFieldNames ? '' : 'clipId')
+    ..aOM<InspectionRef>(4, _omitFieldNames ? '' : 'inspection',
+        subBuilder: InspectionRef.create)
+    ..aOM<ClipRange>(5, _omitFieldNames ? '' : 'clipRange',
+        subBuilder: ClipRange.create)
+    ..aOB(6, _omitFieldNames ? '' : 'job')
+    ..aInt64(7, _omitFieldNames ? '' : 'passId')
+    ..aInt64(10, _omitFieldNames ? '' : 'jobId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentTarget clone() => CommentTarget()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentTarget copyWith(void Function(CommentTarget) updates) =>
+      super.copyWith((message) => updates(message as CommentTarget))
+          as CommentTarget;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static CommentTarget create() => CommentTarget._();
+  @$core.override
+  CommentTarget createEmptyInstance() => create();
+  static $pb.PbList<CommentTarget> createRepeated() =>
+      $pb.PbList<CommentTarget>();
+  @$core.pragma('dart2js:noInline')
+  static CommentTarget getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CommentTarget>(create);
+  static CommentTarget? _defaultInstance;
+
+  CommentTarget_Target whichTarget() =>
+      _CommentTarget_TargetByTag[$_whichOneof(0)]!;
+  void clearTarget() => $_clearField($_whichOneof(0));
+
+  @$pb.TagNumber(1)
+  AssetRange get asset => $_getN(0);
+  @$pb.TagNumber(1)
+  set asset(AssetRange value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAsset() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAsset() => $_clearField(1);
+  @$pb.TagNumber(1)
+  AssetRange ensureAsset() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  TimelineRange get timeline => $_getN(1);
+  @$pb.TagNumber(2)
+  set timeline(TimelineRange value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTimeline() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTimeline() => $_clearField(2);
+  @$pb.TagNumber(2)
+  TimelineRange ensureTimeline() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get clipId => $_getI64(2);
+  @$pb.TagNumber(3)
+  set clipId($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasClipId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearClipId() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  InspectionRef get inspection => $_getN(3);
+  @$pb.TagNumber(4)
+  set inspection(InspectionRef value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasInspection() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearInspection() => $_clearField(4);
+  @$pb.TagNumber(4)
+  InspectionRef ensureInspection() => $_ensure(3);
+
+  @$pb.TagNumber(5)
+  ClipRange get clipRange => $_getN(4);
+  @$pb.TagNumber(5)
+  set clipRange(ClipRange value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasClipRange() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearClipRange() => $_clearField(5);
+  @$pb.TagNumber(5)
+  ClipRange ensureClipRange() => $_ensure(4);
+
+  @$pb.TagNumber(6)
+  $core.bool get job => $_getBF(5);
+  @$pb.TagNumber(6)
+  set job($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasJob() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearJob() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get passId => $_getI64(6);
+  @$pb.TagNumber(7)
+  set passId($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasPassId() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearPassId() => $_clearField(7);
+
+  /// 이 대상의 작업. job · pass · timeline · inspection은 필수, clip · clip_range는 서버가 클립에서 채움, asset은 선택
+  /// (주면 그 작업의 첨부여야 하고 그 작업에서만 그 자리에 그림, 비우면 에셋이 놓인 모든 곳). pass는 비우면 패스에서 채움.
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get jobId => $_getI64(7);
+  @$pb.TagNumber(10)
+  set jobId($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(10)
+  $core.bool hasJobId() => $_has(7);
+  @$pb.TagNumber(10)
+  void clearJobId() => $_clearField(10);
+}
+
+/// 파일 축 위치. 시간은 start_ns · end_ns(첫 프레임 · 첫 샘플이 0, 시점이면 같음, 시간 없는 파일은 비움), 공간은 locator.
+/// locator(0~1 비율 · 좌상단 원점, 쪽은 1부터):
+///   영상 · 이미지: {x, y} 점 · {x, y, width, height} 박스(구간 동안 고정)
+///   PDF: {page} · {page, x, y} · {page, x, y, width, height} · {page_start, page_end}
+///   시계열: {channels: ["current_A"]} 열 · {channels, min, max} 값 구간
+///   포인트클라우드: {points: [[x,y,z], …]} · 음성 · 자막: 없음
+class AssetRange extends $pb.GeneratedMessage {
+  factory AssetRange({
+    $fixnum.Int64? assetId,
+    $fixnum.Int64? startNs,
+    $fixnum.Int64? endNs,
+    $0.Struct? locator,
+  }) {
+    final result = create();
+    if (assetId != null) result.assetId = assetId;
+    if (startNs != null) result.startNs = startNs;
+    if (endNs != null) result.endNs = endNs;
+    if (locator != null) result.locator = locator;
+    return result;
+  }
+
+  AssetRange._();
+
+  factory AssetRange.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AssetRange.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AssetRange',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'assetId')
+    ..aInt64(2, _omitFieldNames ? '' : 'startNs')
+    ..aInt64(3, _omitFieldNames ? '' : 'endNs')
+    ..aOM<$0.Struct>(4, _omitFieldNames ? '' : 'locator',
+        subBuilder: $0.Struct.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssetRange clone() => AssetRange()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssetRange copyWith(void Function(AssetRange) updates) =>
+      super.copyWith((message) => updates(message as AssetRange)) as AssetRange;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AssetRange create() => AssetRange._();
+  @$core.override
+  AssetRange createEmptyInstance() => create();
+  static $pb.PbList<AssetRange> createRepeated() => $pb.PbList<AssetRange>();
+  @$core.pragma('dart2js:noInline')
+  static AssetRange getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AssetRange>(create);
+  static AssetRange? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get assetId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set assetId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAssetId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAssetId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get startNs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set startNs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStartNs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStartNs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get endNs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set endNs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEndNs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEndNs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $0.Struct get locator => $_getN(3);
+  @$pb.TagNumber(4)
+  set locator($0.Struct value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasLocator() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearLocator() => $_clearField(4);
+  @$pb.TagNumber(4)
+  $0.Struct ensureLocator() => $_ensure(3);
+}
+
+class TimelineRange extends $pb.GeneratedMessage {
+  factory TimelineRange({
+    $fixnum.Int64? startNs,
+    $fixnum.Int64? endNs,
+  }) {
+    final result = create();
+    if (startNs != null) result.startNs = startNs;
+    if (endNs != null) result.endNs = endNs;
+    return result;
+  }
+
+  TimelineRange._();
+
+  factory TimelineRange.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory TimelineRange.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TimelineRange',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'startNs')
+    ..aInt64(2, _omitFieldNames ? '' : 'endNs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TimelineRange clone() => TimelineRange()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TimelineRange copyWith(void Function(TimelineRange) updates) =>
+      super.copyWith((message) => updates(message as TimelineRange))
+          as TimelineRange;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static TimelineRange create() => TimelineRange._();
+  @$core.override
+  TimelineRange createEmptyInstance() => create();
+  static $pb.PbList<TimelineRange> createRepeated() =>
+      $pb.PbList<TimelineRange>();
+  @$core.pragma('dart2js:noInline')
+  static TimelineRange getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TimelineRange>(create);
+  static TimelineRange? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get startNs => $_getI64(0);
+  @$pb.TagNumber(1)
+  set startNs($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasStartNs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearStartNs() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get endNs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set endNs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEndNs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEndNs() => $_clearField(2);
+}
+
+/// 성적서 검사 행 — UpdateReportField와 같은 쌍(Section.table · 행 id).
+class InspectionRef extends $pb.GeneratedMessage {
+  factory InspectionRef({
+    $core.String? table,
+    $fixnum.Int64? rowId,
+  }) {
+    final result = create();
+    if (table != null) result.table = table;
+    if (rowId != null) result.rowId = rowId;
+    return result;
+  }
+
+  InspectionRef._();
+
+  factory InspectionRef.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory InspectionRef.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'InspectionRef',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'table')
+    ..aInt64(2, _omitFieldNames ? '' : 'rowId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InspectionRef clone() => InspectionRef()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InspectionRef copyWith(void Function(InspectionRef) updates) =>
+      super.copyWith((message) => updates(message as InspectionRef))
+          as InspectionRef;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static InspectionRef create() => InspectionRef._();
+  @$core.override
+  InspectionRef createEmptyInstance() => create();
+  static $pb.PbList<InspectionRef> createRepeated() =>
+      $pb.PbList<InspectionRef>();
+  @$core.pragma('dart2js:noInline')
+  static InspectionRef getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<InspectionRef>(create);
+  static InspectionRef? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get table => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set table($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTable() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTable() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get rowId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set rowId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRowId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRowId() => $_clearField(2);
+}
+
+/// 타임라인에서 고른 클립 안의 구간(클립보다 짧아도 됨). 클립 구간 밖이면 InvalidArgument.
+/// CommentPlacement는 에셋 대상 구간이 클립에 겹친 자리(타임라인 축). 겹친 부분만, 클립 배속 반영.
+class CommentPlacement extends $pb.GeneratedMessage {
+  factory CommentPlacement({
+    $fixnum.Int64? clipId,
+    $fixnum.Int64? trackId,
+    $fixnum.Int64? timelineStartNs,
+    $fixnum.Int64? timelineEndNs,
+  }) {
+    final result = create();
+    if (clipId != null) result.clipId = clipId;
+    if (trackId != null) result.trackId = trackId;
+    if (timelineStartNs != null) result.timelineStartNs = timelineStartNs;
+    if (timelineEndNs != null) result.timelineEndNs = timelineEndNs;
+    return result;
+  }
+
+  CommentPlacement._();
+
+  factory CommentPlacement.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory CommentPlacement.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CommentPlacement',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'clipId')
+    ..aInt64(2, _omitFieldNames ? '' : 'trackId')
+    ..aInt64(3, _omitFieldNames ? '' : 'timelineStartNs')
+    ..aInt64(4, _omitFieldNames ? '' : 'timelineEndNs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentPlacement clone() => CommentPlacement()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentPlacement copyWith(void Function(CommentPlacement) updates) =>
+      super.copyWith((message) => updates(message as CommentPlacement))
+          as CommentPlacement;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static CommentPlacement create() => CommentPlacement._();
+  @$core.override
+  CommentPlacement createEmptyInstance() => create();
+  static $pb.PbList<CommentPlacement> createRepeated() =>
+      $pb.PbList<CommentPlacement>();
+  @$core.pragma('dart2js:noInline')
+  static CommentPlacement getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CommentPlacement>(create);
+  static CommentPlacement? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get clipId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set clipId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClipId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClipId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get trackId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set trackId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTrackId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTrackId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get timelineStartNs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set timelineStartNs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTimelineStartNs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTimelineStartNs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get timelineEndNs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set timelineEndNs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTimelineEndNs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTimelineEndNs() => $_clearField(4);
+}
+
+class ClipRange extends $pb.GeneratedMessage {
+  factory ClipRange({
+    $fixnum.Int64? clipId,
+    $fixnum.Int64? timelineStartNs,
+    $fixnum.Int64? timelineEndNs,
+    $0.Struct? locator,
+  }) {
+    final result = create();
+    if (clipId != null) result.clipId = clipId;
+    if (timelineStartNs != null) result.timelineStartNs = timelineStartNs;
+    if (timelineEndNs != null) result.timelineEndNs = timelineEndNs;
+    if (locator != null) result.locator = locator;
+    return result;
+  }
+
+  ClipRange._();
+
+  factory ClipRange.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ClipRange.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ClipRange',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'clipId')
+    ..aInt64(2, _omitFieldNames ? '' : 'timelineStartNs')
+    ..aInt64(3, _omitFieldNames ? '' : 'timelineEndNs')
+    ..aOM<$0.Struct>(4, _omitFieldNames ? '' : 'locator',
+        subBuilder: $0.Struct.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ClipRange clone() => ClipRange()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ClipRange copyWith(void Function(ClipRange) updates) =>
+      super.copyWith((message) => updates(message as ClipRange)) as ClipRange;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ClipRange create() => ClipRange._();
+  @$core.override
+  ClipRange createEmptyInstance() => create();
+  static $pb.PbList<ClipRange> createRepeated() => $pb.PbList<ClipRange>();
+  @$core.pragma('dart2js:noInline')
+  static ClipRange getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ClipRange>(create);
+  static ClipRange? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get clipId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set clipId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClipId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClipId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get timelineStartNs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set timelineStartNs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTimelineStartNs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTimelineStartNs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get timelineEndNs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set timelineEndNs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTimelineEndNs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTimelineEndNs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $0.Struct get locator => $_getN(3);
+  @$pb.TagNumber(4)
+  set locator($0.Struct value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasLocator() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearLocator() => $_clearField(4);
+  @$pb.TagNumber(4)
+  $0.Struct ensureLocator() => $_ensure(3);
 }
 
 class CreateCommentRequest extends $pb.GeneratedMessage {
@@ -3257,6 +4065,10 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
     $fixnum.Int64? videoAssetId,
     $0.ListValue? context,
     $1.Timestamp? startedAt,
+    $core.Iterable<CommentNote>? notes,
+    $core.Iterable<CommentTarget>? targets,
+    $fixnum.Int64? parentCommentId,
+    $fixnum.Int64? labelValueId,
   }) {
     final result = create();
     if (jobId != null) result.jobId = jobId;
@@ -3266,6 +4078,10 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
     if (videoAssetId != null) result.videoAssetId = videoAssetId;
     if (context != null) result.context = context;
     if (startedAt != null) result.startedAt = startedAt;
+    if (notes != null) result.notes.addAll(notes);
+    if (targets != null) result.targets.addAll(targets);
+    if (parentCommentId != null) result.parentCommentId = parentCommentId;
+    if (labelValueId != null) result.labelValueId = labelValueId;
     return result;
   }
 
@@ -3292,6 +4108,12 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
         subBuilder: $0.ListValue.create)
     ..aOM<$1.Timestamp>(7, _omitFieldNames ? '' : 'startedAt',
         subBuilder: $1.Timestamp.create)
+    ..pc<CommentNote>(8, _omitFieldNames ? '' : 'notes', $pb.PbFieldType.PM,
+        subBuilder: CommentNote.create)
+    ..pc<CommentTarget>(9, _omitFieldNames ? '' : 'targets', $pb.PbFieldType.PM,
+        subBuilder: CommentTarget.create)
+    ..aInt64(10, _omitFieldNames ? '' : 'parentCommentId')
+    ..aInt64(11, _omitFieldNames ? '' : 'labelValueId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3382,6 +4204,30 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
   void clearStartedAt() => $_clearField(7);
   @$pb.TagNumber(7)
   $1.Timestamp ensureStartedAt() => $_ensure(6);
+
+  @$pb.TagNumber(8)
+  $pb.PbList<CommentNote> get notes => $_getList(7);
+
+  @$pb.TagNumber(9)
+  $pb.PbList<CommentTarget> get targets => $_getList(8);
+
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get parentCommentId => $_getI64(9);
+  @$pb.TagNumber(10)
+  set parentCommentId($fixnum.Int64 value) => $_setInt64(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasParentCommentId() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearParentCommentId() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $fixnum.Int64 get labelValueId => $_getI64(10);
+  @$pb.TagNumber(11)
+  set labelValueId($fixnum.Int64 value) => $_setInt64(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasLabelValueId() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearLabelValueId() => $_clearField(11);
 }
 
 class CreateCommentResponse extends $pb.GeneratedMessage {
@@ -3450,10 +4296,20 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
   factory UpdateCommentRequest({
     $fixnum.Int64? commentId,
     $core.String? body,
+    $core.Iterable<CommentNote>? notes,
+    $core.Iterable<CommentTarget>? targets,
+    $fixnum.Int64? labelValueId,
+    $0.ListValue? context,
+    $4.FieldMask? updateMask,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
     if (body != null) result.body = body;
+    if (notes != null) result.notes.addAll(notes);
+    if (targets != null) result.targets.addAll(targets);
+    if (labelValueId != null) result.labelValueId = labelValueId;
+    if (context != null) result.context = context;
+    if (updateMask != null) result.updateMask = updateMask;
     return result;
   }
 
@@ -3473,6 +4329,15 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aInt64(1, _omitFieldNames ? '' : 'commentId')
     ..aOS(2, _omitFieldNames ? '' : 'body')
+    ..pc<CommentNote>(3, _omitFieldNames ? '' : 'notes', $pb.PbFieldType.PM,
+        subBuilder: CommentNote.create)
+    ..pc<CommentTarget>(4, _omitFieldNames ? '' : 'targets', $pb.PbFieldType.PM,
+        subBuilder: CommentTarget.create)
+    ..aInt64(5, _omitFieldNames ? '' : 'labelValueId')
+    ..aOM<$0.ListValue>(6, _omitFieldNames ? '' : 'context',
+        subBuilder: $0.ListValue.create)
+    ..aOM<$4.FieldMask>(7, _omitFieldNames ? '' : 'updateMask',
+        subBuilder: $4.FieldMask.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3514,6 +4379,43 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
   $core.bool hasBody() => $_has(1);
   @$pb.TagNumber(2)
   void clearBody() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<CommentNote> get notes => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<CommentTarget> get targets => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get labelValueId => $_getI64(4);
+  @$pb.TagNumber(5)
+  set labelValueId($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLabelValueId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLabelValueId() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $0.ListValue get context => $_getN(5);
+  @$pb.TagNumber(6)
+  set context($0.ListValue value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasContext() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearContext() => $_clearField(6);
+  @$pb.TagNumber(6)
+  $0.ListValue ensureContext() => $_ensure(5);
+
+  @$pb.TagNumber(7)
+  $4.FieldMask get updateMask => $_getN(6);
+  @$pb.TagNumber(7)
+  set updateMask($4.FieldMask value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUpdateMask() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUpdateMask() => $_clearField(7);
+  @$pb.TagNumber(7)
+  $4.FieldMask ensureUpdateMask() => $_ensure(6);
 }
 
 class UpdateCommentResponse extends $pb.GeneratedMessage {
@@ -3578,7 +4480,124 @@ class UpdateCommentResponse extends $pb.GeneratedMessage {
   Comment ensureComment() => $_ensure(0);
 }
 
-/// job_id(+pass_id) · asset_id · comment_id 중 하나. 모두 0이면 전체 코멘트(코멘트 관리 화면). 둘 이상 주면 InvalidArgument.
+/// 조건은 모두 AND. 모두 비면 전체 코멘트(코멘트 관리 화면).
+class GetCommentRequest extends $pb.GeneratedMessage {
+  factory GetCommentRequest({
+    $fixnum.Int64? commentId,
+  }) {
+    final result = create();
+    if (commentId != null) result.commentId = commentId;
+    return result;
+  }
+
+  GetCommentRequest._();
+
+  factory GetCommentRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetCommentRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetCommentRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'commentId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCommentRequest clone() => GetCommentRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCommentRequest copyWith(void Function(GetCommentRequest) updates) =>
+      super.copyWith((message) => updates(message as GetCommentRequest))
+          as GetCommentRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetCommentRequest create() => GetCommentRequest._();
+  @$core.override
+  GetCommentRequest createEmptyInstance() => create();
+  static $pb.PbList<GetCommentRequest> createRepeated() =>
+      $pb.PbList<GetCommentRequest>();
+  @$core.pragma('dart2js:noInline')
+  static GetCommentRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetCommentRequest>(create);
+  static GetCommentRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get commentId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set commentId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCommentId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCommentId() => $_clearField(1);
+}
+
+class GetCommentResponse extends $pb.GeneratedMessage {
+  factory GetCommentResponse({
+    Comment? comment,
+  }) {
+    final result = create();
+    if (comment != null) result.comment = comment;
+    return result;
+  }
+
+  GetCommentResponse._();
+
+  factory GetCommentResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetCommentResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetCommentResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.asset.v1'),
+      createEmptyInstance: create)
+    ..aOM<Comment>(1, _omitFieldNames ? '' : 'comment',
+        subBuilder: Comment.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCommentResponse clone() => GetCommentResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCommentResponse copyWith(void Function(GetCommentResponse) updates) =>
+      super.copyWith((message) => updates(message as GetCommentResponse))
+          as GetCommentResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetCommentResponse create() => GetCommentResponse._();
+  @$core.override
+  GetCommentResponse createEmptyInstance() => create();
+  static $pb.PbList<GetCommentResponse> createRepeated() =>
+      $pb.PbList<GetCommentResponse>();
+  @$core.pragma('dart2js:noInline')
+  static GetCommentResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetCommentResponse>(create);
+  static GetCommentResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Comment get comment => $_getN(0);
+  @$pb.TagNumber(1)
+  set comment(Comment value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasComment() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearComment() => $_clearField(1);
+  @$pb.TagNumber(1)
+  Comment ensureComment() => $_ensure(0);
+}
+
 class ListCommentsRequest extends $pb.GeneratedMessage {
   factory ListCommentsRequest({
     $fixnum.Int64? jobId,
@@ -3587,6 +4606,14 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     $core.int? pageSize,
     $core.String? pageToken,
     $fixnum.Int64? commentId,
+    $fixnum.Int64? clipId,
+    InspectionRef? inspection,
+    $fixnum.Int64? assetStartNs,
+    $fixnum.Int64? assetEndNs,
+    $core.bool? onTimeline,
+    $core.bool? includePlacements,
+    $core.bool? includePending,
+    $core.bool? relationsOnly,
   }) {
     final result = create();
     if (jobId != null) result.jobId = jobId;
@@ -3595,6 +4622,14 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     if (pageSize != null) result.pageSize = pageSize;
     if (pageToken != null) result.pageToken = pageToken;
     if (commentId != null) result.commentId = commentId;
+    if (clipId != null) result.clipId = clipId;
+    if (inspection != null) result.inspection = inspection;
+    if (assetStartNs != null) result.assetStartNs = assetStartNs;
+    if (assetEndNs != null) result.assetEndNs = assetEndNs;
+    if (onTimeline != null) result.onTimeline = onTimeline;
+    if (includePlacements != null) result.includePlacements = includePlacements;
+    if (includePending != null) result.includePending = includePending;
+    if (relationsOnly != null) result.relationsOnly = relationsOnly;
     return result;
   }
 
@@ -3618,6 +4653,15 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     ..a<$core.int>(4, _omitFieldNames ? '' : 'pageSize', $pb.PbFieldType.O3)
     ..aOS(5, _omitFieldNames ? '' : 'pageToken')
     ..aInt64(6, _omitFieldNames ? '' : 'commentId')
+    ..aInt64(7, _omitFieldNames ? '' : 'clipId')
+    ..aOM<InspectionRef>(8, _omitFieldNames ? '' : 'inspection',
+        subBuilder: InspectionRef.create)
+    ..aInt64(9, _omitFieldNames ? '' : 'assetStartNs')
+    ..aInt64(10, _omitFieldNames ? '' : 'assetEndNs')
+    ..aOB(11, _omitFieldNames ? '' : 'onTimeline')
+    ..aOB(12, _omitFieldNames ? '' : 'includePlacements')
+    ..aOB(13, _omitFieldNames ? '' : 'includePending')
+    ..aOB(14, _omitFieldNames ? '' : 'relationsOnly')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3650,6 +4694,8 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearJobId() => $_clearField(1);
 
+  /// job_id와 함께 — 그 패스 화면에서 단 것 + 대상이 그 패스에 드는 것(pass 대상, 위치가 패스 구간에 걸친 클립 · 타임라인 대상,
+  /// 그 패스로 첨부된 에셋 대상)
   @$pb.TagNumber(2)
   $fixnum.Int64 get passId => $_getI64(1);
   @$pb.TagNumber(2)
@@ -3686,8 +4732,6 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   void clearPageToken() => $_clearField(5);
 
-  /// 그 코멘트를 보며(context의 selected에 {comment_id}) 남긴 코멘트 — 코멘트 관리 화면의 "코멘트에 단 코멘트".
-  /// ponytail: 답글 관계(FK)가 아니라 보던 화면 기록이다. 원 코멘트를 지워도 남는다. 스레드가 필요하면 parent_comment_id로 간다.
   @$pb.TagNumber(6)
   $fixnum.Int64 get commentId => $_getI64(5);
   @$pb.TagNumber(6)
@@ -3696,16 +4740,92 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   $core.bool hasCommentId() => $_has(5);
   @$pb.TagNumber(6)
   void clearCommentId() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get clipId => $_getI64(6);
+  @$pb.TagNumber(7)
+  set clipId($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasClipId() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearClipId() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  InspectionRef get inspection => $_getN(7);
+  @$pb.TagNumber(8)
+  set inspection(InspectionRef value) => $_setField(8, value);
+  @$pb.TagNumber(8)
+  $core.bool hasInspection() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearInspection() => $_clearField(8);
+  @$pb.TagNumber(8)
+  InspectionRef ensureInspection() => $_ensure(7);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get assetStartNs => $_getI64(8);
+  @$pb.TagNumber(9)
+  set assetStartNs($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasAssetStartNs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearAssetStartNs() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get assetEndNs => $_getI64(9);
+  @$pb.TagNumber(10)
+  set assetEndNs($fixnum.Int64 value) => $_setInt64(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasAssetEndNs() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearAssetEndNs() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get onTimeline => $_getBF(10);
+  @$pb.TagNumber(11)
+  set onTimeline($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasOnTimeline() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearOnTimeline() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.bool get includePlacements => $_getBF(11);
+  @$pb.TagNumber(12)
+  set includePlacements($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasIncludePlacements() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearIncludePlacements() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get includePending => $_getBF(12);
+  @$pb.TagNumber(13)
+  set includePending($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasIncludePending() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearIncludePending() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $core.bool get relationsOnly => $_getBF(13);
+  @$pb.TagNumber(14)
+  set relationsOnly($core.bool value) => $_setBool(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasRelationsOnly() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearRelationsOnly() => $_clearField(14);
 }
 
 class ListCommentsResponse extends $pb.GeneratedMessage {
   factory ListCommentsResponse({
     $core.Iterable<Comment>? comments,
     $core.String? nextPageToken,
+    $core.int? totalCount,
   }) {
     final result = create();
     if (comments != null) result.comments.addAll(comments);
     if (nextPageToken != null) result.nextPageToken = nextPageToken;
+    if (totalCount != null) result.totalCount = totalCount;
     return result;
   }
 
@@ -3726,6 +4846,7 @@ class ListCommentsResponse extends $pb.GeneratedMessage {
     ..pc<Comment>(1, _omitFieldNames ? '' : 'comments', $pb.PbFieldType.PM,
         subBuilder: Comment.create)
     ..aOS(2, _omitFieldNames ? '' : 'nextPageToken')
+    ..a<$core.int>(3, _omitFieldNames ? '' : 'totalCount', $pb.PbFieldType.O3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3761,6 +4882,15 @@ class ListCommentsResponse extends $pb.GeneratedMessage {
   $core.bool hasNextPageToken() => $_has(1);
   @$pb.TagNumber(2)
   void clearNextPageToken() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get totalCount => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set totalCount($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTotalCount() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTotalCount() => $_clearField(3);
 }
 
 class DeleteCommentRequest extends $pb.GeneratedMessage {
@@ -3886,7 +5016,8 @@ class AssetServiceApi {
       _client.invoke<GetAssetResponse>(
           ctx, 'AssetService', 'GetAsset', request, GetAssetResponse());
 
-  /// 사람이 정하는 칸을 고친다(update_mask: subject, situation, recorded_at). 글은 빈 글로 보내면 지운다. 파일 · 종류는 못 고친다.
+  /// 사람이 정하는 칸을 고친다(update_mask: subject, situation, recorded_at, data_type_id, parent_asset_id). 글은 빈 글로 보내면 지운다. 파일 · 종류는 못 고친다.
+  /// parent_asset_id: 도구 파생이면 FailedPrecondition, 고리면 InvalidArgument. 정하면 이 Asset과 후손을 부모가 붙은 작업들에 붙인다(해제는 첨부 그대로).
   /// recorded_at(기록 시작 시각 — 틀린 촬영 시각 · timeOrigin 바로잡기): 표준화본도 같은 만큼 옮기고, 그 자료의 자동 배치 클립 중
   /// 사람이 손대지 않은 것(옮기거나 고치거나 라벨 · 설명 · 관계를 붙이지 않은 것)을 지운 뒤 후처리를 다시 걸어 새 시각으로 놓는다
   /// (replace_run_id). 사람이 손댄 클립은 그대로 둔다. 비울 수는 없다.
@@ -3956,30 +5087,39 @@ class AssetServiceApi {
       _client.invoke<DetachAssetResponse>(
           ctx, 'AssetService', 'DetachAsset', request, DetachAssetResponse());
 
-  /// 화면 코멘트 = 웹캠 녹화 1회(tacit docs/설계/화면 코멘트(웹캠 녹화) 설계.md). 녹화를 POST /assets로 올린 뒤 만든다.
-  /// 만들면 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
-  /// 녹화 없이 글(body)만 남길 수도 있다(audio_asset_id 0) — 그때는 STT를 걸지 않는다(stt 비어 있음).
-  /// 녹화도 글도 없거나, 영상만 있거나, 녹화가 같은 작업에 첨부되지 않았거나, 음성 · 영상 종류가 틀리거나, context 모양이 틀리면 InvalidArgument.
+  /// 코멘트 = 말(notes · 녹음 · 녹화) + 가리키는 곳(targets, 두 개까지). 설계: tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md
+  /// 녹화가 있으면(audio_asset_id) 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
+  /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id만(대상 · 라벨은 InvalidArgument).
+  /// InvalidArgument: 영상만 있음, 녹화가 단 작업의 첨부가 아님, 음성 · 영상 종류가 틀림, 녹화가 있는데 context가 비었거나 모양이 틀림,
+  ///   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 라벨이 relation(대상 둘) · feedback(대상 0~1) 묶음 규칙에 안 맞음.
   /// STT를 맡기지 못해도(도구 꺼짐 등) 코멘트는 만들고 stt_run_id가 0이다.
   $async.Future<CreateCommentResponse> createComment(
           $pb.ClientContext? ctx, CreateCommentRequest request) =>
       _client.invoke<CreateCommentResponse>(ctx, 'AssetService',
           'CreateComment', request, CreateCommentResponse());
 
-  /// 글(body)만 고친다. 녹화 · context는 고치지 않는다. 녹화 없는 코멘트의 글을 비우면 InvalidArgument(DeleteComment로 지운다).
+  /// update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context. 마스크가 비면 예전처럼 body만.
+  /// 녹화는 고치지 않는다. 답글의 targets · label_value_id는 InvalidArgument.
   $async.Future<UpdateCommentResponse> updateComment(
           $pb.ClientContext? ctx, UpdateCommentRequest request) =>
       _client.invoke<UpdateCommentResponse>(ctx, 'AssetService',
           'UpdateComment', request, UpdateCommentResponse());
 
-  /// 작업(패스)의 코멘트, 또는 그 에셋을 연 채(context의 media) 남긴 코멘트, 조건이 없으면 전체. 만든 순서 거꾸로(최신 먼저).
+  /// 코멘트 한 건(답글 · 녹화 대기 · 지운 코멘트도). 없으면 NotFound. placements는 비어 있다(ListComments include_placements로).
+  $async.Future<GetCommentResponse> getComment(
+          $pb.ClientContext? ctx, GetCommentRequest request) =>
+      _client.invoke<GetCommentResponse>(
+          ctx, 'AssetService', 'GetComment', request, GetCommentResponse());
+
+  /// 조건(모두 AND): 작업(단 곳 또는 대상의 작업) · 패스 · 대상(에셋 · 클립 · 검사 행) · 답글(comment_id). 조건이 없으면 전체.
+  /// 답글이 아닌 원 코멘트만 준다(답글은 comment_id로, 오래된 것 먼저). 원 코멘트는 최신 먼저. 녹화 대기는 include_pending일 때만.
   $async.Future<ListCommentsResponse> listComments(
           $pb.ClientContext? ctx, ListCommentsRequest request) =>
       _client.invoke<ListCommentsResponse>(
           ctx, 'AssetService', 'ListComments', request, ListCommentsResponse());
 
-  /// 코멘트 행을 실제로 지운다. 녹화 에셋은 남는다(첨부된 파일). 녹화를 지우려면 이것부터 — DeleteAsset · DetachAsset은
-  /// 코멘트가 쓰는 녹화면 FailedPrecondition이다.
+  /// 코멘트를 지운다. 답글이 있으면 행을 남기고 deleted_at을 채운 뒤 글 · 녹화 연결을 비운다(답글은 그대로). 녹화 에셋은 남는다.
+  /// DeleteAsset · DetachAsset은 코멘트가 쓰는 녹화면 FailedPrecondition이다.
   $async.Future<DeleteCommentResponse> deleteComment(
           $pb.ClientContext? ctx, DeleteCommentRequest request) =>
       _client.invoke<DeleteCommentResponse>(ctx, 'AssetService',

@@ -20,7 +20,14 @@ import 'package:weld_dashboard/src/domain/repositories/label_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/tool_run_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/work_detail_repository.dart';
 import 'package:weld_dashboard/src/domain/timeline_time.dart';
+import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
+import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
+import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
+import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
+import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
+import 'package:weld_dashboard/src/domain/repositories/asset_upload_repository.dart';
 import 'package:weld_dashboard/src/domain/use_cases/create_clip_use_case.dart';
+import 'package:weld_dashboard/src/domain/use_cases/create_screen_comment_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/create_track_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/delete_clip_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/delete_timeline_use_case.dart';
@@ -682,50 +689,35 @@ void main() {
     expect(repository.lastDeletedTrackId, 'track-video');
   });
 
-  test('two server clips create a relation track and clip', () async {
+  test('two server clips create a relation comment', () async {
     final repository = _ScriptedTimelineRepository(_twoClipTimeline());
-    final viewModel = _viewModel(repository);
-    await viewModel.openTimeline();
-    repository.nextTimeline = _twoClipTimeline(
-      extraTracks: const [
-        TimelineTrack(
-          trackId: 'track-relation',
-          name: '관계',
-          order: 2,
-          clips: [],
-        ),
-      ],
+    final comments = _RelationCommentUpload();
+    final viewModel = _viewModel(
+      repository,
+      commentUpload: comments,
     );
+    await viewModel.openTimeline();
     viewModel.didTapToggleRelationMode();
     await viewModel.didTapClipForRelation('clip-1');
 
     expect(repository.createTrackCount, 0);
     expect(repository.createClipCount, 0);
+    expect(comments.createCount, 0);
     expect(viewModel.relationPrompt, 'Relation 모드 — 두 번째 클립을 클릭하세요');
 
     await viewModel.didTapClipForRelation('clip-2');
 
-    expect(repository.createTrackCount, 1);
-    expect(repository.lastCreatedTrackName, '관계');
-    expect(repository.lastCreatedTrackOrder, isNull);
-    expect(repository.lastCreatedTrackIsVisible, isNull);
-    expect(repository.createClipCount, 1);
-    expect(repository.lastCreatedClipTrackId, 'track-relation');
-    expect(repository.lastCreatedClipKind, TimelineClipKind.relation);
-    expect(repository.lastCreatedFromClipId, 'clip-1');
-    expect(repository.lastCreatedToClipId, 'clip-2');
-    expect(repository.lastCreatedClipAssetId, isEmpty);
-    expect(repository.lastCreatedClipLabelValueId, isEmpty);
-    expect(repository.lastCreatedClipDescription, 'clip.mp4 ↔ take-b.mp4');
-    expect(repository.lastCreatedClipStartNs, '0');
-    expect(repository.lastCreatedClipEndNs, '30000000000');
+    expect(repository.createTrackCount, 0);
+    expect(repository.createClipCount, 0);
+    expect(comments.createCount, 1);
+    expect(comments.lastBody, 'clip.mp4 ↔ take-b.mp4');
+    expect(comments.lastTargets.length, 2);
     expect(viewModel.isRelationMode, isFalse);
-    final notice = viewModel.takeCreatedClipNotice();
-    expect(notice?.kindLabel, '관계');
-    expect(notice?.body, 'clip.mp4 ↔ take-b.mp4');
+    expect(viewModel.takeCreatedClipNotice(), isNull);
+    expect(viewModel.noticeText, '관계 코멘트를 등록했습니다.');
   });
 
-  test('an existing relation track is reused', () async {
+  test('relation comments do not create relation tracks', () async {
     final repository = _ScriptedTimelineRepository(
       _twoClipTimeline(
         extraTracks: const [
@@ -735,26 +727,24 @@ void main() {
             order: 4,
             clips: [],
           ),
-          TimelineTrack(
-            trackId: 'track-earlier',
-            name: ' 관계 ',
-            order: 1,
-            clips: [],
-          ),
         ],
       ),
     );
-    final viewModel = _viewModel(repository);
+    final comments = _RelationCommentUpload();
+    final viewModel = _viewModel(
+      repository,
+      commentUpload: comments,
+    );
     await viewModel.openTimeline();
     viewModel.didTapToggleRelationMode();
     await viewModel.didTapClipForRelation('clip-2');
     await viewModel.didTapClipForRelation('clip-1');
 
     expect(repository.createTrackCount, 0);
-    expect(repository.createClipCount, 1);
-    expect(repository.lastCreatedClipTrackId, 'track-earlier');
-    expect(repository.lastCreatedFromClipId, 'clip-2');
-    expect(repository.lastCreatedToClipId, 'clip-1');
+    expect(repository.createClipCount, 0);
+    expect(comments.createCount, 1);
+    expect(comments.lastTargets.map((target) => target.clipId).toList(),
+        containsAll(['clip-2', 'clip-1']));
   });
 
   test('the same clip twice does not write a relation', () async {
@@ -836,38 +826,32 @@ void main() {
     expect(repository.createClipCount, 0);
   });
 
-  testWidgets('a created relation clip shows a kind dialog', (tester) async {
+  testWidgets('created relations show a notice instead of a clip dialog', (
+    tester,
+  ) async {
     final repository = _ScriptedTimelineRepository(_twoClipTimeline());
-    final viewModel = _viewModel(repository);
-    await tester.runAsync(() => viewModel.openTimeline());
-    repository.nextTimeline = _twoClipTimeline(
-      extraTracks: const [
-        TimelineTrack(
-          trackId: 'track-relation',
-          name: '관계',
-          order: 2,
-          clips: [],
-        ),
-      ],
+    final comments = _RelationCommentUpload();
+    final viewModel = _viewModel(
+      repository,
+      commentUpload: comments,
     );
+    await tester.runAsync(() => viewModel.openTimeline());
     await tester.pumpWidget(_board(viewModel));
 
     await tester.tap(find.text('클립 관계'));
     await tester.pump();
     await tester.tap(find.text('clip.mp4'), warnIfMissed: false);
     await tester.pump();
-    expect(find.text('관계 클립을 만들었습니다'), findsNothing);
+    expect(viewModel.noticeText, isEmpty);
 
     await tester.tap(find.text('take-b.mp4'), warnIfMissed: false);
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('클립 생성'), findsOneWidget);
-    expect(find.text('관계 클립을 만들었습니다'), findsOneWidget);
-    expect(find.text('clip.mp4 ↔ take-b.mp4'), findsOneWidget);
-    await tester.tap(find.text('확인'));
-    await tester.pump();
-    expect(find.text('관계 클립을 만들었습니다'), findsNothing);
+    expect(comments.createCount, 1);
+    expect(find.text('클립 생성'), findsNothing);
+    expect(viewModel.noticeText, '관계 코멘트를 등록했습니다.');
+    expect(repository.createClipCount, 0);
   });
 
   testWidgets('a created video clip shows a kind dialog', (tester) async {
@@ -2048,14 +2032,16 @@ JobTimeline _loadedTimeline() {
 VideoMultimodalViewModel _viewModel(
   _ScriptedTimelineRepository repository, {
   WorkDetailRepository? workDetail,
+  _RelationCommentUpload? commentUpload,
 }) {
   LabelRootsSessionCache.clear();
+  final detail = workDetail ?? _EmptyWorkDetailRepository();
   return VideoMultimodalViewModel(
     listHistoryWorkAttachmentsUseCase: ListHistoryWorkAttachmentsUseCase(
-      workDetail ?? _EmptyWorkDetailRepository(),
+      detail,
     ),
     listAssetLookupPageUseCase: ListAssetLookupPageUseCase(
-      _IdleAssetLookupRepository(),
+      _WorkDetailAssetLookupRepository(detail),
     ),
     getJobTimelineUseCase: GetJobTimelineUseCase(repository),
     getClipUseCase: GetClipUseCase(repository),
@@ -2072,9 +2058,7 @@ VideoMultimodalViewModel _viewModel(
     askQuestionUseCase: AskQuestionUseCase(_IdleAskRepository()),
     getSessionHistoryUseCase: GetSessionHistoryUseCase(_IdleAskRepository()),
     askSessionStore: _MemoryAskSessionStore(),
-    loadJobProjectIdUseCase: LoadJobProjectIdUseCase(
-      workDetail ?? _EmptyWorkDetailRepository(),
-    ),
+    loadJobProjectIdUseCase: LoadJobProjectIdUseCase(detail),
     loadTimeseriesWaveformUseCase: LoadTimeseriesWaveformUseCase(
       GetJobTimelineUseCase(repository),
     ),
@@ -2084,8 +2068,96 @@ VideoMultimodalViewModel _viewModel(
     jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
     listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
     listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
+    createScreenCommentUseCase: CreateScreenCommentUseCase(
+      commentUpload ?? _RelationCommentUpload(),
+    ),
     jobId: 'job-1',
   );
+}
+
+class _WorkDetailAssetLookupRepository implements AssetLookupRepository {
+  _WorkDetailAssetLookupRepository(this._workDetail);
+
+  final WorkDetailRepository _workDetail;
+
+  @override
+  Future<AssetLookupPage> listAssets({
+    required String kindCode,
+    required String query,
+    required String equipmentId,
+    required bool unattachedOnly,
+    String jobId = '',
+    String projectId = '',
+    String projectItemId = '',
+    String workerId = '',
+    String unitNo = '',
+    String itemCode = '',
+    String jointNo = '',
+    int passNo = 0,
+    bool sharedOnly = false,
+    DateTime? startedFrom,
+    DateTime? startedTo,
+    String postprocessStatusCode = '',
+    required int pageSize,
+    required String pageToken,
+  }) async {
+    final attachments = await _workDetail.listAttachments(jobId: jobId);
+    final rows = [
+      for (final attachment in attachments)
+        AssetLookupRow(
+          assetId: attachment.attachmentId,
+          kindCode: _kindCodeFor(attachment.fileType),
+          fileName: attachment.fileName,
+          equipmentId: '',
+          sizeBytes: 0,
+          durationNs: int.tryParse(attachment.durationNs.trim()),
+          isDerived: false,
+          isAttached: true,
+        ),
+    ];
+    return AssetLookupPage(
+      rows: rows,
+      nextPageToken: '',
+      totalCount: rows.length,
+    );
+  }
+
+  String _kindCodeFor(WorkAttachmentType type) {
+    switch (type) {
+      case WorkAttachmentType.video:
+        return 'video';
+      case WorkAttachmentType.audio:
+        return 'audio';
+      case WorkAttachmentType.image:
+        return 'image';
+      case WorkAttachmentType.pdf:
+        return 'document';
+      case WorkAttachmentType.text:
+        return 'timeseries';
+    }
+  }
+
+  @override
+  Future<List<JobPassOption>> listJobPasses({required String jobId}) async =>
+      const [];
+
+  @override
+  Future<AssetLookupRow?> getAsset({required String assetId}) async => null;
+
+  @override
+  Future<void> deleteAsset({required String assetId}) async {}
+
+  @override
+  Future<String> updateAsset({
+    required String assetId,
+    required String subject,
+    required String situation,
+    DateTime? recordedAt,
+    required List<String> changedFields,
+  }) async => '';
+
+  @override
+  Future<String> readContent({required String url}) async => '';
 }
 
 class _IdleAskRepository implements AskRepository {
@@ -2216,6 +2288,7 @@ class _ThrowingTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) {
     writeCount += 1;
     throw StateError('unused');
@@ -2231,6 +2304,7 @@ class _ThrowingTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) {
     writeCount += 1;
     throw StateError('unused');
@@ -2403,6 +2477,7 @@ class _ScriptedTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {
     createClipCount += 1;
     lastCreatedClipTrackId = trackId;
@@ -2437,6 +2512,7 @@ class _ScriptedTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {
     updateCount += 1;
     lastTrackId = trackId;
@@ -2697,4 +2773,191 @@ class _UnusedJobAdminRepository implements JobAdminRepository {
     required JobPassDetail original,
     required PassEditDraft draft,
   }) async {}
+}
+
+class _RelationCommentUpload implements AssetUploadRepository {
+  int createCount = 0;
+  List<ScreenCommentTarget> lastTargets = const [];
+  String lastBody = '';
+
+  @override
+  Future<ScreenComment> createScreenComment({
+    String jobId = '',
+    String passId = '',
+    String audioAssetId = '',
+    String videoAssetId = '',
+    String body = '',
+    required DateTime startedAt,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
+  }) async {
+    createCount += 1;
+    lastTargets = targets;
+    lastBody = body;
+    return ScreenComment(
+      commentId: '$createCount',
+      body: body,
+      sttLabel: '',
+    );
+  }
+
+  @override
+  Future<ScreenComment?> getScreenComment({required String commentId}) async =>
+      null;
+
+  @override
+  Future<LookupPage<ScreenComment>> listScreenCommentsPage({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+    int pageSize = 50,
+    String pageToken = '',
+  }) async => const LookupPage<ScreenComment>(items: [], nextPageToken: '');
+
+  @override
+  Future<List<ScreenComment>> listScreenComments({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+  }) async {
+    return const [];
+  }
+
+  @override
+  Future<ScreenComment> updateScreenComment({
+    required String commentId,
+    String? body,
+    List<ScreenCommentNote>? notes,
+    List<ScreenCommentTarget>? targets,
+    String? labelValueId,
+    List<Map<String, Object?>>? context,
+    List<String> updateMask = const [],
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<void> deleteScreenComment({required String commentId}) async {}
+
+  @override
+  Future<AssetUploadResult> upload({
+    required String jobId,
+    required DateTime timeOrigin,
+    required CameraRecordingFile file,
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<AssetUploadFormats> listUploadFormats() {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<List<UploadDataType>> listDataTypes({bool includeInactive = false}) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<CameraRecordingFile?> pickFile() {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<AssetPickResult> pickFiles() {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<AssetUploadResult> uploadFile({
+    required String jobId,
+    required String passId,
+    required String equipmentId,
+    required DateTime? timeOrigin,
+    required CameraRecordingFile file,
+    String subject = '',
+    String situation = '',
+    String dataTypeId = '',
+    String commentId = '',
+    void Function(double progressPercent)? onProgress,
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<TusUploadSession> startTusUpload({
+    required String jobId,
+    required String passId,
+    required String equipmentId,
+    required DateTime? timeOrigin,
+    required CameraRecordingFile file,
+    String subject = '',
+    String situation = '',
+    String dataTypeId = '',
+    String commentId = '',
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<AssetUploadResult> continueTusUpload({
+    required String uploadUrl,
+    required String uploadId,
+    required CameraRecordingFile file,
+    int startOffset = 0,
+    void Function(double progressPercent)? onProgress,
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<int> tusUploadOffset({required String uploadUrl}) {
+    throw StateError('unused');
+  }
+
+  @override
+  String tusUploadUrl({required String uploadId}) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<AssetUploadResult> registerUploaded({
+    required String uploadId,
+    required String jobId,
+    required String passId,
+    required String equipmentId,
+    required DateTime? timeOrigin,
+    String subject = '',
+    String situation = '',
+    String dataTypeId = '',
+    String commentId = '',
+    String fallbackFileName = '',
+    DateTime? fileModifiedAt,
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<String> retryPostprocess({required String assetId}) {
+    throw StateError('unused');
+  }
 }

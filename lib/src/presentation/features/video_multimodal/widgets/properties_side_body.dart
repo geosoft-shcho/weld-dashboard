@@ -113,7 +113,11 @@ class PropertiesSideBody extends StatelessWidget {
 
   List<Widget> _clipDetailChildren() {
     final message = viewModel.clipDetailMessage;
-    final sections = groupClipDetailFields(viewModel.clipDetailFields);
+    final filtered = filterClipDetailFields(
+      fields: viewModel.clipDetailFields,
+      kind: viewModel.selectedTimelineClip?.kind,
+    );
+    final sections = groupClipDetailFields(filtered);
     if (message.isNotEmpty && sections.isEmpty) {
       return [_detailMessage(message)];
     }

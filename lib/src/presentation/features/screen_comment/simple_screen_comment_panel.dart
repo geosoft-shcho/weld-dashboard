@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 
 import '../../../domain/entities/screen_comment.dart';
 import '../../core/di/locator.dart';
+import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/waveform_material_scope.dart';
+import '../../navigation/app_coordinator.dart';
 import '../auth/auth_session_view_model.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
 import 'text_screen_comment_dialog.dart';
@@ -24,6 +26,8 @@ class SimpleScreenCommentPanel extends StatelessWidget {
     this.commentId = '',
     this.listAll = false,
     this.showsComposeButton = true,
+    this.readOnly = false,
+    this.shrinkWrap = false,
     this.onSelect,
     this.listHeight,
   });
@@ -35,6 +39,8 @@ class SimpleScreenCommentPanel extends StatelessWidget {
   final bool listAll;
   final int reloadCount;
   final bool showsComposeButton;
+  final bool readOnly;
+  final bool shrinkWrap;
   final void Function(ScreenComment comment)? onSelect;
 
   /// null이면 부모 [Expanded]/[SizedBox]에 맞춰 목록이 늘어난다.
@@ -58,6 +64,8 @@ class SimpleScreenCommentPanel extends StatelessWidget {
         title: title,
         reloadCount: reloadCount,
         showsComposeButton: showsComposeButton,
+        readOnly: readOnly,
+        shrinkWrap: shrinkWrap,
         onSelect: onSelect,
         listHeight: listHeight,
       ),
@@ -70,6 +78,8 @@ class _SimpleScreenCommentPanelBody extends StatefulWidget {
     required this.title,
     required this.reloadCount,
     required this.showsComposeButton,
+    required this.readOnly,
+    required this.shrinkWrap,
     required this.listHeight,
     this.onSelect,
   });
@@ -77,6 +87,8 @@ class _SimpleScreenCommentPanelBody extends StatefulWidget {
   final String title;
   final int reloadCount;
   final bool showsComposeButton;
+  final bool readOnly;
+  final bool shrinkWrap;
   final double? listHeight;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -113,13 +125,17 @@ class _SimpleScreenCommentPanelBodyState
           )
         : ListView.separated(
             padding: const EdgeInsets.all(6),
+            shrinkWrap: widget.shrinkWrap,
+            physics: widget.shrinkWrap
+                ? const NeverScrollableScrollPhysics()
+                : null,
             itemCount: comments.length,
             separatorBuilder: (context, index) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final comment = comments[index];
               return _SimpleCommentRow(
                 comment: comment,
-                canManage: comment.isOwnedByAccount(accountId),
+                canManage: !widget.readOnly && comment.isOwnedByAccount(accountId),
                 isBusy: viewModel.isBusy(comment.commentId),
                 failureText: viewModel.failureText(comment.commentId),
                 onSelect: widget.onSelect,
@@ -137,7 +153,7 @@ class _SimpleScreenCommentPanelBodyState
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-            if (widget.showsComposeButton)
+            if (widget.showsComposeButton && !widget.readOnly)
               Button(
                 onPressed: _didTapCompose,
                 child: const Row(
@@ -152,7 +168,9 @@ class _SimpleScreenCommentPanelBodyState
           ],
         ),
         const SizedBox(height: 8),
-        if (widget.listHeight != null)
+        if (widget.shrinkWrap)
+          list
+        else if (widget.listHeight != null)
           SizedBox(height: widget.listHeight, child: list)
         else
           Expanded(child: list),
@@ -251,9 +269,7 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
 
   @override
   Widget build(BuildContext context) {
-    final body = widget.comment.body.trim().isEmpty
-        ? '(내용 없음)'
-        : widget.comment.body.trim();
+    final body = widget.comment.displayBody;
     final author = authorDisplayLabel(widget.comment.createdByDisplayName);
     final editor = authorDisplayLabel(widget.comment.updatedByDisplayName);
     final row = DecoratedBox(
@@ -301,15 +317,113 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                 ),
               )
             else
-              Text(body, style: const TextStyle(fontSize: 13)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(body, style: const TextStyle(fontSize: 13)),
+                  ),
+                  if (widget.onSelect != null) ...[
+                    const SizedBox(width: 8),
+                    Button(
+                      onPressed: widget.isBusy
+                          ? null
+                          : () => widget.onSelect!(widget.comment),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(FluentIcons.video, size: 12),
+                          SizedBox(width: 6),
+                          Text('멀티모달 이동', style: TextStyle(fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             const SizedBox(height: 6),
             Text(
-              '작성자 $author · 수정자 $editor',
+              [
+                if (widget.comment.commentId.isNotEmpty)
+                  '#${widget.comment.commentId}',
+                '작성자 $author',
+                '수정자 $editor',
+                if (widget.comment.createdAt != null)
+                  DashboardFormatters.dateTime(widget.comment.createdAt),
+                if (widget.comment.replyCount > 0)
+                  '답글 ${widget.comment.replyCount}개',
+                if (widget.comment.isDeleted) '삭제됨',
+              ].join(' · '),
               style: TextStyle(
                 fontSize: 11,
                 color: AppTheme.INK.withValues(alpha: 0.65),
               ),
             ),
+            if (_contextParts(widget.comment).isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                _contextParts(widget.comment).join(' · '),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppTheme.INK.withValues(alpha: 0.72),
+                ),
+              ),
+            ],
+            if (widget.comment.targets.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              for (final target in widget.comment.targets)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppTheme.SURFACE,
+                      border: Border.all(color: const Color(0xFF3E424A)),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _formatTargetSummary(target),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.INK.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                          if (target.jobId.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Button(
+                              onPressed: () => context
+                                  .read<AppCoordinator>()
+                                  .didTapOpenWorkDetail(
+                                    context,
+                                    jobId: target.jobId,
+                                  ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(FluentIcons.open_in_new_tab, size: 11),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    '작업 상세',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
             if (widget.failureText.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
@@ -417,4 +531,73 @@ BuildContext _fluentDialogContext(BuildContext context) {
 bool _hasFluentLocalizations(BuildContext context) {
   return Localizations.of<FluentLocalizations>(context, FluentLocalizations) !=
       null;
+}
+
+List<String> _contextParts(ScreenComment comment) {
+  return [
+    if (comment.contextScreen.isNotEmpty) '화면 ${comment.contextScreen}',
+    if (comment.jobId.isNotEmpty) '작업 ${comment.jobId}',
+    if (comment.playClipId.isNotEmpty) '클립 ${comment.playClipId}',
+    if (comment.playheadNs != null) '시점 ${_formatNs(comment.playheadNs!)}',
+    if (comment.chartChannel.isNotEmpty)
+      comment.chartUnit.isEmpty
+          ? '채널 ${comment.chartChannel}'
+          : '채널 ${comment.chartChannel}(${comment.chartUnit})',
+  ];
+}
+
+String _formatTargetSummary(ScreenCommentTarget target) {
+  final parts = <String>[
+    '대상 ${_targetKindLabel(target.kind)}',
+    if (target.jobId.isNotEmpty) '작업 ${target.jobId}',
+    if (target.assetId.isNotEmpty) '파일 ${target.assetId}',
+    if (target.clipId.isNotEmpty) '클립 ${target.clipId}',
+    if (target.passId.isNotEmpty) '패스 ${target.passId}',
+    if (target.startNs != null) _formatRange(target.startNs!, target.endNs),
+    if (target.locator.isNotEmpty) _formatLocator(target.locator),
+  ];
+  return parts.join(' · ');
+}
+
+String _targetKindLabel(ScreenCommentTargetKind kind) {
+  switch (kind) {
+    case ScreenCommentTargetKind.asset:
+      return '파일';
+    case ScreenCommentTargetKind.timeline:
+      return '타임라인';
+    case ScreenCommentTargetKind.clipId:
+      return '클립';
+    case ScreenCommentTargetKind.clipRange:
+      return '클립 구간';
+    case ScreenCommentTargetKind.inspection:
+      return '검사';
+    case ScreenCommentTargetKind.job:
+      return '작업';
+    case ScreenCommentTargetKind.passId:
+      return '패스';
+  }
+}
+
+String _formatNs(int ns) {
+  final seconds = ns / 1e9;
+  return '${seconds.toStringAsFixed(3)}s';
+}
+
+String _formatRange(int startNs, int? endNs) {
+  if (endNs == null || endNs == startNs) {
+    return '시점 ${_formatNs(startNs)}';
+  }
+  return '구간 ${_formatNs(startNs)} ~ ${_formatNs(endNs)}';
+}
+
+String _formatLocator(Map<String, Object?> locator) {
+  final x = locator['x'];
+  final y = locator['y'];
+  final w = locator['width'];
+  final h = locator['height'];
+  if (x is num && y is num && w is num && h is num) {
+    return '영역 (${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)}, '
+        '${w.toStringAsFixed(2)}×${h.toStringAsFixed(2)})';
+  }
+  return '위치 ${locator.entries.map((e) => '${e.key}=${e.value}').join(', ')}';
 }

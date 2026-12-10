@@ -21,6 +21,7 @@ class CreateClipUseCase {
     String sourceStartNs = '',
     String sourceEndNs = '',
     String sourceLimitNs = '',
+    String sourceClipId = '',
   }) {
     if (trackId.isEmpty || !isOpenNanosecondInterval(startNs, endNs)) {
       throw const JobTimelineException(
@@ -61,6 +62,10 @@ class CreateClipUseCase {
         failure: JobTimelineFailure.invalidArgument,
       );
     }
+    var trimmedDescription = description;
+    if (kind != TimelineClipKind.tag && trimmedDescription.length > 120) {
+      trimmedDescription = trimmedDescription.substring(0, 120);
+    }
     return _repository.createClip(
       trackId: trackId,
       kind: kind,
@@ -68,11 +73,12 @@ class CreateClipUseCase {
       endNs: endNs,
       assetId: assetId,
       labelValueId: labelValueId,
-      description: description,
+      description: trimmedDescription,
       fromClipId: fromClipId,
       toClipId: toClipId,
       sourceStartNs: sourceStartNs,
       sourceEndNs: sourceEndNs,
+      sourceClipId: sourceClipId,
     );
   }
 }

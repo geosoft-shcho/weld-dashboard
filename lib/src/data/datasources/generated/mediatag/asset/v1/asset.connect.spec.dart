@@ -34,7 +34,8 @@ abstract final class AssetService {
     mediatagassetv1asset.GetAssetResponse.new,
   );
 
-  /// 사람이 정하는 칸을 고친다(update_mask: subject, situation, recorded_at). 글은 빈 글로 보내면 지운다. 파일 · 종류는 못 고친다.
+  /// 사람이 정하는 칸을 고친다(update_mask: subject, situation, recorded_at, data_type_id, parent_asset_id). 글은 빈 글로 보내면 지운다. 파일 · 종류는 못 고친다.
+  /// parent_asset_id: 도구 파생이면 FailedPrecondition, 고리면 InvalidArgument. 정하면 이 Asset과 후손을 부모가 붙은 작업들에 붙인다(해제는 첨부 그대로).
   /// recorded_at(기록 시작 시각 — 틀린 촬영 시각 · timeOrigin 바로잡기): 표준화본도 같은 만큼 옮기고, 그 자료의 자동 배치 클립 중
   /// 사람이 손대지 않은 것(옮기거나 고치거나 라벨 · 설명 · 관계를 붙이지 않은 것)을 지운 뒤 후처리를 다시 걸어 새 시각으로 놓는다
   /// (replace_run_id). 사람이 손댄 클립은 그대로 둔다. 비울 수는 없다.
@@ -123,10 +124,11 @@ abstract final class AssetService {
     mediatagassetv1asset.DetachAssetResponse.new,
   );
 
-  /// 화면 코멘트 = 웹캠 녹화 1회(tacit docs/설계/화면 코멘트(웹캠 녹화) 설계.md). 녹화를 POST /assets로 올린 뒤 만든다.
-  /// 만들면 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
-  /// 녹화 없이 글(body)만 남길 수도 있다(audio_asset_id 0) — 그때는 STT를 걸지 않는다(stt 비어 있음).
-  /// 녹화도 글도 없거나, 영상만 있거나, 녹화가 같은 작업에 첨부되지 않았거나, 음성 · 영상 종류가 틀리거나, context 모양이 틀리면 InvalidArgument.
+  /// 코멘트 = 말(notes · 녹음 · 녹화) + 가리키는 곳(targets, 두 개까지). 설계: tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md
+  /// 녹화가 있으면(audio_asset_id) 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
+  /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id만(대상 · 라벨은 InvalidArgument).
+  /// InvalidArgument: 영상만 있음, 녹화가 단 작업의 첨부가 아님, 음성 · 영상 종류가 틀림, 녹화가 있는데 context가 비었거나 모양이 틀림,
+  ///   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 라벨이 relation(대상 둘) · feedback(대상 0~1) 묶음 규칙에 안 맞음.
   /// STT를 맡기지 못해도(도구 꺼짐 등) 코멘트는 만들고 stt_run_id가 0이다.
   static const createComment = connect.Spec(
     '/$name/CreateComment',
@@ -135,7 +137,8 @@ abstract final class AssetService {
     mediatagassetv1asset.CreateCommentResponse.new,
   );
 
-  /// 글(body)만 고친다. 녹화 · context는 고치지 않는다. 녹화 없는 코멘트의 글을 비우면 InvalidArgument(DeleteComment로 지운다).
+  /// update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context. 마스크가 비면 예전처럼 body만.
+  /// 녹화는 고치지 않는다. 답글의 targets · label_value_id는 InvalidArgument.
   static const updateComment = connect.Spec(
     '/$name/UpdateComment',
     connect.StreamType.unary,
@@ -143,7 +146,16 @@ abstract final class AssetService {
     mediatagassetv1asset.UpdateCommentResponse.new,
   );
 
-  /// 작업(패스)의 코멘트, 또는 그 에셋을 연 채(context의 media) 남긴 코멘트, 조건이 없으면 전체. 만든 순서 거꾸로(최신 먼저).
+  /// 코멘트 한 건(답글 · 녹화 대기 · 지운 코멘트도). 없으면 NotFound. placements는 비어 있다(ListComments include_placements로).
+  static const getComment = connect.Spec(
+    '/$name/GetComment',
+    connect.StreamType.unary,
+    mediatagassetv1asset.GetCommentRequest.new,
+    mediatagassetv1asset.GetCommentResponse.new,
+  );
+
+  /// 조건(모두 AND): 작업(단 곳 또는 대상의 작업) · 패스 · 대상(에셋 · 클립 · 검사 행) · 답글(comment_id). 조건이 없으면 전체.
+  /// 답글이 아닌 원 코멘트만 준다(답글은 comment_id로, 오래된 것 먼저). 원 코멘트는 최신 먼저. 녹화 대기는 include_pending일 때만.
   static const listComments = connect.Spec(
     '/$name/ListComments',
     connect.StreamType.unary,
@@ -151,8 +163,8 @@ abstract final class AssetService {
     mediatagassetv1asset.ListCommentsResponse.new,
   );
 
-  /// 코멘트 행을 실제로 지운다. 녹화 에셋은 남는다(첨부된 파일). 녹화를 지우려면 이것부터 — DeleteAsset · DetachAsset은
-  /// 코멘트가 쓰는 녹화면 FailedPrecondition이다.
+  /// 코멘트를 지운다. 답글이 있으면 행을 남기고 deleted_at을 채운 뒤 글 · 녹화 연결을 비운다(답글은 그대로). 녹화 에셋은 남는다.
+  /// DeleteAsset · DetachAsset은 코멘트가 쓰는 녹화면 FailedPrecondition이다.
   static const deleteComment = connect.Spec(
     '/$name/DeleteComment',
     connect.StreamType.unary,

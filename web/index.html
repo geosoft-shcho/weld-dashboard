@@ -31,6 +31,13 @@
 
   <title>weld_dashboard</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* Chewie/VideoPlayer 컨트롤은 Flutter 위젯이 그리므로 native controls 없는 video DOM은 포인터를 통과시킨다. */
+    flt-platform-view:has(video:not([controls])),
+    flt-platform-view video:not([controls]) {
+      pointer-events: none !important;
+    }
+  </style>
 </head>
 <body>
   <!--

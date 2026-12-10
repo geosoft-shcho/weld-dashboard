@@ -484,6 +484,7 @@ VideoMultimodalViewModel _viewModel(
       _WorkDetailAssetLookupRepository(detail),
     ),
     listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
+    createScreenCommentUseCase: idleCreateScreenCommentUseCase(),
     jobId: '128',
     toolRunPoll: Duration.zero,
   );
@@ -712,6 +713,7 @@ class _QuietTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {}
 
   @override
@@ -724,6 +726,7 @@ class _QuietTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {}
 
   @override

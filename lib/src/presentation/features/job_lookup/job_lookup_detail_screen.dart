@@ -155,6 +155,12 @@ class _JobLookupDetailBody extends StatelessWidget {
           reloadCount: context.select<ScreenCommentSession, int>(
             (session) => session.listReloadToken,
           ),
+          readOnly: true,
+          onSelect: (comment) => coordinator.didTapOpenVideoMultimodal(
+            context,
+            jobId: viewModel.jobId,
+            commentId: comment.commentId,
+          ),
         );
     }
   }

@@ -451,6 +451,7 @@ VideoMultimodalViewModel _viewModel(
     jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
     listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
     listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
+    createScreenCommentUseCase: idleCreateScreenCommentUseCase(),
     jobId: '128',
   );
 }
@@ -648,6 +649,7 @@ class _CountingTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {
     createClipCount += 1;
   }
@@ -662,6 +664,7 @@ class _CountingTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {
     updateClipCount += 1;
     updatedLabelValueId = labelValueId;

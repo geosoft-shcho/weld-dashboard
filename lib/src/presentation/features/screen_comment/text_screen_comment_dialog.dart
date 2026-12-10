@@ -75,6 +75,7 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
         body: body,
         startedAt: _startedAt,
         context: widget.session.takeContext(),
+        targets: widget.session.takeTargets(),
       );
       if (!mounted) {
         return;
@@ -128,7 +129,30 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
     if (chartHint.isNotEmpty) {
       parts.add(chartHint);
     }
+    final locatorHint = _locatorHint(widget.session.takeTargets());
+    if (locatorHint.isNotEmpty) {
+      parts.add(locatorHint);
+    }
     return parts.join(' · ');
+  }
+
+  String _locatorHint(List<ScreenCommentTarget> targets) {
+    for (final target in targets) {
+      if (target.kind != ScreenCommentTargetKind.clipRange ||
+          target.locator.isEmpty) {
+        continue;
+      }
+      final x = target.locator['x'];
+      final y = target.locator['y'];
+      final width = target.locator['width'];
+      final height = target.locator['height'];
+      if (x is num && y is num && width is num && height is num) {
+        return '영역 '
+            '${(x * 100).round()}%,${(y * 100).round()}% '
+            '${(width * 100).round()}x${(height * 100).round()}%';
+      }
+    }
+    return '';
   }
 
   String _chartHint(List<Map<String, Object?>> rows) {
@@ -149,7 +173,9 @@ class _TextScreenCommentDialogState extends State<_TextScreenCommentDialog> {
       }
       final parts = <String>['차트 $channel'];
       if (value is num) {
-        parts.add(unit.isEmpty ? '$value' : '${value.toStringAsFixed(1)} $unit');
+        parts.add(
+          unit.isEmpty ? '$value' : '${value.toStringAsFixed(1)} $unit',
+        );
       } else if (unit.isNotEmpty) {
         parts.add(unit);
       }

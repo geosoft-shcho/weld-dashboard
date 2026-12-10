@@ -77,6 +77,7 @@ class _ThrowingTimelineRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) {
     throw StateError('unused');
   }
@@ -91,6 +92,7 @@ class _ThrowingTimelineRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) {
     throw StateError('unused');
   }

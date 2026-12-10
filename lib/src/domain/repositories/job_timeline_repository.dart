@@ -35,6 +35,7 @@ abstract class JobTimelineRepository {
     String toClipId,
     String sourceStartNs,
     String sourceEndNs,
+    String sourceClipId,
   });
 
   Future<void> updateClip({
@@ -46,6 +47,7 @@ abstract class JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   });
 
   Future<void> deleteClip({required String clipId});

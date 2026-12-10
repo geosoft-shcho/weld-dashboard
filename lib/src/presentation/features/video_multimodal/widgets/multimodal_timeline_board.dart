@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature, PointerDeviceKind;
 
 import 'package:flutter/gestures.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../../core/widgets/waveform_material_scope.dart';
 import '../../screen_comment/comment_register_context_menu.dart';
 import '../../screen_comment/text_screen_comment_dialog.dart';
+import '../comment_board_marks.dart';
 import '../video_multimodal_view_model.dart';
 import 'comment_board_mark_layer.dart';
 import 'multimodal_dialogs.dart';
@@ -557,10 +559,29 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
                           child: SingleChildScrollView(
                             key: const Key('timeline-track-rows'),
                             controller: _trackScrollController,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Stack(
                               children: [
-                                for (final row in rows) _track(row, width),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final row in rows) _track(row, width),
+                                  ],
+                                ),
+                                if (viewModel.commentRelationLinks.isNotEmpty)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: CustomPaint(
+                                        painter: _TimelineRelationLinksPainter(
+                                          rows: rows,
+                                          links: viewModel.commentRelationLinks,
+                                          pixelsPerSecond:
+                                              viewModel.pixelsPerSecond,
+                                          selectedCommentId:
+                                              viewModel.selectedCommentId,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -851,7 +872,8 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
 
   bool _isClipSelected(TimelineBoardClip clip) {
     if (clip.clipId.isNotEmpty) {
-      return clip.clipId == viewModel.selectedClipId;
+      return clip.clipId == viewModel.selectedClipId ||
+          viewModel.relationSelectedClipIds.contains(clip.clipId);
     }
     return clip.attachmentId.isNotEmpty &&
         clip.attachmentId == (viewModel.selectedBar?.attachmentId ?? '');
@@ -900,5 +922,106 @@ class _PlayheadCaretPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PlayheadCaretPainter oldDelegate) {
     return oldDelegate.color != color;
+  }
+}
+
+class _TimelineRelationLinksPainter extends CustomPainter {
+  const _TimelineRelationLinksPainter({
+    required this.rows,
+    required this.links,
+    required this.pixelsPerSecond,
+    required this.selectedCommentId,
+  });
+
+  final List<TimelineBoardRow> rows;
+  final List<CommentRelationLink> links;
+  final double pixelsPerSecond;
+  final String selectedCommentId;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centers = <String, Offset>{};
+    var rowTop = 0.0;
+    for (final row in rows) {
+      for (final clip in row.clips) {
+        if (clip.clipId.isEmpty) {
+          continue;
+        }
+        final centerX =
+            ((clip.startSeconds + clip.endSeconds) * 0.5) * pixelsPerSecond;
+        final centerY = row.isChartExpanded
+            ? rowTop + row.height * 0.5
+            : rowTop + (clip.laneIndex + 0.5) * TIMELINE_TRACK_LANE_HEIGHT;
+        centers[clip.clipId] = Offset(centerX, centerY);
+      }
+      rowTop += row.height;
+    }
+
+    for (final link in links) {
+      final from = centers[link.fromClipId];
+      final to = centers[link.toClipId];
+      if (from == null || to == null) {
+        continue;
+      }
+      final isSelected =
+          selectedCommentId.isNotEmpty && link.commentId == selectedCommentId;
+      final color = isSelected
+          ? const Color(0xFF38BDF8)
+          : const Color(0xFFF59E0B).withValues(alpha: 0.85);
+      final strokePaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isSelected ? 2.6 : 1.8
+        ..strokeCap = StrokeCap.round;
+
+      final path = Path()..moveTo(from.dx, from.dy);
+      final dx = to.dx - from.dx;
+      final dy = to.dy - from.dy;
+      final Offset tangentFrom;
+      if (dy.abs() < 4) {
+        final midX = (from.dx + to.dx) * 0.5;
+        final archY = math.max(6.0, from.dy - 18.0);
+        path.quadraticBezierTo(midX, archY, to.dx, to.dy);
+        tangentFrom = Offset(midX, archY);
+      } else {
+        final c1 = Offset(from.dx + dx * 0.45, from.dy);
+        final c2 = Offset(to.dx - dx * 0.45, to.dy);
+        path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, to.dx, to.dy);
+        tangentFrom = c2;
+      }
+      canvas.drawPath(path, strokePaint);
+
+      final dotPaint = Paint()..color = color;
+      canvas.drawCircle(from, isSelected ? 4.5 : 3.5, dotPaint);
+      canvas.drawCircle(to, isSelected ? 4.5 : 3.5, dotPaint);
+
+      final angle = math.atan2(to.dy - tangentFrom.dy, to.dx - tangentFrom.dx);
+      const arrowLen = 7.5;
+      const arrowSpread = 0.5;
+      final arrowTip = Offset(
+        to.dx - math.cos(angle) * 4.0,
+        to.dy - math.sin(angle) * 4.0,
+      );
+      final arrowPath = Path()
+        ..moveTo(arrowTip.dx, arrowTip.dy)
+        ..lineTo(
+          arrowTip.dx - arrowLen * math.cos(angle - arrowSpread),
+          arrowTip.dy - arrowLen * math.sin(angle - arrowSpread),
+        )
+        ..lineTo(
+          arrowTip.dx - arrowLen * math.cos(angle + arrowSpread),
+          arrowTip.dy - arrowLen * math.sin(angle + arrowSpread),
+        )
+        ..close();
+      canvas.drawPath(arrowPath, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TimelineRelationLinksPainter oldDelegate) {
+    return oldDelegate.rows != rows ||
+        oldDelegate.links != links ||
+        oldDelegate.pixelsPerSecond != pixelsPerSecond ||
+        oldDelegate.selectedCommentId != selectedCommentId;
   }
 }

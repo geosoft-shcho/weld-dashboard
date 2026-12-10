@@ -43,6 +43,8 @@ abstract class MediaComposeServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $6.UpdateClipRequest request);
   $async.Future<$6.DeleteClipResponse> deleteClip(
       $pb.ServerContext ctx, $6.DeleteClipRequest request);
+  $async.Future<$6.ReviewClipsResponse> reviewClips(
+      $pb.ServerContext ctx, $6.ReviewClipsRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -68,6 +70,8 @@ abstract class MediaComposeServiceBase extends $pb.GeneratedService {
         return $6.UpdateClipRequest();
       case 'DeleteClip':
         return $6.DeleteClipRequest();
+      case 'ReviewClips':
+        return $6.ReviewClipsRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -98,6 +102,8 @@ abstract class MediaComposeServiceBase extends $pb.GeneratedService {
         return updateClip(ctx, request as $6.UpdateClipRequest);
       case 'DeleteClip':
         return deleteClip(ctx, request as $6.DeleteClipRequest);
+      case 'ReviewClips':
+        return reviewClips(ctx, request as $6.ReviewClipsRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

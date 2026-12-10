@@ -9,11 +9,31 @@ class UpdateScreenCommentUseCase {
 
   Future<ScreenComment> execute({
     required String commentId,
-    required String body,
+    String? body,
+    List<ScreenCommentNote>? notes,
+    List<ScreenCommentTarget>? targets,
+    String? labelValueId,
+    List<Map<String, Object?>>? context,
+    List<String> updateMask = const [],
   }) {
     if (commentId.isEmpty) {
       throw const AssetUploadException('코멘트를 찾지 못했습니다.');
     }
-    return _repository.updateScreenComment(commentId: commentId, body: body);
+    if (body == null &&
+        notes == null &&
+        targets == null &&
+        labelValueId == null &&
+        context == null) {
+      throw const AssetUploadException('고칠 내용이 없습니다.');
+    }
+    return _repository.updateScreenComment(
+      commentId: commentId,
+      body: body,
+      notes: notes,
+      targets: targets,
+      labelValueId: labelValueId,
+      context: context,
+      updateMask: updateMask,
+    );
   }
 }

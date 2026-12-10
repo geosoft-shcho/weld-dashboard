@@ -32,9 +32,15 @@ class MultimodalVideoStage extends StatelessWidget {
     );
   }
 
-  Future<void> _didCommentAtPlayhead(BuildContext context) async {
+  Future<void> _didCommentAtPlayhead(
+    BuildContext context, {
+    required String clipId,
+  }) async {
+    final resolvedClipId = clipId.isNotEmpty
+        ? clipId
+        : viewModel.selectedClipId;
     viewModel.preparePointCommentContext(
-      clipId: viewModel.selectedClipId,
+      clipId: resolvedClipId,
       seconds: viewModel.playheadSeconds,
     );
     final didSave = await showTextScreenCommentDialog(context);
@@ -48,8 +54,28 @@ class MultimodalVideoStage extends StatelessWidget {
     viewModel.clearPendingCommentContext();
   }
 
-  void _didCommitStubBox(StubVideoCommentBox box) {
-    viewModel.didAddStubVideoCommentBox(box);
+  Future<void> _didCommitStubBox(
+    BuildContext context,
+    StubVideoCommentBox box, {
+    required String clipId,
+  }) async {
+    final resolvedClipId = clipId.isNotEmpty
+        ? clipId
+        : viewModel.selectedClipId;
+    viewModel.prepareStageBoxCommentContext(
+      clipId: resolvedClipId,
+      seconds: box.playheadSeconds,
+      box: box,
+    );
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!context.mounted) {
+      return;
+    }
+    if (didSave) {
+      await viewModel.didFinishScreenComment();
+      return;
+    }
+    viewModel.clearPendingCommentContext();
   }
 
   Widget _stageBody(BuildContext context) {
@@ -64,10 +90,7 @@ class MultimodalVideoStage extends StatelessWidget {
     if (monitoredTrackIds.isEmpty) {
       return _singleLegacy(theme);
     }
-    return ColoredBox(
-      color: AppTheme.SURFACE,
-      child: _grid(monitoredTrackIds),
-    );
+    return ColoredBox(color: AppTheme.SURFACE, child: _grid(monitoredTrackIds));
   }
 
   /// 모니터 미선택 시: 기존과 같이 활성 트랙 영상 1칸.
@@ -83,6 +106,7 @@ class MultimodalVideoStage extends StatelessWidget {
           if (video != null)
             _player(
               trackId: trackId,
+              clipId: video.attachmentId,
               mediaUrl: video.mediaUrl,
               seekToMs: viewModel.fileSeekMilliseconds(video),
               playbackRate: viewModel.playbackRateFor(video),
@@ -205,6 +229,7 @@ class MultimodalVideoStage extends StatelessWidget {
             else
               _player(
                 trackId: trackId,
+                clipId: video.attachmentId,
                 mediaUrl: video.mediaUrl,
                 seekToMs: viewModel.fileSeekMilliseconds(video),
                 playbackRate: viewModel.playbackRateFor(video),
@@ -228,10 +253,7 @@ class MultimodalVideoStage extends StatelessWidget {
                   ),
                   child: Text(
                     viewModel.monitorTrackLabel(trackId),
-                    style: const TextStyle(
-                      color: AppTheme.INK,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: AppTheme.INK, fontSize: 11),
                   ),
                 ),
               ),
@@ -244,6 +266,7 @@ class MultimodalVideoStage extends StatelessWidget {
 
   Widget _player({
     required String trackId,
+    required String clipId,
     required String mediaUrl,
     required int seekToMs,
     required double playbackRate,
@@ -269,10 +292,12 @@ class MultimodalVideoStage extends StatelessWidget {
             wantsPlayback: viewModel.wantsPlayback,
             captions: captions,
             frames: frames,
-            stubCommentBoxes: viewModel.stubVideoCommentBoxes,
+            stubCommentBoxes: viewModel.stageCommentBoxesForClip(clipId),
             stubCommentPlayheadSeconds: viewModel.playheadSeconds,
-            onStubCommentBoxCommitted: _didCommitStubBox,
-            onStubCommentAtPlayhead: () => _didCommentAtPlayhead(context),
+            onStubCommentBoxCommitted: (box) =>
+                _didCommitStubBox(context, box, clipId: clipId),
+            onStubCommentAtPlayhead: () =>
+                _didCommentAtPlayhead(context, clipId: clipId),
             togglePlaybackHandler: viewModel.didTapTogglePlayback,
             onClock: (clock) {
               viewModel.didReceiveVideoClock(

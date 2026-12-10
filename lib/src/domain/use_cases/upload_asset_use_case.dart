@@ -39,6 +39,7 @@ class UploadAssetUseCase {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     void Function(double progressPercent)? onProgress,
   }) {
     if (file.isEmpty) {
@@ -53,6 +54,7 @@ class UploadAssetUseCase {
       subject: subject,
       situation: situation,
       dataTypeId: dataTypeId,
+      commentId: commentId,
       onProgress: onProgress,
     );
   }
@@ -66,6 +68,7 @@ class UploadAssetUseCase {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
   }) {
     return _repository.startTusUpload(
       jobId: jobId,
@@ -76,6 +79,7 @@ class UploadAssetUseCase {
       subject: subject,
       situation: situation,
       dataTypeId: dataTypeId,
+      commentId: commentId,
     );
   }
 
@@ -88,6 +92,7 @@ class UploadAssetUseCase {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) {
@@ -100,6 +105,7 @@ class UploadAssetUseCase {
       subject: subject,
       situation: situation,
       dataTypeId: dataTypeId,
+      commentId: commentId,
       fallbackFileName: fallbackFileName,
       fileModifiedAt: fileModifiedAt,
     );

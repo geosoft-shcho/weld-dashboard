@@ -14,16 +14,31 @@ class CreateScreenCommentUseCase {
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
-    required List<Map<String, Object?>> context,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
+    bool allowPending = false,
   }) {
     final trimmedBody = body.trim();
-    if (audioAssetId.isEmpty && trimmedBody.isEmpty) {
+    final hasAudio = audioAssetId.isNotEmpty;
+    final hasTypedNotes = notes.any((note) => note.text.trim().isNotEmpty);
+    final isReply = parentCommentId.isNotEmpty;
+    if (isReply && (targets.isNotEmpty || labelValueId.isNotEmpty)) {
+      throw const AssetUploadException('답글에는 대상·라벨을 넣을 수 없습니다.');
+    }
+    if (!allowPending &&
+        !hasAudio &&
+        trimmedBody.isEmpty &&
+        !hasTypedNotes &&
+        !isReply) {
       throw const AssetUploadException('녹음이나 글이 없습니다.');
     }
     if (videoAssetId.isNotEmpty && audioAssetId.isEmpty) {
       throw const AssetUploadException('영상은 음성과 함께만 올릴 수 있습니다.');
     }
-    if (context.isEmpty) {
+    if (hasAudio && context.isEmpty) {
       throw const AssetUploadException('화면 상태가 없습니다.');
     }
     return _repository.createScreenComment(
@@ -34,6 +49,10 @@ class CreateScreenCommentUseCase {
       body: trimmedBody,
       startedAt: startedAt,
       context: context,
+      targets: targets,
+      notes: notes,
+      parentCommentId: parentCommentId,
+      labelValueId: labelValueId,
     );
   }
 }

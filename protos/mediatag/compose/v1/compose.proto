@@ -19,6 +19,10 @@
 // 최초 작성: 2026-09-29
 //
 // 수정 이력:
+//   2026-12-08  geosoft-Server: Clip.source_clip_id(태그 근거 클립). 새로 쓰기 막음 — 태그 source · 설명(레거시 피드백 제외), 배치 클립 라벨 ·
+//                120자 넘는 설명. CLIP_KIND_RELATION · Clip.relation 폐기 예정(관계는 코멘트로, 지금은 계속 받음)
+//   2026-11-27  geosoft-Server: Clip.origin(ClipOrigin — 사람이 놓았나 · 서버 · 도구가 놓았나), ClipProvenance.reviewed_by · reviewed_at,
+//                검수는 ReviewClips로만(UpdateClip update_mask "provenance.reviewed" 삭제). 검수는 updated_at을 바꾸지 않는다
 //   2026-11-17  geosoft-Server: 응답에 created_by · updated_by(mediatag.auth.v1.Author) — 만든 · 고친 사람
 //   2026-10-30  geosoft-Server: Timeline.labels·embedded_at 삭제(reserved 5, 6), LabelRef 삭제 — 분류는 작업(job) 칸이 맡고 임베딩은 클립 단위로만
 //   2026-10-22  geosoft-Server: 타임라인 상태는 표시용(서버가 거르지 않음, 임베딩과 무관), Timeline.embedded_at 쓰지 않음(주석)
@@ -90,10 +94,16 @@ service MediaComposeService {
   rpc CreateClip(CreateClipRequest) returns (CreateClipResponse);
   // 클립 하나. include_assets를 주면 그 클립이 가리키는 Asset도. 없으면 NOT_FOUND.
   rpc GetClip(GetClipRequest) returns (GetClipResponse);
-  // 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 update_mask "provenance.reviewed".
+  // 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 여기서 못 한다(ReviewClips) — 고쳐도 검수 상태는 그대로다.
   rpc UpdateClip(UpdateClipRequest) returns (UpdateClipResponse);
   // 행을 실제로 지운다(되돌릴 수 없음).
   rpc DeleteClip(DeleteClipRequest) returns (DeleteClipResponse);
+  // 도구가 만든 클립(provenance 있음)들의 검수를 켜거나 끈다. 한 트랜잭션 — 하나라도 걸리면 아무것도 안 바뀐다:
+  // 없는 번호 NOT_FOUND, provenance 없는 클립(사람이 놓은 것 · 파일만 놓은 자동 배치) INVALID_ARGUMENT(메시지에 번호).
+  // 켜면 reviewed_by = 부른 계정 · reviewed_at = 지금, 끄면 둘 다 비운다. 이미 같은 상태인 클립은 건드리지 않는다(처음 검수한 사람 유지).
+  // 클립의 updated_at · updated_by는 바뀌지 않는다 — 검수는 임베딩할 내용이 아니라 다시 임베딩하지 않는다.
+  // 고치면서 검수하려면 UpdateClip 뒤에 이것을 부른다. 검수 이력(켜고 끈 사람 · 시각)은 DB 변경 이력에 남는다.
+  rpc ReviewClips(ReviewClipsRequest) returns (ReviewClipsResponse);
 
   // 클립 사이의 관계(릴레이션)도 클립이다: CreateClip에 kind = RELATION, relation(from_clip_id·to_clip_id), 구간을 준다.
   // 관계 종류는 태그처럼 라벨 값(label_value_id)으로 고른다. 지우기·고치기도 DeleteClip·UpdateClip 그대로다.
@@ -128,7 +138,14 @@ enum ClipKind {
   CLIP_KIND_FILE = 9;   // 렌더러 없는 첨부(다운로드만)
   CLIP_KIND_TAG = 10;   // 분류 판단. source 없음, label 필수
   CLIP_KIND_REGION = 11; // 영상 속 영역. source = region Asset(프레임별 박스)
-  CLIP_KIND_RELATION = 12; // 클립 사이의 관계. source 없음, relation 필수, label은 관계 종류(선택)
+  CLIP_KIND_RELATION = 12; // 폐기 예정(12-08) — 새 관계는 코멘트(대상 둘 + relation 라벨). 지금은 계속 받는다. source 없음, relation 필수, label은 관계 종류(선택)
+}
+
+// 누가 놓았나(Clip.origin). 만든 뒤 바뀌지 않는다. provenance와 다르다 — 파일만 놓은 자동 클립은 provenance가 없다(검수할 판단 없음).
+enum ClipOrigin {
+  CLIP_ORIGIN_UNSPECIFIED = 0;
+  CLIP_ORIGIN_MANUAL = 1; // 사람이 CreateClip으로 놓음
+  CLIP_ORIGIN_AUTO = 2;   // 서버 · 도구가 놓음 — 업로드 뒤 자동 배치, 코멘트 녹화 0초 배치, 도구 결과(STT 자막 · 자동 태깅 등)
 }
 
 // 클립을 만든 실행이 무엇을 대상으로 돌았는지(ClipProvenance.target_kind).
@@ -169,19 +186,28 @@ message Clip {
   // 타임라인 위 구간 [start, end), 필수. kind=tag만 start = end(시점 — 그 순간의 판단·이벤트·측정 표시)를 허용한다. 같은 트랙의 Clip끼리 겹쳐도 된다(화면이 줄을 나눠 그린다). 자동 배치만 겹치지 않게 놓는다
   optional int64 timeline_start_ns = 4;
   optional int64 timeline_end_ns = 5;
-  ClipSource source = 6;    // kind=tag면 선택(근거 영상에 남긴 코멘트처럼 파일 구간을 가리킬 때), kind=relation이면 비어 있음
-  int64 label_value_id = 7; // kind=tag면 필수. kind=relation이면 관계 종류(선택). 그 밖의 kind도 라벨을 붙일 수 있다
+  // 배치 클립(파일 kind)은 필수. kind=tag는 새로 쓰면 InvalidArgument(근거는 source_clip_id — 레거시 태그의 기존 값은 읽기만),
+  // kind=relation이면 비어 있음
+  ClipSource source = 6;
+  // kind=tag면 필수. kind=relation이면 관계 종류(선택). 배치 클립에 새로 달면 InvalidArgument(판단은 태그로, 12-08) — 기존 값은 읽기만
+  int64 label_value_id = 7;
+  // 배치 클립: 짧은 표시 이름(120자까지). kind=tag: 새로 쓰면 InvalidArgument(판정에 대한 말은 코멘트로) — 레거시 피드백 라벨
+  // (맨 위 좋아요 · 싫어요 · 코멘트) 태그만 받는다
   string description = 8;
   ClipProvenance provenance = 9; // 있으면 도구가 만든 것(confidence가 있으면 검수 필요한 주장), 없으면 사람이 놓은 사실
   google.protobuf.Timestamp embedded_at = 10; // 검색 색인 반영 시각. AI 서버가 임베딩을 마치고 알리면 채운다(타임라인 상태와 무관). 비었거나 updated_at보다 이르면 반영 대기
   google.protobuf.Timestamp created_at = 11;
   google.protobuf.Timestamp updated_at = 12;
-  ClipRelation relation = 13; // kind=relation일 때만(필수). 그 밖의 kind에는 넣지 않는다
+  ClipRelation relation = 13; // 폐기 예정(관계는 코멘트로). kind=relation일 때만(필수). 그 밖의 kind에는 넣지 않는다
   // 수치. kind=tag만 — 라벨에 unit이 있으면(측정 항목) 필수, 없으면 선택(점수·지표). 단위는 라벨의 unit을 따른다
   // (예: 라벨 Gap[mm] + 4.2 → 4.2 mm). 그 밖의 kind에 넣으면 InvalidArgument
   optional double value = 14;
   mediatag.auth.v1.Author created_by = 15; // 응답 전용 — 만든 사람(비면 사람이 아닌 일). 보내도 무시한다
   mediatag.auth.v1.Author updated_by = 16; // 응답 전용 — 마지막으로 고친 사람
+  ClipOrigin origin = 17; // 응답 전용 — 사람이 놓았나 · 서버 · 도구가 놓았나. 보내도 무시한다
+  // kind=tag만: 근거 클립(무엇을 보고 판단했나) — 같은 작업의 태그 · 관계가 아닌 클립. 0 = 없음. 근거 클립을 지우면 0이 된다.
+  // 오토 태깅 태그의 근거는 provenance(도구가 받은 클립)
+  int64 source_clip_id = 18;
 }
 
 // 관계 클립이 잇는 두 클립. "이 구간(timeline_start_ns~end_ns)에서 from이 to와 관련 있다"는 뜻이다 — 구간은 관계 클립이
@@ -220,7 +246,7 @@ message ClipSource {
 
 message ClipProvenance {
   optional double confidence = 1;
-  bool reviewed = 2;          // 사람이 쓴다
+  bool reviewed = 2;          // 응답 전용 — 바꾸기는 ReviewClips
   int64 run_id = 3;          // 만든 도구 실행 1건
   int64 tool_id = 4;
   string tool_version = 5;
@@ -231,6 +257,10 @@ message ClipProvenance {
   // 반드시 target_kind를 먼저 본다. 대상이 지워졌으면 UNSPECIFIED·0이다.
   ClipTargetKind target_kind = 7;
   int64 target_id = 8;
+  // 응답 전용 — 검수한 사람 · 시각(ReviewClips). 검수를 끄면 비고, 2026-11-27 전에 검수된 클립도 비어 있다(모름).
+  // 로그인을 끈 전환 모드에서 로그인 없이 검수하면 reviewed_by만 비어 있다
+  mediatag.auth.v1.Author reviewed_by = 9;
+  google.protobuf.Timestamp reviewed_at = 10;
 }
 
 message GetTimelineRequest {
@@ -329,7 +359,7 @@ message GetClipResponse {
 message UpdateClipRequest {
   Clip clip = 1;
   // track_id, timeline_start_ns, timeline_end_ns, source, label_value_id, description,
-  // value, provenance.reviewed
+  // value, source_clip_id. 검수(provenance.reviewed)는 ReviewClips — 넣으면 INVALID_ARGUMENT
   google.protobuf.FieldMask update_mask = 2;
 }
 
@@ -342,6 +372,15 @@ message DeleteClipRequest {
 }
 
 message DeleteClipResponse {}
+
+message ReviewClipsRequest {
+  repeated int64 clip_ids = 1; // 1개 이상, 중복은 하나로
+  bool reviewed = 2;
+}
+
+message ReviewClipsResponse {
+  repeated Clip clips = 1; // clip_ids 순(중복은 처음 자리에)
+}
 
 // ===== 라벨 =====
 

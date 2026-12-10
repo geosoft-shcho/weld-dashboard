@@ -121,6 +121,7 @@ class _JsonRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {}
 
   @override
@@ -133,6 +134,7 @@ class _JsonRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {}
 
   @override

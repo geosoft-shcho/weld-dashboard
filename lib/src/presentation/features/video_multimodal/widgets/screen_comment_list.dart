@@ -9,6 +9,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/author_display.dart';
 import '../../../core/widgets/waveform_material_scope.dart';
+import '../../screen_comment/edit_screen_comment_dialog.dart';
 import '../screen_comment_list_view_model.dart';
 
 class ScreenCommentList extends StatelessWidget {
@@ -87,30 +88,41 @@ class _ScreenCommentListBodyState extends State<_ScreenCommentListBody> {
   Widget build(BuildContext context) {
     final viewModel = context.watch<ScreenCommentListViewModel>();
     final comments = viewModel.comments;
-    if (comments.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(6),
-        child: Text('코멘트 없음', style: TextStyle(fontSize: 12)),
-      );
-    }
-    return ListView.separated(
-      padding: EdgeInsets.all(6),
-      itemCount: comments.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final comment = comments[index];
-        return _ScreenCommentTile(
-          key: ValueKey<String>(
-            '${comment.commentId}|${widget.selectedCommentId}',
-          ),
-          comment: comment,
-          failureText: viewModel.failureText(comment.commentId),
-          isBusy: viewModel.isBusy(comment.commentId),
-          isSelected: comment.commentId == widget.selectedCommentId,
-          onPlay: widget.onPlay,
-          onSelect: widget.onSelect,
-        );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (viewModel.isLoading) const ProgressBar(),
+        Expanded(
+          child: comments.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Text(
+                    viewModel.isLoading ? '불러오는 중…' : '코멘트 없음',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(6),
+                  itemCount: comments.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final comment = comments[index];
+                    return _ScreenCommentTile(
+                      key: ValueKey<String>(
+                        '${comment.commentId}|${widget.selectedCommentId}',
+                      ),
+                      comment: comment,
+                      failureText: viewModel.failureText(comment.commentId),
+                      isBusy: viewModel.isBusy(comment.commentId),
+                      isSelected: comment.commentId == widget.selectedCommentId,
+                      onPlay: widget.onPlay,
+                      onSelect: widget.onSelect,
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }
@@ -139,12 +151,14 @@ class _ScreenCommentTile extends StatefulWidget {
 
 class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   late final TextEditingController _bodyController;
+  late final TextEditingController _replyController;
   late final FocusNode _bodyFocus;
 
   @override
   void initState() {
     super.initState();
     _bodyController = TextEditingController(text: widget.comment.body);
+    _replyController = TextEditingController();
     _bodyFocus = FocusNode();
   }
 
@@ -162,6 +176,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   @override
   void dispose() {
     _bodyController.dispose();
+    _replyController.dispose();
     _bodyFocus.dispose();
     super.dispose();
   }
@@ -199,16 +214,45 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     );
   }
 
+  Future<void> _didTapReply() async {
+    final text = _replyController.text.trim();
+    if (text.isEmpty) {
+      return;
+    }
+    await context.read<ScreenCommentListViewModel>().createReply(
+      parentCommentId: widget.comment.commentId,
+      body: text,
+    );
+    if (!mounted) {
+      return;
+    }
+    _replyController.clear();
+  }
+
+  Future<void> _didExpandReplies() async {
+    await context.read<ScreenCommentListViewModel>().loadReplies(
+      parentCommentId: widget.comment.commentId,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final body = widget.comment.body.isEmpty ? '코멘트 없음' : widget.comment.body;
+    final viewModel = context.watch<ScreenCommentListViewModel>();
+    final body = widget.comment.displayBody;
+    final isDeleted = widget.comment.isDeleted;
     final status = widget.comment.sttLabel;
     final statusMessage = widget.comment.sttMessage.isEmpty
         ? status
         : widget.comment.sttMessage;
     final color = _statusColor(status);
-    final canPlay = widget.onPlay != null && widget.comment.canPlay;
-    final canSelect = widget.onSelect != null;
+    final isRelation =
+        widget.comment.targets.where((t) => t.clipId.isNotEmpty).length >= 2;
+    final canPlay =
+        widget.onPlay != null &&
+        (widget.comment.canPlay ||
+            widget.comment.playheadNs != null ||
+            isRelation);
+    final replies = viewModel.repliesFor(widget.comment.commentId);
     final locationParts = <String>[
       if (widget.comment.contextScreen.isNotEmpty)
         '화면 ${widget.comment.contextScreen}',
@@ -222,20 +266,11 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
             : '차트 ${widget.comment.chartChannel} (${widget.comment.chartUnit})',
       if (widget.comment.contextMediaAssetId.isNotEmpty)
         '에셋 ${widget.comment.contextMediaAssetId}',
+      if (widget.comment.replyCount > 0) '답글 ${widget.comment.replyCount}',
     ];
     final tile = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (canSelect)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: IconButton(
-              icon: const Icon(FluentIcons.checkbox_composite, size: 14),
-              onPressed: widget.isBusy
-                  ? null
-                  : () => widget.onSelect!(widget.comment),
-            ),
-          ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: IconButton(
@@ -263,6 +298,14 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
         Expanded(
           child: Expander(
             initiallyExpanded: widget.isSelected,
+            onStateChanged: (expanded) {
+              if (expanded) {
+                widget.onSelect?.call(widget.comment);
+                if (widget.comment.replyCount > 0) {
+                  _didExpandReplies();
+                }
+              }
+            },
             header: Row(
               children: [
                 Expanded(
@@ -272,11 +315,23 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight:
-                          widget.isSelected ? FontWeight.w600 : FontWeight.w400,
+                      fontStyle: isDeleted
+                          ? FontStyle.italic
+                          : FontStyle.normal,
+                      fontWeight: widget.isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                   ),
                 ),
+                if (widget.comment.replyCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(
+                      '답글 ${widget.comment.replyCount}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
               ],
             ),
             content: Column(
@@ -293,6 +348,24 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     locationParts.join(' · '),
                     style: const TextStyle(fontSize: 11),
                   ),
+                ],
+                if (widget.comment.notes.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    '노트',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  for (final note in widget.comment.notes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Text(
+                        note.tMs == null
+                            ? '${note.source}: ${note.text}'
+                            : '${note.source} @${note.tMs}ms: ${note.text}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
                 ],
                 const SizedBox(height: 8),
                 const Text(
@@ -314,89 +387,196 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                const Text(
-                  '내용',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                WaveformMaterialScope(
-                  child: TextField(
-                    controller: _bodyController,
-                    focusNode: _bodyFocus,
-                    enabled: !widget.isBusy,
-                    minLines: 2,
-                    maxLines: 4,
-                    style: const TextStyle(color: AppTheme.INK, fontSize: 13),
-                    cursorColor: AppTheme.ACCENT_STEEL,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: '녹화에 덧붙일 글',
-                      hintStyle: TextStyle(
-                        color: AppTheme.INK.withValues(alpha: 0.45),
-                        fontSize: 13,
-                      ),
-                      filled: true,
-                      fillColor: AppTheme.SURFACE,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: Color(0xFF3E424A)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: Color(0xFF3E424A)),
+                if (!isDeleted) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    '내용',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  WaveformMaterialScope(
+                    child: TextField(
+                      controller: _bodyController,
+                      focusNode: _bodyFocus,
+                      enabled: !widget.isBusy,
+                      minLines: 2,
+                      maxLines: 4,
+                      style: const TextStyle(color: AppTheme.INK, fontSize: 13),
+                      cursorColor: AppTheme.ACCENT_STEEL,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: '녹화에 덧붙일 글',
+                        hintStyle: TextStyle(
+                          color: AppTheme.INK.withValues(alpha: 0.45),
+                          fontSize: 13,
+                        ),
+                        filled: true,
+                        fillColor: AppTheme.SURFACE,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(4),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF3E424A),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(4),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF3E424A),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Spacer(),
-                    Tooltip(
-                      message: '삭제',
-                      child: IconButton(
-                        icon: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              FluentIcons.delete,
-                              size: 14,
-                              color: AppTheme.STATUS_ERROR,
+                ],
+                if (replies.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    '답글',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  for (final reply in replies)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${authorDisplayLabel(reply.createdByDisplayName)}: ${reply.displayBody}',
+                              style: const TextStyle(fontSize: 12),
                             ),
-                            SizedBox(width: 4),
-                            Text(
-                              '삭제',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.STATUS_ERROR,
+                          ),
+                          if (!reply.isDeleted) ...[
+                            Tooltip(
+                              message: '답글 수정',
+                              child: IconButton(
+                                icon: const Icon(FluentIcons.edit, size: 12),
+                                onPressed: viewModel.isBusy(reply.commentId)
+                                    ? null
+                                    : () => _didTapEditReply(reply),
+                              ),
+                            ),
+                            Tooltip(
+                              message: '답글 삭제',
+                              child: IconButton(
+                                icon: const Icon(
+                                  FluentIcons.delete,
+                                  size: 12,
+                                  color: AppTheme.STATUS_ERROR,
+                                ),
+                                onPressed: viewModel.isBusy(reply.commentId)
+                                    ? null
+                                    : () => _didTapDeleteReply(reply),
                               ),
                             ),
                           ],
-                        ),
-                        onPressed: widget.isBusy ? null : _didTapDelete,
+                        ],
                       ),
                     ),
-                    Tooltip(
-                      message: '저장',
-                      child: IconButton(
-                        icon: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(FluentIcons.save),
-                            SizedBox(width: 4),
-                            Text('저장', style: TextStyle(fontSize: 12)),
-                          ],
+                ],
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: WaveformMaterialScope(
+                        child: TextField(
+                          controller: _replyController,
+                          enabled: !widget.isBusy,
+                          minLines: 1,
+                          maxLines: 2,
+                          style: const TextStyle(
+                            color: AppTheme.INK,
+                            fontSize: 12,
+                          ),
+                          cursorColor: AppTheme.ACCENT_STEEL,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: '답글 쓰기',
+                            hintStyle: TextStyle(
+                              color: AppTheme.INK.withValues(alpha: 0.45),
+                              fontSize: 12,
+                            ),
+                            filled: true,
+                            fillColor: AppTheme.SURFACE,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(4),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF3E424A),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(4),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF3E424A),
+                              ),
+                            ),
+                          ),
                         ),
-                        onPressed: widget.isBusy ? null : _didTapSave,
                       ),
+                    ),
+                    const SizedBox(width: 6),
+                    Button(
+                      onPressed: widget.isBusy ? null : _didTapReply,
+                      child: const Text('답글'),
                     ),
                   ],
                 ),
+                if (!isDeleted) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Spacer(),
+                      Tooltip(
+                        message: '삭제',
+                        child: IconButton(
+                          icon: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                FluentIcons.delete,
+                                size: 14,
+                                color: AppTheme.STATUS_ERROR,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                '삭제',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.STATUS_ERROR,
+                                ),
+                              ),
+                            ],
+                          ),
+                          onPressed: widget.isBusy ? null : _didTapDelete,
+                        ),
+                      ),
+                      Tooltip(
+                        message: '저장',
+                        child: IconButton(
+                          icon: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(FluentIcons.save),
+                              SizedBox(width: 4),
+                              Text('저장', style: TextStyle(fontSize: 12)),
+                            ],
+                          ),
+                          onPressed: widget.isBusy ? null : _didTapSave,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -413,6 +593,48 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Padding(padding: const EdgeInsets.all(4), child: tile),
+    );
+  }
+
+  Future<void> _didTapEditReply(ScreenComment reply) async {
+    final body = await showEditScreenCommentDialog(
+      _fluentDialogContext(context),
+      reply,
+    );
+    if (body == null || !mounted) {
+      return;
+    }
+    await context.read<ScreenCommentListViewModel>().updateBody(
+      commentId: reply.commentId,
+      body: body,
+      parentCommentId: widget.comment.commentId,
+    );
+  }
+
+  Future<void> _didTapDeleteReply(ScreenComment reply) async {
+    final confirmed = await showDialog<bool>(
+      context: _fluentDialogContext(context),
+      builder: (dialogContext) => ContentDialog(
+        title: const Text('답글을 지울까요?'),
+        content: const Text('선택한 답글만 지웁니다.'),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('지우기'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    await context.read<ScreenCommentListViewModel>().deleteComment(
+      commentId: reply.commentId,
+      parentCommentId: widget.comment.commentId,
     );
   }
 

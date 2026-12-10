@@ -373,7 +373,8 @@ class _AssetLookupDetailBody extends StatelessWidget {
           reloadCount: context.select<ScreenCommentSession, int>(
             (session) => session.listReloadToken,
           ),
-          listHeight: 240,
+          readOnly: true,
+          shrinkWrap: true,
         ),
       ],
     );

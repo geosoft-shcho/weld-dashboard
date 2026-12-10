@@ -131,6 +131,7 @@ class _CsvRepository implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {}
 
   @override
@@ -143,6 +144,7 @@ class _CsvRepository implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {}
 
   @override

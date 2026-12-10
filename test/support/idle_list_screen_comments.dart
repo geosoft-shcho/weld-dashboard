@@ -1,22 +1,62 @@
 import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
+import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
 import 'package:weld_dashboard/src/domain/repositories/asset_upload_repository.dart';
+import 'package:weld_dashboard/src/domain/use_cases/create_screen_comment_use_case.dart';
+import 'package:weld_dashboard/src/domain/use_cases/delete_screen_comment_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/list_screen_comments_use_case.dart';
 
 ListScreenCommentsUseCase idleListScreenCommentsUseCase() {
   return ListScreenCommentsUseCase(const _IdleAssetUploadRepository());
 }
 
+CreateScreenCommentUseCase idleCreateScreenCommentUseCase() {
+  return CreateScreenCommentUseCase(const _IdleAssetUploadRepository());
+}
+
+DeleteScreenCommentUseCase idleDeleteScreenCommentUseCase() {
+  return DeleteScreenCommentUseCase(const _IdleAssetUploadRepository());
+}
+
 class _IdleAssetUploadRepository implements AssetUploadRepository {
   const _IdleAssetUploadRepository();
+
+  @override
+  Future<ScreenComment?> getScreenComment({required String commentId}) async =>
+      null;
+
+  @override
+  Future<LookupPage<ScreenComment>> listScreenCommentsPage({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+    int pageSize = 50,
+    String pageToken = '',
+  }) async => const LookupPage<ScreenComment>(items: [], nextPageToken: '');
 
   @override
   Future<List<ScreenComment>> listScreenComments({
     String jobId = '',
     String assetId = '',
     String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
   }) async {
     return const [];
   }
@@ -29,7 +69,11 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
-    required List<Map<String, Object?>> context,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
   }) {
     throw UnimplementedError();
   }
@@ -37,7 +81,12 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
   @override
   Future<ScreenComment> updateScreenComment({
     required String commentId,
-    required String body,
+    String? body,
+    List<ScreenCommentNote>? notes,
+    List<ScreenCommentTarget>? targets,
+    String? labelValueId,
+    List<Map<String, Object?>>? context,
+    List<String> updateMask = const [],
   }) {
     throw UnimplementedError();
   }
@@ -86,6 +135,7 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     void Function(double progressPercent)? onProgress,
   }) {
     throw UnimplementedError();
@@ -101,6 +151,7 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
   }) {
     throw UnimplementedError();
   }
@@ -136,6 +187,7 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/entities/screen_comment.dart';
 import '../../navigation/app_coordinator.dart';
 
 /// 공통 머리 녹화·(2차)글이 쓰는 현재 화면 스냅샷.
@@ -16,6 +17,7 @@ class ScreenCommentSession extends ChangeNotifier {
   bool _placesOnTimeline = false;
   bool _capturesScreenComment = true;
   List<Map<String, Object?>> Function()? _takeContext;
+  List<ScreenCommentTarget> Function()? _takeTargets;
   void Function()? _onRecordingStarted;
   Future<void> Function({required String assetId, required bool isVideo})?
   _onRecordingPlaced;
@@ -47,6 +49,7 @@ class ScreenCommentSession extends ChangeNotifier {
     bool placesOnTimeline = false,
     bool capturesScreenComment = true,
     List<Map<String, Object?>> Function()? takeContext,
+    List<ScreenCommentTarget> Function()? takeTargets,
     void Function()? onRecordingStarted,
     Future<void> Function({required String assetId, required bool isVideo})?
     onRecordingPlaced,
@@ -67,6 +70,7 @@ class ScreenCommentSession extends ChangeNotifier {
     _placesOnTimeline = placesOnTimeline;
     _capturesScreenComment = capturesScreenComment;
     _takeContext = takeContext;
+    _takeTargets = takeTargets;
     _onRecordingStarted = onRecordingStarted;
     _onRecordingPlaced = onRecordingPlaced;
     _onUploaded = onUploaded;
@@ -82,6 +86,7 @@ class ScreenCommentSession extends ChangeNotifier {
     }
     _owner = null;
     _takeContext = null;
+    _takeTargets = null;
     _onRecordingStarted = null;
     _onRecordingPlaced = null;
     _onUploaded = null;
@@ -120,6 +125,14 @@ class ScreenCommentSession extends ChangeNotifier {
       return custom;
     }
     return [defaultContextRow(screen: _screen, jobId: _jobId, passId: _passId)];
+  }
+
+  List<ScreenCommentTarget> takeTargets() {
+    final custom = _takeTargets?.call();
+    if (custom != null) {
+      return custom;
+    }
+    return const [];
   }
 
   void didBeginRecording() {

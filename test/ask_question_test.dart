@@ -933,6 +933,7 @@ VideoMultimodalViewModel _viewModel(
     jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
     listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
     listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
+    createScreenCommentUseCase: idleCreateScreenCommentUseCase(),
     jobId: '128',
   );
 }
@@ -1044,6 +1045,7 @@ class _IdleTimeline implements JobTimelineRepository {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {}
 
   @override
@@ -1056,6 +1058,7 @@ class _IdleTimeline implements JobTimelineRepository {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {}
 
   @override
@@ -1186,6 +1189,7 @@ class _RecordingTimeline extends _IdleTimeline {
     String toClipId = '',
     String sourceStartNs = '',
     String sourceEndNs = '',
+    String sourceClipId = '',
   }) async {
     clips.add(
       _SavedClip(
@@ -1210,6 +1214,7 @@ class _RecordingTimeline extends _IdleTimeline {
     String? labelValueId,
     String? description,
     bool? isReviewed,
+    String? sourceClipId,
   }) async {
     TimelineClip? found;
     for (final track in current.tracks) {

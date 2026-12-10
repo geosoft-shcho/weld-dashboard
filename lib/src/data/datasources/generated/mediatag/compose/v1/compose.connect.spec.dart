@@ -82,7 +82,7 @@ abstract final class MediaComposeService {
     mediatagcomposev1compose.GetClipResponse.new,
   );
 
-  /// 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 update_mask "provenance.reviewed".
+  /// 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 여기서 못 한다(ReviewClips) — 고쳐도 검수 상태는 그대로다.
   static const updateClip = connect.Spec(
     '/$name/UpdateClip',
     connect.StreamType.unary,
@@ -96,6 +96,18 @@ abstract final class MediaComposeService {
     connect.StreamType.unary,
     mediatagcomposev1compose.DeleteClipRequest.new,
     mediatagcomposev1compose.DeleteClipResponse.new,
+  );
+
+  /// 도구가 만든 클립(provenance 있음)들의 검수를 켜거나 끈다. 한 트랜잭션 — 하나라도 걸리면 아무것도 안 바뀐다:
+  /// 없는 번호 NOT_FOUND, provenance 없는 클립(사람이 놓은 것 · 파일만 놓은 자동 배치) INVALID_ARGUMENT(메시지에 번호).
+  /// 켜면 reviewed_by = 부른 계정 · reviewed_at = 지금, 끄면 둘 다 비운다. 이미 같은 상태인 클립은 건드리지 않는다(처음 검수한 사람 유지).
+  /// 클립의 updated_at · updated_by는 바뀌지 않는다 — 검수는 임베딩할 내용이 아니라 다시 임베딩하지 않는다.
+  /// 고치면서 검수하려면 UpdateClip 뒤에 이것을 부른다. 검수 이력(켜고 끈 사람 · 시각)은 DB 변경 이력에 남는다.
+  static const reviewClips = connect.Spec(
+    '/$name/ReviewClips',
+    connect.StreamType.unary,
+    mediatagcomposev1compose.ReviewClipsRequest.new,
+    mediatagcomposev1compose.ReviewClipsResponse.new,
   );
 }
 /// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 지우지 않고 deprecated로 숨긴다.

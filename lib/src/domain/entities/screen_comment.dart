@@ -10,9 +10,116 @@ enum ScreenCommentSttKind {
   canceled,
 }
 
+enum ScreenCommentTargetKind {
+  asset,
+  timeline,
+  clipId,
+  inspection,
+  clipRange,
+  job,
+  passId,
+}
+
+/// Create/List에서 쓰는 코멘트 대상 한 줄.
+class ScreenCommentTarget {
+  const ScreenCommentTarget({
+    required this.kind,
+    this.jobId = '',
+    this.assetId = '',
+    this.startNs,
+    this.endNs,
+    this.locator = const <String, Object?>{},
+    this.clipId = '',
+    this.inspectionTable = '',
+    this.inspectionRowId = '',
+    this.passId = '',
+    this.jobWhole = false,
+  });
+
+  /// 눈금자 시점 T.
+  factory ScreenCommentTarget.timelinePoint({
+    required String jobId,
+    required int startNs,
+    int? endNs,
+  }) {
+    return ScreenCommentTarget(
+      kind: ScreenCommentTargetKind.timeline,
+      jobId: jobId,
+      startNs: startNs,
+      endNs: endNs ?? startNs,
+    );
+  }
+
+  /// 파일 있는 클립 바/차트 시점.
+  factory ScreenCommentTarget.clipRangePoint({
+    required String clipId,
+    required int timelineStartNs,
+    int? timelineEndNs,
+    Map<String, Object?> locator = const <String, Object?>{},
+  }) {
+    return ScreenCommentTarget(
+      kind: ScreenCommentTargetKind.clipRange,
+      clipId: clipId,
+      startNs: timelineStartNs,
+      endNs: timelineEndNs ?? timelineStartNs,
+      locator: locator,
+    );
+  }
+
+  /// 태그·자막 등 파일 없는 클립.
+  factory ScreenCommentTarget.clipWhole({required String clipId}) {
+    return ScreenCommentTarget(
+      kind: ScreenCommentTargetKind.clipId,
+      clipId: clipId,
+    );
+  }
+
+  final ScreenCommentTargetKind kind;
+  final String jobId;
+  final String assetId;
+  final int? startNs;
+  final int? endNs;
+  final Map<String, Object?> locator;
+  final String clipId;
+  final String inspectionTable;
+  final String inspectionRowId;
+  final String passId;
+  final bool jobWhole;
+}
+
+class ScreenCommentNote {
+  const ScreenCommentNote({
+    required this.text,
+    this.tMs,
+    this.endMs,
+    this.source = 'typed',
+  });
+
+  final int? tMs;
+  final int? endMs;
+  final String text;
+  final String source;
+}
+
+class ScreenCommentPlacement {
+  const ScreenCommentPlacement({
+    required this.clipId,
+    required this.trackId,
+    required this.timelineStartNs,
+    required this.timelineEndNs,
+  });
+
+  final String clipId;
+  final String trackId;
+  final int timelineStartNs;
+  final int timelineEndNs;
+}
+
 class ScreenComment {
   const ScreenComment({
     required this.commentId,
+    this.jobId = '',
+    this.passId = '',
     required this.body,
     required this.sttLabel,
     this.sttMessage = '',
@@ -28,11 +135,21 @@ class ScreenComment {
     this.chartKind = '',
     this.chartChannel = '',
     this.chartUnit = '',
+    this.startedAt,
     this.createdAt,
     this.updatedAt,
+    this.notes = const [],
+    this.targets = const [],
+    this.placements = const [],
+    this.parentCommentId = '',
+    this.replyCount = 0,
+    this.deletedAt,
+    this.labelValueId = '',
   });
 
   final String commentId;
+  final String jobId;
+  final String passId;
   final String body;
   final String sttLabel;
   final String sttMessage;
@@ -51,10 +168,35 @@ class ScreenComment {
   final String chartChannel;
   /// context view.chart.unit (예: A).
   final String chartUnit;
+  final DateTime? startedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final List<ScreenCommentNote> notes;
+  final List<ScreenCommentTarget> targets;
+  final List<ScreenCommentPlacement> placements;
+  final String parentCommentId;
+  final int replyCount;
+  final DateTime? deletedAt;
+  final String labelValueId;
+
+  bool get isDeleted => deletedAt != null;
 
   bool get canPlay => playClipId.isNotEmpty || videoAssetId.isNotEmpty;
+
+  /// 표시용 본문. soft-delete면 고정 문구, notes typed가 있으면 이어서, 없으면 body.
+  String get displayBody {
+    if (isDeleted) {
+      return '삭제된 코멘트';
+    }
+    final typed = notes
+        .where((note) => note.source == 'typed' && note.text.trim().isNotEmpty)
+        .map((note) => note.text.trim())
+        .join('\n');
+    if (typed.isNotEmpty) {
+      return typed;
+    }
+    return body.trim().isEmpty ? '코멘트 없음' : body.trim();
+  }
 
   /// 로그인 계정이 작성자 또는 수정자면 true. accountId 0은 비로그인으로 본다.
   bool isOwnedByAccount(int accountId) {
@@ -119,6 +261,39 @@ String screenCommentSttLabel(ScreenCommentSttKind kind) {
     }
   }
   return (clipId: '', playheadNs: rangeOnlyNs);
+}
+
+/// targets · placements로 보드 재생 위치를 고른다. 없으면 context 폴백용 null.
+({String clipId, int? playheadNs})? screenCommentPlaybackFromTargets({
+  required List<ScreenCommentTarget> targets,
+  required List<ScreenCommentPlacement> placements,
+}) {
+  if (placements.isNotEmpty) {
+    final first = placements.first;
+    return (clipId: first.clipId, playheadNs: first.timelineStartNs);
+  }
+  for (final target in targets) {
+    switch (target.kind) {
+      case ScreenCommentTargetKind.timeline:
+        if (target.startNs != null) {
+          return (clipId: '', playheadNs: target.startNs);
+        }
+      case ScreenCommentTargetKind.clipRange:
+      case ScreenCommentTargetKind.clipId:
+        if (target.clipId.isNotEmpty) {
+          return (clipId: target.clipId, playheadNs: target.startNs);
+        }
+      case ScreenCommentTargetKind.asset:
+        if (target.startNs != null) {
+          return (clipId: '', playheadNs: target.startNs);
+        }
+      case ScreenCommentTargetKind.inspection:
+      case ScreenCommentTargetKind.job:
+      case ScreenCommentTargetKind.passId:
+        break;
+    }
+  }
+  return null;
 }
 
 /// context view.chart에서 시계열 채널 정보를 읽는다.

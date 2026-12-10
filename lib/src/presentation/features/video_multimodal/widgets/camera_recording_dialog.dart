@@ -128,12 +128,14 @@ class _CameraRecordingCard extends StatelessWidget {
 
     final uploadAsset = locator<UploadAssetUseCase>();
     final uploadQueue = locator<UploadAssetQueueUseCase>();
+    final commentId = viewModel.pendingCommentId;
     final batch = await showAssetUploadDialog(
       context,
       jobs: jobs,
       equipment: equipment,
       initialJobId: viewModel.jobId,
       initialPassId: viewModel.passId,
+      initialCommentId: commentId,
       lockJob: viewModel.jobId.isNotEmpty,
       filesLocked: true,
       timelineSaveMode: true,
@@ -147,6 +149,7 @@ class _CameraRecordingCard extends StatelessWidget {
             required String jobId,
             required String passId,
             required String equipmentId,
+            required String commentId,
             required List<AssetUploadQueueEntry> entries,
             required void Function(AssetUploadQueueItem item) onItemUpdated,
             required String subject,
@@ -156,6 +159,7 @@ class _CameraRecordingCard extends StatelessWidget {
               jobId: jobId,
               passId: passId,
               equipmentId: equipmentId,
+              commentId: commentId,
               entries: entries,
               onItemUpdated: onItemUpdated,
               subject: subject,
@@ -175,7 +179,11 @@ class _CameraRecordingCard extends StatelessWidget {
             );
           },
     );
-    if (batch == null || !batch.hasSuccess || !context.mounted) {
+    if (batch == null) {
+      await viewModel.didAbandonUploadDialog();
+      return;
+    }
+    if (!batch.hasSuccess || !context.mounted) {
       return;
     }
     await viewModel.didFinishAssetUpload(batch);
@@ -357,12 +365,7 @@ class _CameraRecordingCard extends StatelessWidget {
                               onPressed: viewModel.canUpload
                                   ? () => _didTapUpload(context)
                                   : null,
-                              child: Text(
-                                viewModel.videoUploaded &&
-                                        viewModel.audioUploaded
-                                    ? '저장 완료'
-                                    : '타임라인에 올리기',
-                              ),
+                              child: Text(viewModel.uploadActionLabel),
                             ),
                             if (viewModel.canRetry)
                               Button(

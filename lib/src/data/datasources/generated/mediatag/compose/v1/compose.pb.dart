@@ -347,6 +347,8 @@ class Clip extends $pb.GeneratedMessage {
     $core.double? value,
     $1.Author? createdBy,
     $1.Author? updatedBy,
+    ClipOrigin? origin,
+    $fixnum.Int64? sourceClipId,
   }) {
     final result = create();
     if (clipId != null) result.clipId = clipId;
@@ -365,6 +367,8 @@ class Clip extends $pb.GeneratedMessage {
     if (value != null) result.value = value;
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
+    if (origin != null) result.origin = origin;
+    if (sourceClipId != null) result.sourceClipId = sourceClipId;
     return result;
   }
 
@@ -409,6 +413,11 @@ class Clip extends $pb.GeneratedMessage {
         subBuilder: $1.Author.create)
     ..aOM<$1.Author>(16, _omitFieldNames ? '' : 'updatedBy',
         subBuilder: $1.Author.create)
+    ..e<ClipOrigin>(17, _omitFieldNames ? '' : 'origin', $pb.PbFieldType.OE,
+        defaultOrMaker: ClipOrigin.CLIP_ORIGIN_UNSPECIFIED,
+        valueOf: ClipOrigin.valueOf,
+        enumValues: ClipOrigin.values)
+    ..aInt64(18, _omitFieldNames ? '' : 'sourceClipId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -476,6 +485,8 @@ class Clip extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   void clearTimelineEndNs() => $_clearField(5);
 
+  /// 배치 클립(파일 kind)은 필수. kind=tag는 새로 쓰면 InvalidArgument(근거는 source_clip_id — 레거시 태그의 기존 값은 읽기만),
+  /// kind=relation이면 비어 있음
   @$pb.TagNumber(6)
   ClipSource get source => $_getN(5);
   @$pb.TagNumber(6)
@@ -487,6 +498,7 @@ class Clip extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   ClipSource ensureSource() => $_ensure(5);
 
+  /// kind=tag면 필수. kind=relation이면 관계 종류(선택). 배치 클립에 새로 달면 InvalidArgument(판단은 태그로, 12-08) — 기존 값은 읽기만
   @$pb.TagNumber(7)
   $fixnum.Int64 get labelValueId => $_getI64(6);
   @$pb.TagNumber(7)
@@ -496,6 +508,8 @@ class Clip extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearLabelValueId() => $_clearField(7);
 
+  /// 배치 클립: 짧은 표시 이름(120자까지). kind=tag: 새로 쓰면 InvalidArgument(판정에 대한 말은 코멘트로) — 레거시 피드백 라벨
+  /// (맨 위 좋아요 · 싫어요 · 코멘트) 태그만 받는다
   @$pb.TagNumber(8)
   $core.String get description => $_getSZ(7);
   @$pb.TagNumber(8)
@@ -592,6 +606,26 @@ class Clip extends $pb.GeneratedMessage {
   void clearUpdatedBy() => $_clearField(16);
   @$pb.TagNumber(16)
   $1.Author ensureUpdatedBy() => $_ensure(15);
+
+  @$pb.TagNumber(17)
+  ClipOrigin get origin => $_getN(16);
+  @$pb.TagNumber(17)
+  set origin(ClipOrigin value) => $_setField(17, value);
+  @$pb.TagNumber(17)
+  $core.bool hasOrigin() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearOrigin() => $_clearField(17);
+
+  /// kind=tag만: 근거 클립(무엇을 보고 판단했나) — 같은 작업의 태그 · 관계가 아닌 클립. 0 = 없음. 근거 클립을 지우면 0이 된다.
+  /// 오토 태깅 태그의 근거는 provenance(도구가 받은 클립)
+  @$pb.TagNumber(18)
+  $fixnum.Int64 get sourceClipId => $_getI64(17);
+  @$pb.TagNumber(18)
+  set sourceClipId($fixnum.Int64 value) => $_setInt64(17, value);
+  @$pb.TagNumber(18)
+  $core.bool hasSourceClipId() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearSourceClipId() => $_clearField(18);
 }
 
 /// 관계 클립이 잇는 두 클립. "이 구간(timeline_start_ns~end_ns)에서 from이 to와 관련 있다"는 뜻이다 — 구간은 관계 클립이
@@ -810,6 +844,8 @@ class ClipProvenance extends $pb.GeneratedMessage {
     $core.String? toolVersion,
     ClipTargetKind? targetKind,
     $fixnum.Int64? targetId,
+    $1.Author? reviewedBy,
+    $0.Timestamp? reviewedAt,
   }) {
     final result = create();
     if (confidence != null) result.confidence = confidence;
@@ -819,6 +855,8 @@ class ClipProvenance extends $pb.GeneratedMessage {
     if (toolVersion != null) result.toolVersion = toolVersion;
     if (targetKind != null) result.targetKind = targetKind;
     if (targetId != null) result.targetId = targetId;
+    if (reviewedBy != null) result.reviewedBy = reviewedBy;
+    if (reviewedAt != null) result.reviewedAt = reviewedAt;
     return result;
   }
 
@@ -848,6 +886,10 @@ class ClipProvenance extends $pb.GeneratedMessage {
         valueOf: ClipTargetKind.valueOf,
         enumValues: ClipTargetKind.values)
     ..aInt64(8, _omitFieldNames ? '' : 'targetId')
+    ..aOM<$1.Author>(9, _omitFieldNames ? '' : 'reviewedBy',
+        subBuilder: $1.Author.create)
+    ..aOM<$0.Timestamp>(10, _omitFieldNames ? '' : 'reviewedAt',
+        subBuilder: $0.Timestamp.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -936,6 +978,30 @@ class ClipProvenance extends $pb.GeneratedMessage {
   $core.bool hasTargetId() => $_has(6);
   @$pb.TagNumber(8)
   void clearTargetId() => $_clearField(8);
+
+  /// 응답 전용 — 검수한 사람 · 시각(ReviewClips). 검수를 끄면 비고, 2026-11-27 전에 검수된 클립도 비어 있다(모름).
+  /// 로그인을 끈 전환 모드에서 로그인 없이 검수하면 reviewed_by만 비어 있다
+  @$pb.TagNumber(9)
+  $1.Author get reviewedBy => $_getN(7);
+  @$pb.TagNumber(9)
+  set reviewedBy($1.Author value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasReviewedBy() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearReviewedBy() => $_clearField(9);
+  @$pb.TagNumber(9)
+  $1.Author ensureReviewedBy() => $_ensure(7);
+
+  @$pb.TagNumber(10)
+  $0.Timestamp get reviewedAt => $_getN(8);
+  @$pb.TagNumber(10)
+  set reviewedAt($0.Timestamp value) => $_setField(10, value);
+  @$pb.TagNumber(10)
+  $core.bool hasReviewedAt() => $_has(8);
+  @$pb.TagNumber(10)
+  void clearReviewedAt() => $_clearField(10);
+  @$pb.TagNumber(10)
+  $0.Timestamp ensureReviewedAt() => $_ensure(8);
 }
 
 class GetTimelineRequest extends $pb.GeneratedMessage {
@@ -2233,7 +2299,7 @@ class UpdateClipRequest extends $pb.GeneratedMessage {
   Clip ensureClip() => $_ensure(0);
 
   /// track_id, timeline_start_ns, timeline_end_ns, source, label_value_id, description,
-  /// value, provenance.reviewed
+  /// value, source_clip_id. 검수(provenance.reviewed)는 ReviewClips — 넣으면 INVALID_ARGUMENT
   @$pb.TagNumber(2)
   $4.FieldMask get updateMask => $_getN(1);
   @$pb.TagNumber(2)
@@ -2401,6 +2467,121 @@ class DeleteClipResponse extends $pb.GeneratedMessage {
   static DeleteClipResponse getDefault() => _defaultInstance ??=
       $pb.GeneratedMessage.$_defaultFor<DeleteClipResponse>(create);
   static DeleteClipResponse? _defaultInstance;
+}
+
+class ReviewClipsRequest extends $pb.GeneratedMessage {
+  factory ReviewClipsRequest({
+    $core.Iterable<$fixnum.Int64>? clipIds,
+    $core.bool? reviewed,
+  }) {
+    final result = create();
+    if (clipIds != null) result.clipIds.addAll(clipIds);
+    if (reviewed != null) result.reviewed = reviewed;
+    return result;
+  }
+
+  ReviewClipsRequest._();
+
+  factory ReviewClipsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ReviewClipsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ReviewClipsRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.compose.v1'),
+      createEmptyInstance: create)
+    ..p<$fixnum.Int64>(1, _omitFieldNames ? '' : 'clipIds', $pb.PbFieldType.K6)
+    ..aOB(2, _omitFieldNames ? '' : 'reviewed')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReviewClipsRequest clone() => ReviewClipsRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReviewClipsRequest copyWith(void Function(ReviewClipsRequest) updates) =>
+      super.copyWith((message) => updates(message as ReviewClipsRequest))
+          as ReviewClipsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ReviewClipsRequest create() => ReviewClipsRequest._();
+  @$core.override
+  ReviewClipsRequest createEmptyInstance() => create();
+  static $pb.PbList<ReviewClipsRequest> createRepeated() =>
+      $pb.PbList<ReviewClipsRequest>();
+  @$core.pragma('dart2js:noInline')
+  static ReviewClipsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ReviewClipsRequest>(create);
+  static ReviewClipsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$fixnum.Int64> get clipIds => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.bool get reviewed => $_getBF(1);
+  @$pb.TagNumber(2)
+  set reviewed($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasReviewed() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearReviewed() => $_clearField(2);
+}
+
+class ReviewClipsResponse extends $pb.GeneratedMessage {
+  factory ReviewClipsResponse({
+    $core.Iterable<Clip>? clips,
+  }) {
+    final result = create();
+    if (clips != null) result.clips.addAll(clips);
+    return result;
+  }
+
+  ReviewClipsResponse._();
+
+  factory ReviewClipsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ReviewClipsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ReviewClipsResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.compose.v1'),
+      createEmptyInstance: create)
+    ..pc<Clip>(1, _omitFieldNames ? '' : 'clips', $pb.PbFieldType.PM,
+        subBuilder: Clip.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReviewClipsResponse clone() => ReviewClipsResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReviewClipsResponse copyWith(void Function(ReviewClipsResponse) updates) =>
+      super.copyWith((message) => updates(message as ReviewClipsResponse))
+          as ReviewClipsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ReviewClipsResponse create() => ReviewClipsResponse._();
+  @$core.override
+  ReviewClipsResponse createEmptyInstance() => create();
+  static $pb.PbList<ReviewClipsResponse> createRepeated() =>
+      $pb.PbList<ReviewClipsResponse>();
+  @$core.pragma('dart2js:noInline')
+  static ReviewClipsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ReviewClipsResponse>(create);
+  static ReviewClipsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<Clip> get clips => $_getList(0);
 }
 
 /// 라벨 하나. 맨 위 분류(루트)도 그 아래 값도 같은 모양이다. 찾을 때는 value_id로 찾는다 — 이름은 사람이 보는 값이다.
@@ -3038,7 +3219,7 @@ class MediaComposeServiceApi {
       _client.invoke<GetClipResponse>(
           ctx, 'MediaComposeService', 'GetClip', request, GetClipResponse());
 
-  /// 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 update_mask "provenance.reviewed".
+  /// 오류 조건·자동 첨부는 CreateClip과 같다. 검수는 여기서 못 한다(ReviewClips) — 고쳐도 검수 상태는 그대로다.
   $async.Future<UpdateClipResponse> updateClip(
           $pb.ClientContext? ctx, UpdateClipRequest request) =>
       _client.invoke<UpdateClipResponse>(ctx, 'MediaComposeService',
@@ -3049,6 +3230,16 @@ class MediaComposeServiceApi {
           $pb.ClientContext? ctx, DeleteClipRequest request) =>
       _client.invoke<DeleteClipResponse>(ctx, 'MediaComposeService',
           'DeleteClip', request, DeleteClipResponse());
+
+  /// 도구가 만든 클립(provenance 있음)들의 검수를 켜거나 끈다. 한 트랜잭션 — 하나라도 걸리면 아무것도 안 바뀐다:
+  /// 없는 번호 NOT_FOUND, provenance 없는 클립(사람이 놓은 것 · 파일만 놓은 자동 배치) INVALID_ARGUMENT(메시지에 번호).
+  /// 켜면 reviewed_by = 부른 계정 · reviewed_at = 지금, 끄면 둘 다 비운다. 이미 같은 상태인 클립은 건드리지 않는다(처음 검수한 사람 유지).
+  /// 클립의 updated_at · updated_by는 바뀌지 않는다 — 검수는 임베딩할 내용이 아니라 다시 임베딩하지 않는다.
+  /// 고치면서 검수하려면 UpdateClip 뒤에 이것을 부른다. 검수 이력(켜고 끈 사람 · 시각)은 DB 변경 이력에 남는다.
+  $async.Future<ReviewClipsResponse> reviewClips(
+          $pb.ClientContext? ctx, ReviewClipsRequest request) =>
+      _client.invoke<ReviewClipsResponse>(ctx, 'MediaComposeService',
+          'ReviewClips', request, ReviewClipsResponse());
 }
 
 /// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 지우지 않고 deprecated로 숨긴다.

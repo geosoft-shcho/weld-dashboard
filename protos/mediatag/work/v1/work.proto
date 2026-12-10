@@ -592,6 +592,7 @@ enum DataTypePlacement {
   // 첨부한 패스 시작(패스 없이 붙였으면 작업 시작)에. recorded_at은 실제 촬영 시각 그대로 두고 Clip 위치만 —
   // 촬영 시각과 보여 줄 위치가 다른 자료(각도로 정렬한 용접 전 · 후 비드 · PT 영상)용. 패스보다 길면 끝이 잘린다.
   DATA_TYPE_PLACEMENT_ANCHOR_START = 2;
+  DATA_TYPE_PLACEMENT_NONE = 3;         // 놓지 않음(첨부만) — 코멘트 녹음 · 녹화(12-08)
 }
 
 message DataType {

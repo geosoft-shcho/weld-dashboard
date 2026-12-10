@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:connectrpc/connect.dart' as connect;
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/asset_upload.dart';
 import '../../domain/entities/camera_recording.dart';
+import '../../domain/entities/lookup_page.dart';
 import '../../domain/entities/screen_comment.dart';
 import '../../domain/entities/upload_data_type.dart';
 import '../../domain/repositories/asset_upload_repository.dart';
@@ -12,6 +14,7 @@ import '../datasources/asset_file_picker.dart';
 import '../datasources/asset_json_post.dart';
 import '../datasources/asset_multipart_upload.dart';
 import '../datasources/asset_tus_upload.dart';
+import '../datasources/generated/google/protobuf/field_mask.pb.dart';
 import '../datasources/generated/google/protobuf/struct.pb.dart';
 import '../datasources/generated/google/protobuf/timestamp.pb.dart';
 import '../datasources/generated/mediatag/asset/v1/asset.pb.dart' as asset_pb;
@@ -115,6 +118,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     void Function(double progressPercent)? onProgress,
   }) async {
     try {
@@ -126,6 +130,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         subject: subject,
         situation: situation,
         dataTypeId: dataTypeId,
+        commentId: commentId,
         fileModifiedAt: file.lastModifiedAt,
       );
       final sent = await _send(
@@ -151,6 +156,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
   }) async {
     if (file.isEmpty) {
       throw const AssetUploadException('업로드할 파일이 비어 있습니다.');
@@ -164,6 +170,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         subject: subject,
         situation: situation,
         dataTypeId: dataTypeId,
+        commentId: commentId,
         fileModifiedAt: file.lastModifiedAt,
       );
       final created = await createTusUpload(
@@ -298,15 +305,18 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     required String subject,
     required String situation,
     String dataTypeId = '',
+    String commentId = '',
     DateTime? fileModifiedAt,
   }) {
     final subjectText = subject.trim();
     final situationText = situation.trim();
+    final hasComment = _hasId(commentId);
     return jsonEncode({
-      if (_hasId(jobId)) 'jobId': jobId,
-      if (_hasId(passId)) 'passId': passId,
+      if (!hasComment && _hasId(jobId)) 'jobId': jobId,
+      if (!hasComment && _hasId(passId)) 'passId': passId,
       if (_hasId(equipmentId)) 'equipmentId': equipmentId,
       if (_hasId(dataTypeId)) 'dataTypeId': dataTypeId,
+      if (hasComment) 'commentId': commentId,
       if (timeOrigin != null)
         'timeOrigin': timeOrigin.toUtc().toIso8601String(),
       if (fileModifiedAt != null)
@@ -371,6 +381,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String subject = '',
     String situation = '',
     String dataTypeId = '',
+    String commentId = '',
     String fallbackFileName = '',
     DateTime? fileModifiedAt,
   }) async {
@@ -389,6 +400,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
                 subject: subject,
                 situation: situation,
                 dataTypeId: dataTypeId,
+                commentId: commentId,
                 fileModifiedAt: fileModifiedAt,
               ),
             )
@@ -441,25 +453,107 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String videoAssetId = '',
     String body = '',
     required DateTime startedAt,
-    required List<Map<String, Object?>> context,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
   }) async {
-    final rows = ListValue();
-    rows.mergeFromProto3Json(context);
     try {
-      final response = await _mediaTag.assetService.createComment(
-        asset_pb.CreateCommentRequest(
-          jobId: protoId(jobId),
-          passId: protoId(passId),
-          audioAssetId: protoId(audioAssetId),
-          videoAssetId: protoId(videoAssetId),
-          body: body.trim(),
-          startedAt: Timestamp.fromDateTime(startedAt.toUtc()),
-          context: rows,
-        ),
+      final request = asset_pb.CreateCommentRequest(
+        jobId: protoId(jobId),
+        passId: protoId(passId),
+        audioAssetId: protoId(audioAssetId),
+        videoAssetId: protoId(videoAssetId),
+        body: body.trim(),
+        startedAt: Timestamp.fromDateTime(startedAt.toUtc()),
+        parentCommentId: protoId(parentCommentId),
+        labelValueId: protoId(labelValueId),
       );
+      if (context.isNotEmpty) {
+        final rows = ListValue();
+        rows.mergeFromProto3Json(context);
+        request.context = rows;
+      }
+      if (targets.isNotEmpty) {
+        request.targets.addAll([
+          for (final target in targets) _protoTarget(target),
+        ]);
+      }
+      if (notes.isNotEmpty) {
+        request.notes.addAll([for (final note in notes) _protoNote(note)]);
+      }
+      final response = await _mediaTag.assetService.createComment(request);
       return _screenComment(response.comment);
     } on AssetUploadException {
       rethrow;
+    } catch (error) {
+      throw AssetUploadException(error.toString());
+    }
+  }
+
+  @override
+  Future<ScreenComment?> getScreenComment({required String commentId}) async {
+    try {
+      final response = await _mediaTag.assetService.getComment(
+        asset_pb.GetCommentRequest(commentId: protoId(commentId)),
+      );
+      if (!response.hasComment()) {
+        return null;
+      }
+      return _screenComment(response.comment);
+    } on connect.ConnectException catch (error) {
+      if (error.code == connect.Code.notFound) {
+        return null;
+      }
+      throw AssetUploadException(error.toString());
+    } catch (error) {
+      throw AssetUploadException(error.toString());
+    }
+  }
+
+  @override
+  Future<LookupPage<ScreenComment>> listScreenCommentsPage({
+    String jobId = '',
+    String assetId = '',
+    String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
+    int pageSize = 20,
+    String pageToken = '',
+  }) async {
+    try {
+      final request = asset_pb.ListCommentsRequest(
+        jobId: protoId(jobId),
+        assetId: protoId(assetId),
+        commentId: protoId(commentId),
+        passId: protoId(passId),
+        clipId: protoId(clipId),
+        onTimeline: onTimeline,
+        includePlacements: includePlacements,
+        includePending: includePending,
+        relationsOnly: relationsOnly,
+        pageSize: pageSize,
+        pageToken: pageToken,
+      );
+      if (assetStartNs != null) {
+        request.assetStartNs = Int64(assetStartNs);
+      }
+      if (assetEndNs != null) {
+        request.assetEndNs = Int64(assetEndNs);
+      }
+      final response = await _mediaTag.assetService.listComments(request);
+      return LookupPage<ScreenComment>(
+        items: [for (final comment in response.comments) _screenComment(comment)],
+        nextPageToken: response.nextPageToken,
+        totalCount: response.totalCount,
+      );
     } catch (error) {
       throw AssetUploadException(error.toString());
     }
@@ -470,16 +564,35 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String jobId = '',
     String assetId = '',
     String commentId = '',
+    String passId = '',
+    String clipId = '',
+    bool onTimeline = false,
+    bool includePlacements = false,
+    bool includePending = false,
+    bool relationsOnly = false,
+    int? assetStartNs,
+    int? assetEndNs,
   }) async {
     try {
-      final response = await _mediaTag.assetService.listComments(
-        asset_pb.ListCommentsRequest(
-          jobId: protoId(jobId),
-          assetId: protoId(assetId),
-          commentId: protoId(commentId),
-          pageSize: 50,
-        ),
+      final request = asset_pb.ListCommentsRequest(
+        jobId: protoId(jobId),
+        passId: protoId(passId),
+        assetId: protoId(assetId),
+        commentId: protoId(commentId),
+        clipId: protoId(clipId),
+        onTimeline: onTimeline,
+        includePlacements: includePlacements,
+        includePending: includePending,
+        relationsOnly: relationsOnly,
+        pageSize: 20,
       );
+      if (assetStartNs != null) {
+        request.assetStartNs = Int64(assetStartNs);
+      }
+      if (assetEndNs != null) {
+        request.assetEndNs = Int64(assetEndNs);
+      }
+      final response = await _mediaTag.assetService.listComments(request);
       return [for (final comment in response.comments) _screenComment(comment)];
     } catch (error) {
       throw AssetUploadException(error.toString());
@@ -489,15 +602,40 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   @override
   Future<ScreenComment> updateScreenComment({
     required String commentId,
-    required String body,
+    String? body,
+    List<ScreenCommentNote>? notes,
+    List<ScreenCommentTarget>? targets,
+    String? labelValueId,
+    List<Map<String, Object?>>? context,
+    List<String> updateMask = const [],
   }) async {
     try {
-      final response = await _mediaTag.assetService.updateComment(
-        asset_pb.UpdateCommentRequest(
-          commentId: protoId(commentId),
-          body: body.trim(),
-        ),
+      final request = asset_pb.UpdateCommentRequest(
+        commentId: protoId(commentId),
       );
+      if (body != null) {
+        request.body = body.trim();
+      }
+      if (notes != null) {
+        request.notes.addAll([for (final note in notes) _protoNote(note)]);
+      }
+      if (targets != null) {
+        request.targets.addAll([
+          for (final target in targets) _protoTarget(target),
+        ]);
+      }
+      if (labelValueId != null) {
+        request.labelValueId = protoId(labelValueId);
+      }
+      if (context != null) {
+        final rows = ListValue();
+        rows.mergeFromProto3Json(context);
+        request.context = rows;
+      }
+      if (updateMask.isNotEmpty) {
+        request.updateMask = FieldMask(paths: updateMask);
+      }
+      final response = await _mediaTag.assetService.updateComment(request);
       return _screenComment(response.comment);
     } on AssetUploadException {
       rethrow;
@@ -529,11 +667,23 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
               : ScreenCommentSttKind.notRun);
     final rawContext = comment.context.toProto3Json();
     final contextRows = rawContext is List ? rawContext : const <Object?>[];
-    final playback = screenCommentPlayback(contextRows);
+    final targets = [
+      for (final target in comment.targets) _domainTarget(target),
+    ];
+    final placements = [
+      for (final placement in comment.placements) _domainPlacement(placement),
+    ];
+    final fromTargets = screenCommentPlaybackFromTargets(
+      targets: targets,
+      placements: placements,
+    );
+    final playback = fromTargets ?? screenCommentPlayback(contextRows);
     final contextSummary = screenCommentContextSummary(contextRows);
     final chart = screenCommentChart(contextRows);
     return ScreenComment(
       commentId: idText(comment.commentId),
+      jobId: idText(comment.jobId),
+      passId: idText(comment.passId),
       body: comment.body.trim(),
       sttLabel: screenCommentSttLabel(sttKind),
       sttMessage: hasRun ? comment.stt.errorMessage.trim() : '',
@@ -553,13 +703,186 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       chartKind: chart.kind,
       chartChannel: chart.channel,
       chartUnit: chart.unit,
+      startedAt: comment.hasStartedAt()
+          ? comment.startedAt.toDateTime().toLocal()
+          : null,
       createdAt: comment.hasCreatedAt()
           ? comment.createdAt.toDateTime().toLocal()
           : null,
       updatedAt: comment.hasUpdatedAt()
           ? comment.updatedAt.toDateTime().toLocal()
           : null,
+      notes: [for (final note in comment.notes) _domainNote(note)],
+      targets: targets,
+      placements: placements,
+      parentCommentId: idText(comment.parentCommentId),
+      replyCount: comment.replyCount,
+      deletedAt: comment.hasDeletedAt()
+          ? comment.deletedAt.toDateTime().toLocal()
+          : null,
+      labelValueId: idText(comment.labelValueId),
     );
+  }
+
+  asset_pb.CommentTarget _protoTarget(ScreenCommentTarget target) {
+    switch (target.kind) {
+      case ScreenCommentTargetKind.timeline:
+        return asset_pb.CommentTarget(
+          jobId: protoId(target.jobId),
+          timeline: asset_pb.TimelineRange(
+            startNs: Int64(target.startNs ?? 0),
+            endNs: Int64(target.endNs ?? target.startNs ?? 0),
+          ),
+        );
+      case ScreenCommentTargetKind.clipRange:
+        final clipRange = asset_pb.ClipRange(
+          clipId: protoId(target.clipId),
+          timelineStartNs: Int64(target.startNs ?? 0),
+          timelineEndNs: Int64(target.endNs ?? target.startNs ?? 0),
+        );
+        if (target.locator.isNotEmpty) {
+          final locator = Struct()..mergeFromProto3Json(target.locator);
+          clipRange.locator = locator;
+        }
+        return asset_pb.CommentTarget(clipRange: clipRange);
+      case ScreenCommentTargetKind.clipId:
+        return asset_pb.CommentTarget(clipId: protoId(target.clipId));
+      case ScreenCommentTargetKind.asset:
+        final asset = asset_pb.AssetRange(assetId: protoId(target.assetId));
+        if (target.startNs != null) {
+          asset.startNs = Int64(target.startNs!);
+        }
+        if (target.endNs != null) {
+          asset.endNs = Int64(target.endNs!);
+        }
+        if (target.locator.isNotEmpty) {
+          asset.locator = Struct()..mergeFromProto3Json(target.locator);
+        }
+        return asset_pb.CommentTarget(
+          jobId: protoId(target.jobId),
+          asset: asset,
+        );
+      case ScreenCommentTargetKind.inspection:
+        return asset_pb.CommentTarget(
+          jobId: protoId(target.jobId),
+          inspection: asset_pb.InspectionRef(
+            table: target.inspectionTable,
+            rowId: protoId(target.inspectionRowId),
+          ),
+        );
+      case ScreenCommentTargetKind.job:
+        return asset_pb.CommentTarget(
+          jobId: protoId(target.jobId),
+          job: true,
+        );
+      case ScreenCommentTargetKind.passId:
+        return asset_pb.CommentTarget(
+          jobId: protoId(target.jobId),
+          passId: protoId(target.passId),
+        );
+    }
+  }
+
+  asset_pb.CommentNote _protoNote(ScreenCommentNote note) {
+    final proto = asset_pb.CommentNote(
+      text: note.text.trim(),
+      source: note.source.trim().isEmpty ? 'typed' : note.source.trim(),
+    );
+    if (note.tMs != null) {
+      proto.tMs = Int64(note.tMs!);
+    }
+    if (note.endMs != null) {
+      proto.endMs = Int64(note.endMs!);
+    }
+    return proto;
+  }
+
+  ScreenCommentNote _domainNote(asset_pb.CommentNote note) {
+    return ScreenCommentNote(
+      text: note.text.trim(),
+      tMs: note.hasTMs() ? note.tMs.toInt() : null,
+      endMs: note.hasEndMs() ? note.endMs.toInt() : null,
+      source: note.source.trim().isEmpty ? 'typed' : note.source.trim(),
+    );
+  }
+
+  ScreenCommentPlacement _domainPlacement(asset_pb.CommentPlacement placement) {
+    return ScreenCommentPlacement(
+      clipId: idText(placement.clipId),
+      trackId: idText(placement.trackId),
+      timelineStartNs: placement.timelineStartNs.toInt(),
+      timelineEndNs: placement.timelineEndNs.toInt(),
+    );
+  }
+
+  ScreenCommentTarget _domainTarget(asset_pb.CommentTarget target) {
+    switch (target.whichTarget()) {
+      case asset_pb.CommentTarget_Target.timeline:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.timeline,
+          jobId: idText(target.jobId),
+          startNs: target.timeline.startNs.toInt(),
+          endNs: target.timeline.endNs.toInt(),
+        );
+      case asset_pb.CommentTarget_Target.clipRange:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.clipRange,
+          jobId: idText(target.jobId),
+          clipId: idText(target.clipRange.clipId),
+          startNs: target.clipRange.timelineStartNs.toInt(),
+          endNs: target.clipRange.timelineEndNs.toInt(),
+          locator: _locatorMap(target.clipRange.locator),
+        );
+      case asset_pb.CommentTarget_Target.clipId:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.clipId,
+          jobId: idText(target.jobId),
+          clipId: idText(target.clipId),
+        );
+      case asset_pb.CommentTarget_Target.asset:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.asset,
+          jobId: idText(target.jobId),
+          assetId: idText(target.asset.assetId),
+          startNs: target.asset.hasStartNs()
+              ? target.asset.startNs.toInt()
+              : null,
+          endNs: target.asset.hasEndNs() ? target.asset.endNs.toInt() : null,
+          locator: _locatorMap(target.asset.locator),
+        );
+      case asset_pb.CommentTarget_Target.inspection:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.inspection,
+          jobId: idText(target.jobId),
+          inspectionTable: target.inspection.table.trim(),
+          inspectionRowId: idText(target.inspection.rowId),
+        );
+      case asset_pb.CommentTarget_Target.job:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.job,
+          jobId: idText(target.jobId),
+          jobWhole: target.job,
+        );
+      case asset_pb.CommentTarget_Target.passId:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.passId,
+          jobId: idText(target.jobId),
+          passId: idText(target.passId),
+        );
+      case asset_pb.CommentTarget_Target.notSet:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.job,
+          jobId: idText(target.jobId),
+        );
+    }
+  }
+
+  Map<String, Object?> _locatorMap(Struct locator) {
+    final raw = locator.toProto3Json();
+    if (raw is! Map) {
+      return const {};
+    }
+    return Map<String, Object?>.from(raw);
   }
 
   ScreenCommentSttKind _sttKind(run_pb.RunStatus status) {
