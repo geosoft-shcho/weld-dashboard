@@ -185,15 +185,13 @@ class _DataRow extends StatelessWidget {
               Expanded(
                 flex: 72,
                 child: HoverButton(
-                  onPressed: () => viewModel.didSelectRow(item.jobId),
+                  onPressed: () => _openDetail(context),
                   builder: (context, states) {
                     final hovered = states.contains(WidgetState.hovered);
                     return ColoredBox(
-                      color: AppTheme.tableRowColor(
-                        index: index,
-                        hovered: hovered,
-                        selected: isSelected,
-                      ),
+                      color: !isSelected && hovered
+                          ? AppTheme.SURFACE_RAISED
+                          : const Color(0x00000000),
                       child: Row(
                         children: [
                           _Cell(item.commonKey, flex: 13),
@@ -226,11 +224,6 @@ class _DataRow extends StatelessWidget {
                     spacing: 4,
                     runSpacing: 4,
                     children: [
-                      _ActionIcon(
-                        label: '작업 상세',
-                        icon: FluentIcons.red_eye,
-                        onPressed: () => _openDetail(context),
-                      ),
                       _ActionIcon(
                         label: '패스 프로파일',
                         icon: FluentIcons.line_chart,
