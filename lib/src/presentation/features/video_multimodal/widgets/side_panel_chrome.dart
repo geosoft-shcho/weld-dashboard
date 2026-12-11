@@ -155,10 +155,14 @@ class SidePanelAccentButton extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         backgroundColor: MultimodalStudioPalette.PANEL_ACCENT,
+        disabledBackgroundColor: MultimodalStudioPalette.PANEL_ACCENT
+            .withValues(alpha: 0.45),
         foregroundColor: const fluent.Color.fromARGB(255, 56, 56, 56),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        disabledForegroundColor: const fluent.Color.fromARGB(160, 56, 56, 56),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
       ),
       child: _SidePanelButtonLabel(label: label, icon: icon),
@@ -184,10 +188,13 @@ class SidePanelQuietButton extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: MultimodalStudioPalette.PANEL_ACCENT,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        disabledForegroundColor: MultimodalStudioPalette.PANEL_ACCENT
+            .withValues(alpha: 0.45),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: const TextStyle(fontSize: 11),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
       ),
       child: _SidePanelButtonLabel(label: label, icon: icon),
     );

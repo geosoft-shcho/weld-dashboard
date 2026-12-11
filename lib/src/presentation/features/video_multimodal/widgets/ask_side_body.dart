@@ -79,7 +79,8 @@ class _AskSideBodyState extends State<AskSideBody> {
         ),
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: IntrinsicHeight(
+          child: SizedBox(
+            height: 32,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -87,8 +88,19 @@ class _AskSideBodyState extends State<AskSideBody> {
                   child: TextField(
                     controller: _controller,
                     style: sidePanelFieldTextStyle,
+                    expands: true,
+                    maxLines: null,
+                    minLines: null,
+                    textInputAction: TextInputAction.send,
+                    textAlignVertical: TextAlignVertical.center,
                     cursorColor: MultimodalStudioPalette.PANEL_ACCENT,
-                    decoration: sidePanelFieldDecoration('영상 내용에 대해 질문하세요'),
+                    decoration: sidePanelFieldDecoration('영상 내용에 대해 질문하세요')
+                        .copyWith(
+                          isDense: false,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                        ),
                     onSubmitted: widget.viewModel.isAsking
                         ? null
                         : (_) => _send(),
