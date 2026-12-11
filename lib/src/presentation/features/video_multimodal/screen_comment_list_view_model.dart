@@ -306,10 +306,49 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> updateLabel({
+    required String commentId,
+    required String labelValueId,
+  }) async {
+    if (_isClosed || isBusy(commentId)) {
+      return;
+    }
+    busyCommentId = commentId;
+    notifyListeners();
+    try {
+      final updated = await _updateScreenCommentUseCase.execute(
+        commentId: commentId,
+        labelValueId: labelValueId,
+        updateMask: const ['label_value_id'],
+      );
+      failureByCommentId.remove(commentId);
+      final index = comments.indexWhere((c) => c.commentId == commentId);
+      if (index >= 0) {
+        comments = [
+          ...comments.sublist(0, index),
+          updated,
+          ...comments.sublist(index + 1),
+        ];
+      }
+    } on AssetUploadException {
+      failureByCommentId[commentId] = '라벨을 고치지 못했습니다.';
+    } catch (_) {
+      failureByCommentId[commentId] = '라벨을 고치지 못했습니다.';
+    } finally {
+      if (busyCommentId == commentId) {
+        busyCommentId = '';
+      }
+      if (!_isClosed) {
+        notifyListeners();
+      }
+    }
+  }
+
   Future<void> updateBody({
     required String commentId,
     required String body,
     String parentCommentId = '',
+    String? labelValueId,
   }) async {
     if (_isClosed || isBusy(commentId)) {
       return;
@@ -320,6 +359,10 @@ class ScreenCommentListViewModel extends ChangeNotifier {
       final updated = await _updateScreenCommentUseCase.execute(
         commentId: commentId,
         body: body,
+        labelValueId: labelValueId,
+        updateMask: labelValueId != null
+            ? const ['body', 'label_value_id']
+            : const [],
       );
       failureByCommentId.remove(commentId);
       if (parentCommentId.isNotEmpty) {

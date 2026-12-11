@@ -101,13 +101,6 @@ class MultimodalPageToolbar extends StatelessWidget {
                         onPressed: viewModel.didTapToggleProperties,
                       ),
                       _ToolbarButton(
-                        icon: FluentIcons.tag,
-                        label: '라벨',
-                        enabled: !locked,
-                        selected: viewModel.isLabelsOpen,
-                        onPressed: viewModel.didTapToggleLabels,
-                      ),
-                      _ToolbarButton(
                         icon: FluentIcons.comment,
                         label: '코멘트',
                         enabled: !locked,

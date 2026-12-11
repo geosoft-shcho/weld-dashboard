@@ -8,16 +8,19 @@ import 'package:weld_dashboard/src/data/repositories/ask_requests.dart';
 import 'package:weld_dashboard/src/domain/entities/ask_answer.dart';
 import 'package:weld_dashboard/src/domain/entities/job_timeline.dart';
 import 'package:weld_dashboard/src/domain/entities/label_vocab.dart';
+import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
 import 'package:weld_dashboard/src/domain/entities/tool_run.dart';
 import 'package:weld_dashboard/src/domain/entities/work_detail_catalog.dart';
 import 'package:weld_dashboard/src/domain/entities/work_attachment.dart';
 import 'package:weld_dashboard/src/domain/repositories/ask_repository.dart';
+import 'package:weld_dashboard/src/domain/repositories/asset_upload_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/job_timeline_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/label_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/tool_run_repository.dart';
 import 'package:weld_dashboard/src/domain/repositories/work_detail_repository.dart';
 import 'package:weld_dashboard/src/domain/use_cases/ask_question_use_case.dart';
 import 'package:weld_dashboard/src/domain/repositories/ask_session_store.dart';
+import 'package:weld_dashboard/src/domain/use_cases/create_screen_comment_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/get_session_history_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/create_clip_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/create_track_use_case.dart';
@@ -481,17 +484,26 @@ void main() {
   });
 
   testWidgets(
-    'short citation interval shows inline warning hint on like, dislike, and comment',
+    'citation card shows label dropdown and registers comment as parent + reply',
     (tester) async {
+      final comments = _RecordingCommentRepository();
+      final labels = _RecordingLabels(const [
+        LabelNode(valueId: '88', name: '좋아요'),
+      ]);
       final asks = _ScriptedAsk()
         ..next = const AskAnswer(
-          answer: '짧은 구간 답변입니다.',
+          answer: '답변입니다.',
           sessionId: 's1',
           citations: [
-            AskCitation(startSeconds: 15, endSeconds: 10, text: '짧은 근거'),
+            AskCitation(startSeconds: 10, endSeconds: 15, text: '근거 내용'),
           ],
         );
-      final viewModel = _viewModel(asks, projectId: '42');
+      final viewModel = _viewModel(
+        asks,
+        projectId: '42',
+        labelRepository: labels,
+        createScreenCommentUseCase: CreateScreenCommentUseCase(comments),
+      );
       addTearDown(viewModel.dispose);
       await viewModel.openTimeline();
       await viewModel.didTapToggleAsk();
@@ -507,136 +519,77 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-
-      expect(find.text('구간이 너무 짧습니다.'), findsNothing);
-
-      await tester.tap(find.byTooltip('좋아요'));
       await tester.pumpAndSettle();
-      expect(find.text('구간이 너무 짧습니다.'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField).first, '코멘트');
-      await tester.pump();
-      expect(find.text('구간이 너무 짧습니다.'), findsNothing);
-
-      await tester.tap(find.widgetWithText(TextButton, '등록'));
+      expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, '검토 의견');
+      await tester.tap(find.widgetWithText(TextButton, '답글'));
       await tester.pumpAndSettle();
-      expect(find.text('구간이 너무 짧습니다.'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField).first, '다시 입력');
-      await tester.pump();
-      expect(find.text('구간이 너무 짧습니다.'), findsNothing);
-
-      await tester.tap(find.byTooltip('싫어요'));
-      await tester.pumpAndSettle();
-      expect(find.text('구간이 너무 짧습니다.'), findsOneWidget);
+      expect(comments.created, hasLength(2));
+      expect(comments.created.first.body, '근거 내용');
+      expect(comments.created.first.parentCommentId, isEmpty);
+      expect(comments.created.last.body, '검토 의견');
+      expect(comments.created.last.parentCommentId, 'c-1');
+      expect(find.text('코멘트 #c-1에 등록했습니다.'), findsOneWidget);
     },
   );
 
   test(
-    'instant citation (start == end) saves like, dislike, and comment as tag clip',
+    'citation comment creates parent with label once and reuses it for replies',
     () async {
-      final timeline = _RecordingTimeline(
-        const JobTimeline(jobId: '128', name: '작업', tracks: []),
-      );
-      final labels = _RecordingLabels();
+      final comments = _RecordingCommentRepository();
       final viewModel = _viewModel(
         _ScriptedAsk(),
         projectId: '42',
-        timelineRepository: timeline,
-        labelRepository: labels,
+        createScreenCommentUseCase: CreateScreenCommentUseCase(comments),
       );
-      const instant = AskCitation(
-        startSeconds: 15,
-        endSeconds: 15,
-        text: '시점 근거',
+      const citation = AskCitation(
+        startSeconds: 15.52,
+        endSeconds: 23.44,
+        text: '용접 장면',
       );
 
-      expect(await viewModel.didLikeCitation(instant), isTrue);
-      expect(await viewModel.didDislikeCitation(instant), isTrue);
-      expect(await viewModel.didCommentCitation(instant, '메모'), isTrue);
-      expect(timeline.clips, hasLength(3));
-      expect(timeline.clips.every((c) => c.startNs == c.endNs), isTrue);
-      expect(
-        timeline.clips.every((c) => c.kind == TimelineClipKind.tag),
-        isTrue,
+      final firstParent = await viewModel.didSubmitCitationComment(
+        citation: citation,
+        comment: '첫 번째 댓글',
+        labelValueId: '88',
       );
+      final secondParent = await viewModel.didSubmitCitationComment(
+        citation: citation,
+        comment: '두 번째 댓글',
+        labelValueId: '88',
+      );
+
+      expect(firstParent, 'c-1');
+      expect(secondParent, 'c-1');
+      expect(comments.created, hasLength(3));
+      expect(comments.created[0].body, '용접 장면');
+      expect(comments.created[0].labelValueId, '88');
+      expect(comments.created[0].targets, hasLength(1));
+      expect(comments.created[1].parentCommentId, 'c-1');
+      expect(comments.created[1].body, '첫 번째 댓글');
+      expect(comments.created[2].parentCommentId, 'c-1');
+      expect(comments.created[2].body, '두 번째 댓글');
     },
   );
 
-  test('a citation like reuses one track and one label', () async {
-    final timeline = _RecordingTimeline(
-      const JobTimeline(jobId: '128', name: '작업', tracks: []),
-    );
-    final labels = _RecordingLabels();
+  test('an empty citation comment does not call CreateComment', () async {
+    final comments = _RecordingCommentRepository();
     final viewModel = _viewModel(
       _ScriptedAsk(),
       projectId: '42',
-      timelineRepository: timeline,
-      labelRepository: labels,
-    );
-    const citation = AskCitation(
-      startSeconds: 15.52,
-      endSeconds: 23.44,
-      text: '용접 장면',
-    );
-    viewModel.didSelectLabelValue('7');
-
-    expect(await viewModel.didLikeCitation(citation), isTrue);
-    expect(await viewModel.didLikeCitation(citation), isTrue);
-
-    expect(labels.created, ['좋아요']);
-    expect(timeline.trackNames, ['좋아요']);
-    expect(timeline.clips, hasLength(2));
-    expect(timeline.clips.first.kind, TimelineClipKind.tag);
-    expect(timeline.clips.first.labelValueId, 'label-1');
-    expect(timeline.clips.first.description, '용접 장면');
-    expect(timeline.clips.first.startNs, isNot(timeline.clips.first.endNs));
-  });
-
-  test('a citation like uses an existing label of the same name', () async {
-    final timeline = _RecordingTimeline(
-      const JobTimeline(jobId: '128', name: '작업', tracks: []),
-    );
-    final labels = _RecordingLabels(const [
-      LabelNode(valueId: '9', name: '좋아요'),
-    ]);
-    final viewModel = _viewModel(
-      _ScriptedAsk(),
-      projectId: '42',
-      timelineRepository: timeline,
-      labelRepository: labels,
+      createScreenCommentUseCase: CreateScreenCommentUseCase(comments),
     );
 
     expect(
-      await viewModel.didLikeCitation(
-        const AskCitation(startSeconds: 1, endSeconds: 2, text: '용접'),
+      await viewModel.didSubmitCitationComment(
+        citation: const AskCitation(startSeconds: 1, endSeconds: 2),
+        comment: '   ',
       ),
-      isTrue,
+      isNull,
     );
-    expect(labels.created, isEmpty);
-    expect(timeline.clips.single.labelValueId, '9');
-  });
-
-  test('an empty citation comment does not create a clip', () async {
-    final timeline = _RecordingTimeline(
-      const JobTimeline(jobId: '128', name: '작업', tracks: []),
-    );
-    final viewModel = _viewModel(
-      _ScriptedAsk(),
-      projectId: '42',
-      timelineRepository: timeline,
-    );
-
-    expect(
-      await viewModel.didCommentCitation(
-        const AskCitation(startSeconds: 1, endSeconds: 2),
-        '   ',
-      ),
-      isFalse,
-    );
-    expect(timeline.trackNames, isEmpty);
-    expect(timeline.clips, isEmpty);
+    expect(comments.created, isEmpty);
   });
 
   test('an uploaded video without a clip gets a recording track', () async {
@@ -981,6 +934,7 @@ VideoMultimodalViewModel _viewModel(
   JobTimelineRepository? timelineRepository,
   LabelRepository? labelRepository,
   AskSessionStore? askSessionStore,
+  CreateScreenCommentUseCase? createScreenCommentUseCase,
 }) {
   final repository = timelineRepository ?? _IdleTimeline(timeline);
   final workDetail = _ProjectWorkDetail(projectId);
@@ -1017,9 +971,60 @@ VideoMultimodalViewModel _viewModel(
     jobAdminUseCase: JobAdminUseCase(_UnusedJobAdminRepository()),
     listJobPassesUseCase: ListJobPassesUseCase(_IdleAssetLookupRepository()),
     listScreenCommentsUseCase: idleListScreenCommentsUseCase(),
-    createScreenCommentUseCase: idleCreateScreenCommentUseCase(),
+    createScreenCommentUseCase:
+        createScreenCommentUseCase ?? idleCreateScreenCommentUseCase(),
     jobId: '128',
   );
+}
+
+class _RecordingCommentRepository implements AssetUploadRepository {
+  final List<
+    ({
+      String jobId,
+      String body,
+      String parentCommentId,
+      String labelValueId,
+      List<ScreenCommentTarget> targets,
+    })
+  >
+  created = [];
+
+  @override
+  Future<ScreenComment> createScreenComment({
+    String jobId = '',
+    String passId = '',
+    String audioAssetId = '',
+    String videoAssetId = '',
+    String body = '',
+    required DateTime startedAt,
+    List<Map<String, Object?>> context = const [],
+    List<ScreenCommentTarget> targets = const [],
+    List<ScreenCommentNote> notes = const [],
+    String parentCommentId = '',
+    String labelValueId = '',
+  }) async {
+    created.add((
+      jobId: jobId,
+      body: body,
+      parentCommentId: parentCommentId,
+      labelValueId: labelValueId,
+      targets: targets,
+    ));
+    return ScreenComment(
+      commentId: 'c-${created.length}',
+      jobId: jobId,
+      body: body,
+      sttLabel: '',
+      labelValueId: labelValueId,
+      parentCommentId: parentCommentId,
+      targets: targets,
+      startedAt: startedAt,
+      createdAt: startedAt,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _ScriptedAsk implements AskRepository {
@@ -1368,7 +1373,7 @@ class _RecordingLabels implements LabelRepository {
   final created = <String>[];
 
   @override
-  Future<List<LabelNode>> listLabels() async {
+  Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) async {
     return List.of(nodes);
   }
 
@@ -1376,6 +1381,9 @@ class _RecordingLabels implements LabelRepository {
   Future<LabelNode> createValue({
     required String name,
     String parentValueId = '',
+    String description = '',
+    String code = '',
+    String unit = '',
   }) async {
     created.add(name);
     final node = LabelNode(
@@ -1385,6 +1393,18 @@ class _RecordingLabels implements LabelRepository {
     );
     nodes.add(node);
     return node;
+  }
+
+  @override
+  Future<LabelNode> updateValue({
+    required String valueId,
+    String? name,
+    String? description,
+    String? code,
+    String? unit,
+    bool? deprecated,
+  }) {
+    throw StateError('unused');
   }
 
   @override
@@ -1403,12 +1423,28 @@ class _RecordingLabels implements LabelRepository {
 
 class _IdleLabelRepository implements LabelRepository {
   @override
-  Future<List<LabelNode>> listLabels() async => const [];
+  Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) async =>
+      const [];
 
   @override
   Future<LabelNode> createValue({
     required String name,
     String parentValueId = '',
+    String description = '',
+    String code = '',
+    String unit = '',
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<LabelNode> updateValue({
+    required String valueId,
+    String? name,
+    String? description,
+    String? code,
+    String? unit,
+    bool? deprecated,
   }) {
     throw StateError('unused');
   }

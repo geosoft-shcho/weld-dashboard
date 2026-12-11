@@ -1,15 +1,15 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart'
-    show InputDecoration, OutlineInputBorder, TextField;
 import 'package:provider/provider.dart';
 
+import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
+import '../../../domain/use_cases/label_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
+import '../../core/widgets/label_comment_composer.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
-import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
 import 'edit_screen_comment_dialog.dart';
@@ -47,6 +47,8 @@ class _CommentDetailBody extends StatefulWidget {
 
 class _CommentDetailBodyState extends State<_CommentDetailBody> {
   final TextEditingController _replyController = TextEditingController();
+  List<LabelNode> _labels = const [];
+  String _selectedLabelValueId = '';
   bool _isLoading = true;
   String _inputError = '';
 
@@ -64,6 +66,16 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
   Future<void> _loadAll() async {
     final viewModel = context.read<ScreenCommentListViewModel>();
     await viewModel.loadComment(commentId: widget.commentId);
+    try {
+      final loadedLabels = await locator<LabelUseCase>().listLabels(
+        includeDeprecated: true,
+      );
+      if (mounted) {
+        _labels = loadedLabels;
+      }
+    } catch (_) {
+      // 라벨 조회 실패 시에도 코멘트 상세는 표시.
+    }
     final parent = _findParent(viewModel.comments);
     if (parent != null && parent.replyCount > 0) {
       await viewModel.loadReplies(parentCommentId: widget.commentId);
@@ -92,13 +104,18 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
   }
 
   Future<void> _didTapEditParent(ScreenComment parent) async {
-    final body = await showEditScreenCommentDialog(context, parent);
-    if (body == null || !mounted) {
+    final edited = await showEditScreenCommentDialog(
+      context,
+      parent,
+      allowLabel: true,
+    );
+    if (edited == null || !mounted) {
       return;
     }
     await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: parent.commentId,
-      body: body,
+      body: edited.body,
+      labelValueId: edited.labelValueId,
     );
   }
 
@@ -139,23 +156,40 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       _inputError = '';
     });
     final viewModel = context.read<ScreenCommentListViewModel>();
+    final parent = _findParent(viewModel.comments);
+    if (parent != null &&
+        _selectedLabelValueId.isNotEmpty &&
+        _selectedLabelValueId != parent.labelValueId) {
+      await viewModel.updateLabel(
+        commentId: parent.commentId,
+        labelValueId: _selectedLabelValueId,
+      );
+      if (!mounted) {
+        return;
+      }
+    }
     await viewModel.createReply(parentCommentId: widget.commentId, body: text);
     if (!mounted) {
       return;
     }
     if (viewModel.failureText(widget.commentId).isEmpty) {
       _replyController.clear();
+      if (_selectedLabelValueId.isNotEmpty) {
+        setState(() {
+          _selectedLabelValueId = '';
+        });
+      }
     }
   }
 
   Future<void> _didTapEditReply(ScreenComment reply) async {
-    final body = await showEditScreenCommentDialog(context, reply);
-    if (body == null || !mounted) {
+    final edited = await showEditScreenCommentDialog(context, reply);
+    if (edited == null || !mounted) {
       return;
     }
     await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: reply.commentId,
-      body: body,
+      body: edited.body,
       parentCommentId: widget.commentId,
     );
   }
@@ -249,6 +283,9 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                 _ParentCommentSection(
                   commentId: widget.commentId,
                   parent: parent,
+                  labelName: parent == null || parent.labelValueId.isEmpty
+                      ? ''
+                      : labelPathFrom(_labels, parent.labelValueId),
                   onOpenAsset: coordinator.didTapOpenAssetDetail,
                 ),
                 const SizedBox(height: 12),
@@ -299,44 +336,31 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                             ),
                           ),
                       const SizedBox(height: 12),
-                      WaveformMaterialScope(
-                        child: TextField(
-                          controller: _replyController,
-                          enabled: !isParentBusy,
-                          minLines: 2,
-                          maxLines: 5,
-                          style: const TextStyle(
-                            color: AppTheme.INK,
-                            fontSize: 13,
-                          ),
-                          cursorColor: AppTheme.ACCENT_STEEL,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: '답글을 입력하세요',
-                            hintStyle: TextStyle(
-                              color: AppTheme.INK.withValues(alpha: 0.45),
-                              fontSize: 13,
-                            ),
-                            filled: true,
-                            fillColor: AppTheme.SURFACE,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF3E424A),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF3E424A),
-                              ),
-                            ),
-                          ),
-                        ),
+                      LabelCommentComposer(
+                        controller: _replyController,
+                        labelOptions: [
+                          for (final item in flattenLabelNodes(_labels))
+                            if (!item.node.deprecated ||
+                                item.node.valueId == _selectedLabelValueId)
+                              item,
+                        ],
+                        selectedLabelValueId: _selectedLabelValueId,
+                        enabled: !isParentBusy,
+                        hintText: '답글 쓰기',
+                        submitLabel: '답글',
+                        onLabelChanged: (value) {
+                          setState(() {
+                            _selectedLabelValueId = value;
+                          });
+                        },
+                        onTextChanged: (_) {
+                          if (_inputError.isNotEmpty) {
+                            setState(() {
+                              _inputError = '';
+                            });
+                          }
+                        },
+                        onSubmit: _didTapAddReply,
                       ),
                       if (_inputError.isNotEmpty ||
                           parentFailure.isNotEmpty) ...[
@@ -349,16 +373,6 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Spacer(),
-                          FilledButton(
-                            onPressed: isParentBusy ? null : _didTapAddReply,
-                            child: const Text('답글 등록'),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
@@ -372,11 +386,13 @@ class _ParentCommentSection extends StatelessWidget {
   const _ParentCommentSection({
     required this.commentId,
     required this.parent,
+    required this.labelName,
     required this.onOpenAsset,
   });
 
   final String commentId;
   final ScreenComment? parent;
+  final String labelName;
   final void Function(String assetId) onOpenAsset;
 
   @override
@@ -505,6 +521,14 @@ class _ParentCommentSection extends StatelessWidget {
                           ),
                           valueColor: AppTheme.STATUS_ERROR,
                         ),
+                      _MetaItem(
+                        label: '라벨',
+                        value: labelName.isNotEmpty
+                            ? labelName
+                            : (comment.labelValueId.isNotEmpty
+                                  ? '#${comment.labelValueId}'
+                                  : ''),
+                      ),
                       _MetaItem(label: '답글 수', value: '${comment.replyCount}개'),
                       if (comment.sttLabel.isNotEmpty &&
                           comment.sttLabel != '없음')

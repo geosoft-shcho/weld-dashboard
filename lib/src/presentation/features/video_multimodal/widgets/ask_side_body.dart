@@ -2,6 +2,8 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/ask_answer.dart';
+import '../../../../domain/entities/label_vocab.dart';
+import '../../../core/widgets/label_comment_composer.dart';
 import '../video_multimodal_view_model.dart';
 import 'multimodal_studio_palette.dart';
 import 'side_panel_chrome.dart';
@@ -286,7 +288,23 @@ class _AskCitationCard extends StatefulWidget {
 
 class _AskCitationCardState extends State<_AskCitationCard> {
   final TextEditingController _comment = TextEditingController();
+  String _selectedLabelValueId = '';
+  bool _isSubmitting = false;
   String? _warningHint;
+  String? _statusHint;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.viewModel.labelRoots.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        widget.viewModel.loadLabelSections();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -294,50 +312,45 @@ class _AskCitationCardState extends State<_AskCitationCard> {
     super.dispose();
   }
 
-  void _applyFeedbackResult(bool saved, {bool clearComment = false}) {
+  Future<void> _registerComment(AskCitation citation) async {
+    if (_isSubmitting || _comment.text.trim().isEmpty) {
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _warningHint = null;
+      _statusHint = null;
+    });
+    final parentCommentId = await widget.viewModel.didSubmitCitationComment(
+      citation: citation,
+      comment: _comment.text,
+      labelValueId: _selectedLabelValueId,
+    );
     if (!mounted) {
       return;
     }
-    if (saved) {
-      if (clearComment) {
-        _comment.clear();
-      }
-      if (_warningHint != null) {
-        setState(() => _warningHint = null);
-      }
+    if (parentCommentId != null) {
+      _comment.clear();
+      setState(() {
+        _isSubmitting = false;
+        _statusHint = '코멘트 #$parentCommentId에 등록했습니다.';
+      });
       return;
     }
     final hint = widget.viewModel.timelineHint.trim();
-    if (hint.isNotEmpty) {
-      setState(() => _warningHint = hint);
-    }
-  }
-
-  Future<void> _like(AskCitation citation) async {
-    final saved = await widget.viewModel.didLikeCitation(citation);
-    _applyFeedbackResult(saved);
-  }
-
-  Future<void> _dislike(AskCitation citation) async {
-    final saved = await widget.viewModel.didDislikeCitation(citation);
-    _applyFeedbackResult(saved);
-  }
-
-  Future<void> _registerComment(AskCitation citation) async {
-    if (_comment.text.trim().isEmpty) {
-      return;
-    }
-    final saved = await widget.viewModel.didCommentCitation(
-      citation,
-      _comment.text,
-    );
-    _applyFeedbackResult(saved, clearComment: true);
+    setState(() {
+      _isSubmitting = false;
+      _warningHint = hint.isNotEmpty ? hint : '코멘트를 등록하지 못했습니다.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final citation = widget.citation;
     final warningHint = _warningHint;
+    final statusHint = _statusHint;
+    final labelOptions = flattenLabelNodes(widget.viewModel.labelRoots);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -347,58 +360,41 @@ class _AskCitationCardState extends State<_AskCitationCard> {
           isSelected: widget.isSelected,
           onPressed: () => widget.viewModel.didTapCitation(citation),
         ),
-        Row(
-          children: [
-            IconButton(
-              tooltip: '좋아요',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _like(citation),
-              icon: const Icon(
-                fluent.FluentIcons.like,
-                size: 16,
-                color: MultimodalStudioPalette.PANEL_INK,
-              ),
-            ),
-            IconButton(
-              tooltip: '싫어요',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _dislike(citation),
-              icon: const Icon(
-                fluent.FluentIcons.dislike,
-                size: 16,
-                color: MultimodalStudioPalette.PANEL_INK,
-              ),
-            ),
-            Expanded(
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _comment,
-                        style: sidePanelFieldTextStyle,
-                        cursorColor: MultimodalStudioPalette.PANEL_ACCENT,
-                        decoration: sidePanelFieldDecoration('코멘트를 입력하세요'),
-                        onChanged: (_) {
-                          if (_warningHint != null) {
-                            setState(() => _warningHint = null);
-                          }
-                        },
-                        onSubmitted: (_) => _registerComment(citation),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    SidePanelAccentButton(
-                      label: '등록',
-                      onPressed: () => _registerComment(citation),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        const SizedBox(height: 4),
+        LabelCommentComposer(
+          controller: _comment,
+          labelOptions: labelOptions,
+          selectedLabelValueId: _selectedLabelValueId,
+          enabled: !_isSubmitting,
+          hintText: '답글 쓰기',
+          submitLabel: _isSubmitting ? '답글 중' : '답글',
+          onLabelChanged: (value) {
+            setState(() {
+              _selectedLabelValueId = value;
+            });
+          },
+          onTextChanged: (_) {
+            if (_warningHint != null || _statusHint != null) {
+              setState(() {
+                _warningHint = null;
+                _statusHint = null;
+              });
+            }
+          },
+          onSubmit: () => _registerComment(citation),
         ),
+        if (statusHint != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Text(
+              statusHint,
+              style: const TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: MultimodalStudioPalette.PANEL_ACCENT,
+              ),
+            ),
+          ),
         if (warningHint != null)
           Padding(
             padding: const EdgeInsets.only(top: 4, left: 4),

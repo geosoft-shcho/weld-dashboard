@@ -5,7 +5,6 @@ import '../video_multimodal_view_model.dart';
 import 'ask_side_body.dart';
 import 'assets_side_body.dart';
 import 'comments_side_body.dart';
-import 'labels_side_body.dart';
 import 'multimodal_studio_palette.dart';
 import 'properties_side_body.dart';
 
@@ -43,10 +42,6 @@ class MultimodalSidePanel extends StatelessWidget {
               onClose: onClose,
             ),
             VideoMultimodalSide.ask => AskSideBody(
-              viewModel: viewModel,
-              onClose: onClose,
-            ),
-            VideoMultimodalSide.labels => LabelsSideBody(
               viewModel: viewModel,
               onClose: onClose,
             ),

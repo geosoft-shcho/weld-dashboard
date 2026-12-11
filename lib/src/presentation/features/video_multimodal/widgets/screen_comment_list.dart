@@ -1,14 +1,13 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart'
-    show InputDecoration, OutlineInputBorder, TextField;
 import 'package:provider/provider.dart';
 
+import '../../../../domain/entities/label_vocab.dart';
 import '../../../../domain/entities/screen_comment.dart';
 import '../../../../domain/timeline_time.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/author_display.dart';
-import '../../../core/widgets/waveform_material_scope.dart';
+import '../../../core/widgets/label_comment_composer.dart';
 import '../../../navigation/app_coordinator.dart';
 import '../../screen_comment/edit_screen_comment_dialog.dart';
 import '../screen_comment_list_view_model.dart';
@@ -22,6 +21,7 @@ class ScreenCommentList extends StatelessWidget {
     this.commentId = '',
     this.listAll = false,
     this.selectedCommentId = '',
+    this.labelRoots = const [],
     this.onPlay,
     this.onSelect,
   });
@@ -32,6 +32,7 @@ class ScreenCommentList extends StatelessWidget {
   final bool listAll;
   final int reloadCount;
   final String selectedCommentId;
+  final List<LabelNode> labelRoots;
   final void Function(ScreenComment comment)? onPlay;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -52,6 +53,7 @@ class ScreenCommentList extends StatelessWidget {
       child: _ScreenCommentListBody(
         reloadCount: reloadCount,
         selectedCommentId: selectedCommentId,
+        labelRoots: labelRoots,
         onPlay: onPlay,
         onSelect: onSelect,
       ),
@@ -63,12 +65,14 @@ class _ScreenCommentListBody extends StatefulWidget {
   const _ScreenCommentListBody({
     required this.reloadCount,
     this.selectedCommentId = '',
+    this.labelRoots = const [],
     this.onPlay,
     this.onSelect,
   });
 
   final int reloadCount;
   final String selectedCommentId;
+  final List<LabelNode> labelRoots;
   final void Function(ScreenComment comment)? onPlay;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -122,6 +126,7 @@ class _ScreenCommentListBodyState extends State<_ScreenCommentListBody> {
                       failureText: viewModel.failureText(comment.commentId),
                       isBusy: viewModel.isBusy(comment.commentId),
                       isSelected: comment.commentId == widget.selectedCommentId,
+                      labelRoots: widget.labelRoots,
                       onPlay: widget.onPlay,
                       onSelect: widget.onSelect,
                     );
@@ -140,6 +145,7 @@ class _ScreenCommentTile extends StatefulWidget {
     required this.failureText,
     required this.isBusy,
     this.isSelected = false,
+    this.labelRoots = const [],
     this.onPlay,
     this.onSelect,
   });
@@ -148,6 +154,7 @@ class _ScreenCommentTile extends StatefulWidget {
   final String failureText;
   final bool isBusy;
   final bool isSelected;
+  final List<LabelNode> labelRoots;
   final void Function(ScreenComment comment)? onPlay;
   final void Function(ScreenComment comment)? onSelect;
 
@@ -157,6 +164,7 @@ class _ScreenCommentTile extends StatefulWidget {
 
 class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   late final TextEditingController _replyController;
+  String _selectedLabelValueId = '';
 
   @override
   void initState() {
@@ -175,7 +183,18 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     if (text.isEmpty) {
       return;
     }
-    await context.read<ScreenCommentListViewModel>().createReply(
+    final viewModel = context.read<ScreenCommentListViewModel>();
+    if (_selectedLabelValueId.isNotEmpty &&
+        _selectedLabelValueId != widget.comment.labelValueId) {
+      await viewModel.updateLabel(
+        commentId: widget.comment.commentId,
+        labelValueId: _selectedLabelValueId,
+      );
+      if (!mounted) {
+        return;
+      }
+    }
+    await viewModel.createReply(
       parentCommentId: widget.comment.commentId,
       body: text,
     );
@@ -183,6 +202,11 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       return;
     }
     _replyController.clear();
+    if (_selectedLabelValueId.isNotEmpty) {
+      setState(() {
+        _selectedLabelValueId = '';
+      });
+    }
   }
 
   Future<void> _didExpandReplies() async {
@@ -426,56 +450,19 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     ),
                 ],
                 const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: WaveformMaterialScope(
-                        child: TextField(
-                          controller: _replyController,
-                          enabled: !widget.isBusy,
-                          minLines: 1,
-                          maxLines: 2,
-                          style: const TextStyle(
-                            color: AppTheme.INK,
-                            fontSize: 12,
-                          ),
-                          cursorColor: AppTheme.ACCENT_STEEL,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: '답글 쓰기',
-                            hintStyle: TextStyle(
-                              color: AppTheme.INK.withValues(alpha: 0.45),
-                              fontSize: 12,
-                            ),
-                            filled: true,
-                            fillColor: AppTheme.SURFACE,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 10,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF3E424A),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF3E424A),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Button(
-                      onPressed: widget.isBusy ? null : _didTapReply,
-                      child: const Text('답글'),
-                    ),
-                  ],
+                LabelCommentComposer(
+                  controller: _replyController,
+                  labelOptions: flattenLabelNodes(widget.labelRoots),
+                  selectedLabelValueId: _selectedLabelValueId,
+                  enabled: !widget.isBusy,
+                  hintText: '답글 쓰기',
+                  submitLabel: '답글',
+                  onLabelChanged: (value) {
+                    setState(() {
+                      _selectedLabelValueId = value;
+                    });
+                  },
+                  onSubmit: _didTapReply,
                 ),
               ],
             ),
@@ -497,16 +484,16 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   }
 
   Future<void> _didTapEditReply(ScreenComment reply) async {
-    final body = await showEditScreenCommentDialog(
+    final edited = await showEditScreenCommentDialog(
       _fluentDialogContext(context),
       reply,
     );
-    if (body == null || !mounted) {
+    if (edited == null || !mounted) {
       return;
     }
     await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: reply.commentId,
-      body: body,
+      body: edited.body,
       parentCommentId: widget.comment.commentId,
     );
   }

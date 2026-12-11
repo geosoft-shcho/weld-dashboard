@@ -1,8 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:fluent_ui/fluent_ui.dart' as fluent;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/data/datasources/generated/mediatag/compose/v1/compose.pb.dart';
 import 'package:weld_dashboard/src/data/repositories/job_timeline_edit_requests.dart';
@@ -45,10 +43,8 @@ import 'package:weld_dashboard/src/domain/use_cases/tool_run_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_clip_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_timeline_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/update_track_use_case.dart';
-import 'package:weld_dashboard/src/presentation/core/themes/app_theme.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/label_roots_session_cache.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/video_multimodal_view_model.dart';
-import 'package:weld_dashboard/src/presentation/features/video_multimodal/widgets/multimodal_side_panel.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/widgets/multimodal_studio_palette.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/widgets/timeline_board_helpers.dart';
 import 'support/idle_list_screen_comments.dart';
@@ -132,10 +128,8 @@ void main() {
     final viewModel = _viewModel(labels, timeline);
     addTearDown(viewModel.dispose);
 
-    viewModel.didTapToggleLabels();
-    await Future<void>.delayed(Duration.zero);
+    await viewModel.loadLabelSections();
 
-    expect(viewModel.isLabelsOpen, isTrue);
     expect(labels.listCount, 1);
     expect(viewModel.labelRoots.single.name, 'speaker');
     expect(viewModel.labelRoots.single.valueId, '1');
@@ -187,102 +181,6 @@ void main() {
     ]);
     expect(viewModel.selectedLabelValueId, isEmpty);
     expect(timeline.createClipCount, 0);
-  });
-
-  testWidgets('labels panel shows the label tree as rows', (tester) async {
-    final labels = _ScriptedLabels()
-      ..roots = const [
-        LabelNode(
-          valueId: '1',
-          name: 'speaker',
-          children: [
-            LabelNode(valueId: '4', name: 'speaker_1', parentValueId: '1'),
-          ],
-        ),
-      ];
-    final viewModel = _viewModel(labels, _CountingTimelineRepository());
-    addTearDown(viewModel.dispose);
-
-    await tester.pumpWidget(
-      ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          return MaterialApp(
-            home: fluent.FluentTheme(
-              data: AppTheme.dark,
-              child: viewModel.side == VideoMultimodalSide.none
-                  ? const SizedBox.shrink()
-                  : MultimodalSidePanel(viewModel: viewModel, onClose: () {}),
-            ),
-          );
-        },
-      ),
-    );
-    viewModel.didTapToggleLabels();
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.text('오디오 구간'), findsNothing);
-    expect(find.text('비디오 객체'), findsNothing);
-    expect(find.text('speaker'), findsOneWidget);
-    expect(find.text('speaker_1'), findsOneWidget);
-    expect(find.text('#speaker_1'), findsNothing);
-    expect(find.text('아래에 추가'), findsNothing);
-    expect(find.text('맨 위 라벨 추가'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(ListView),
-        matching: find.text('맨 위 라벨 추가'),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(ListView),
-        matching: find.text('클립에 붙이기'),
-      ),
-      findsNothing,
-    );
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
-    expect(find.text('자막 막대'), findsNothing);
-    expect(
-      tester
-          .widget<fluent.Button>(find.widgetWithText(fluent.Button, '클립에 붙이기'))
-          .onPressed,
-      isNull,
-    );
-    expect(find.text('라벨 떼기'), findsNothing);
-
-    await tester.tap(find.text('맨 위 라벨 추가'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.descendant(
-        of: find.byType(ListView),
-        matching: find.text('새 라벨 이름'),
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('speaker'));
-    await tester.pump();
-    expect(viewModel.selectedLabelValueId, '1');
-    expect(find.text('아래에 추가'), findsOneWidget);
-    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-    expect(
-      tester
-          .widget<fluent.Button>(find.widgetWithText(fluent.Button, '클립에 붙이기'))
-          .onPressed,
-      isNull,
-    );
-
-    await tester.tap(find.byIcon(Icons.expand_more));
-    await tester.pump();
-    expect(find.text('speaker_1'), findsNothing);
-
-    await tester.tap(find.byIcon(Icons.chevron_right));
-    await tester.pump();
-    expect(find.text('speaker_1'), findsOneWidget);
   });
 
   test('timeline keeps a clip label id and drops zero', () {
@@ -468,7 +366,7 @@ class _ScriptedLabels implements LabelRepository {
   String deprecatedValueId = '';
 
   @override
-  Future<List<LabelNode>> listLabels() async {
+  Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) async {
     listCount += 1;
     return roots;
   }
@@ -477,11 +375,27 @@ class _ScriptedLabels implements LabelRepository {
   Future<LabelNode> createValue({
     required String name,
     String parentValueId = '',
+    String description = '',
+    String code = '',
+    String unit = '',
   }) async {
     createCount += 1;
     createdParentValueId = parentValueId;
     createdName = name;
     return created;
+  }
+
+  @override
+  Future<LabelNode> updateValue({
+    required String valueId,
+    String? name,
+    String? description,
+    String? code,
+    String? unit,
+    bool? deprecated,
+  }) async {
+    renamedValueId = valueId;
+    return renamed;
   }
 
   @override
