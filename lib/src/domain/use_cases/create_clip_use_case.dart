@@ -23,7 +23,10 @@ class CreateClipUseCase {
     String sourceLimitNs = '',
     String sourceClipId = '',
   }) {
-    if (trackId.isEmpty || !isOpenNanosecondInterval(startNs, endNs)) {
+    final hasValidInterval = kind == TimelineClipKind.tag
+        ? isClosedNanosecondInterval(startNs, endNs)
+        : isOpenNanosecondInterval(startNs, endNs);
+    if (trackId.isEmpty || !hasValidInterval) {
       throw const JobTimelineException(
         '클립 구간이 올바르지 않습니다.',
         failure: JobTimelineFailure.invalidArgument,

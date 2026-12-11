@@ -410,9 +410,13 @@ TimelineClip? _clipFrom(
       !clip.hasTimelineEndNs()) {
     return null;
   }
+  final kind = _kindFrom(clip.kind);
   final start = clip.timelineStartNs.toString();
   final end = clip.timelineEndNs.toString();
-  if (!isOpenNanosecondInterval(start, end)) {
+  final hasValidInterval = kind == TimelineClipKind.tag
+      ? isClosedNanosecondInterval(start, end)
+      : isOpenNanosecondInterval(start, end);
+  if (!hasValidInterval) {
     return null;
   }
   final assetId = clip.hasSource() ? idText(clip.source.assetId) : '';
@@ -425,7 +429,7 @@ TimelineClip? _clipFrom(
   return TimelineClip(
     clipId: clipId,
     trackId: trackId,
-    kind: _kindFrom(clip.kind),
+    kind: kind,
     startNs: start,
     endNs: end,
     assetId: assetId,

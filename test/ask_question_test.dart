@@ -480,6 +480,37 @@ void main() {
     expect(find.text('근거'), findsNothing);
   });
 
+  test(
+    'instant citation (start == end) saves like, dislike, and comment as tag clip',
+    () async {
+      final timeline = _RecordingTimeline(
+        const JobTimeline(jobId: '128', name: '작업', tracks: []),
+      );
+      final labels = _RecordingLabels();
+      final viewModel = _viewModel(
+        _ScriptedAsk(),
+        projectId: '42',
+        timelineRepository: timeline,
+        labelRepository: labels,
+      );
+      const instant = AskCitation(
+        startSeconds: 15,
+        endSeconds: 15,
+        text: '시점 근거',
+      );
+
+      expect(await viewModel.didLikeCitation(instant), isTrue);
+      expect(await viewModel.didDislikeCitation(instant), isTrue);
+      expect(await viewModel.didCommentCitation(instant, '메모'), isTrue);
+      expect(timeline.clips, hasLength(3));
+      expect(timeline.clips.every((c) => c.startNs == c.endNs), isTrue);
+      expect(
+        timeline.clips.every((c) => c.kind == TimelineClipKind.tag),
+        isTrue,
+      );
+    },
+  );
+
   test('a citation like reuses one track and one label', () async {
     final timeline = _RecordingTimeline(
       const JobTimeline(jobId: '128', name: '작업', tracks: []),

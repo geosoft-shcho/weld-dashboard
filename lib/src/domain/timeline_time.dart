@@ -53,3 +53,12 @@ bool isOpenNanosecondInterval(String startNanoseconds, String endNanoseconds) {
   }
   return end > start;
 }
+
+bool isClosedNanosecondInterval(String startNanoseconds, String endNanoseconds) {
+  final start = BigInt.tryParse(startNanoseconds);
+  final end = BigInt.tryParse(endNanoseconds);
+  if (start == null || end == null) {
+    return false;
+  }
+  return end >= start;
+}

@@ -2684,7 +2684,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }) async {
     final startNs = nanosecondsFromSeconds(citation.startSeconds);
     final endNs = nanosecondsFromSeconds(citation.endSeconds);
-    if (!isOpenNanosecondInterval(startNs, endNs)) {
+    if (!isClosedNanosecondInterval(startNs, endNs)) {
       _timelineHint = '구간이 너무 짧습니다.';
       notifyListeners();
       return false;
