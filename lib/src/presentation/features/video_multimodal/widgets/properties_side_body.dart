@@ -22,7 +22,7 @@ class PropertiesSideBody extends StatelessWidget {
     final clip = viewModel.selectedClip;
     final bar = viewModel.selectedBar;
     return SidePanelFrame(
-      head: SidePanelHead(title: 'Properties', onClose: onClose),
+      head: SidePanelHead(title: '속성', onClose: onClose),
       body: ListView(
         children: [
           if (clip == null && bar == null)
@@ -102,10 +102,7 @@ class PropertiesSideBody extends StatelessWidget {
       rows: [
         ClipDetailRow(label: '클립 번호', value: clip.clipId),
         ClipDetailRow(label: '트랙', value: clip.trackLabel),
-        ClipDetailRow(
-          label: '캡션',
-          value: clip.text.isEmpty ? '—' : clip.text,
-        ),
+        ClipDetailRow(label: '캡션', value: clip.text.isEmpty ? '—' : clip.text),
         ClipDetailRow(label: '구간', value: range),
       ],
     );

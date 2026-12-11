@@ -10,7 +10,11 @@ import 'multimodal_studio_palette.dart';
 import 'side_panel_chrome.dart';
 
 class LabelsSideBody extends StatefulWidget {
-  const LabelsSideBody({super.key, required this.viewModel, required this.onClose});
+  const LabelsSideBody({
+    super.key,
+    required this.viewModel,
+    required this.onClose,
+  });
 
   final VideoMultimodalViewModel viewModel;
   final VoidCallback onClose;
@@ -150,7 +154,7 @@ class _LabelsSideBodyState extends State<LabelsSideBody> {
   @override
   Widget build(BuildContext context) {
     return SidePanelFrame(
-      head: SidePanelHead(title: 'Labels', onClose: widget.onClose),
+      head: SidePanelHead(title: '라벨', onClose: widget.onClose),
       body: ListView(
         children: [
           if (widget.viewModel.labelMessage.isNotEmpty)

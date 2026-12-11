@@ -7,7 +7,11 @@ import 'multimodal_studio_palette.dart';
 import 'side_panel_chrome.dart';
 
 class AskSideBody extends StatefulWidget {
-  const AskSideBody({super.key, required this.viewModel, required this.onClose});
+  const AskSideBody({
+    super.key,
+    required this.viewModel,
+    required this.onClose,
+  });
 
   final VideoMultimodalViewModel viewModel;
   final VoidCallback onClose;
@@ -36,7 +40,7 @@ class _AskSideBodyState extends State<AskSideBody> {
     final turns = viewModel.askTurns;
     final playheadSeconds = viewModel.playheadSeconds;
     return SidePanelFrame(
-      head: SidePanelHead(title: '영상 질의', onClose: widget.onClose),
+      head: SidePanelHead(title: '질문', onClose: widget.onClose),
       body: viewModel.isLoadingAskHistory
           ? const _AskHistoryLoading()
           : turns.isEmpty

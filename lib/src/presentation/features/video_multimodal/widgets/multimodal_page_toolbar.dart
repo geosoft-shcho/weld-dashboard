@@ -88,21 +88,21 @@ class MultimodalPageToolbar extends StatelessWidget {
                     children: [
                       _ToolbarButton(
                         icon: FluentIcons.folder,
-                        label: 'Assets',
+                        label: '첨부 파일',
                         enabled: !locked,
                         selected: viewModel.isAssetsOpen,
                         onPressed: viewModel.didTapToggleAssets,
                       ),
                       _ToolbarButton(
                         icon: FluentIcons.equalizer,
-                        label: 'Properties',
+                        label: '속성',
                         enabled: !locked,
                         selected: viewModel.isPropertiesOpen,
                         onPressed: viewModel.didTapToggleProperties,
                       ),
                       _ToolbarButton(
                         icon: FluentIcons.tag,
-                        label: 'Labels',
+                        label: '라벨',
                         enabled: !locked,
                         selected: viewModel.isLabelsOpen,
                         onPressed: viewModel.didTapToggleLabels,
