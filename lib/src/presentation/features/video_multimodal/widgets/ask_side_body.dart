@@ -286,6 +286,7 @@ class _AskCitationCard extends StatefulWidget {
 
 class _AskCitationCardState extends State<_AskCitationCard> {
   final TextEditingController _comment = TextEditingController();
+  String? _warningHint;
 
   @override
   void dispose() {
@@ -293,19 +294,50 @@ class _AskCitationCardState extends State<_AskCitationCard> {
     super.dispose();
   }
 
+  void _applyFeedbackResult(bool saved, {bool clearComment = false}) {
+    if (!mounted) {
+      return;
+    }
+    if (saved) {
+      if (clearComment) {
+        _comment.clear();
+      }
+      if (_warningHint != null) {
+        setState(() => _warningHint = null);
+      }
+      return;
+    }
+    final hint = widget.viewModel.timelineHint.trim();
+    if (hint.isNotEmpty) {
+      setState(() => _warningHint = hint);
+    }
+  }
+
+  Future<void> _like(AskCitation citation) async {
+    final saved = await widget.viewModel.didLikeCitation(citation);
+    _applyFeedbackResult(saved);
+  }
+
+  Future<void> _dislike(AskCitation citation) async {
+    final saved = await widget.viewModel.didDislikeCitation(citation);
+    _applyFeedbackResult(saved);
+  }
+
   Future<void> _registerComment(AskCitation citation) async {
+    if (_comment.text.trim().isEmpty) {
+      return;
+    }
     final saved = await widget.viewModel.didCommentCitation(
       citation,
       _comment.text,
     );
-    if (saved && mounted) {
-      _comment.clear();
-    }
+    _applyFeedbackResult(saved, clearComment: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final citation = widget.citation;
+    final warningHint = _warningHint;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -320,7 +352,7 @@ class _AskCitationCardState extends State<_AskCitationCard> {
             IconButton(
               tooltip: '좋아요',
               visualDensity: VisualDensity.compact,
-              onPressed: () => widget.viewModel.didLikeCitation(citation),
+              onPressed: () => _like(citation),
               icon: const Icon(
                 fluent.FluentIcons.like,
                 size: 16,
@@ -330,7 +362,7 @@ class _AskCitationCardState extends State<_AskCitationCard> {
             IconButton(
               tooltip: '싫어요',
               visualDensity: VisualDensity.compact,
-              onPressed: () => widget.viewModel.didDislikeCitation(citation),
+              onPressed: () => _dislike(citation),
               icon: const Icon(
                 fluent.FluentIcons.dislike,
                 size: 16,
@@ -348,6 +380,11 @@ class _AskCitationCardState extends State<_AskCitationCard> {
                         style: sidePanelFieldTextStyle,
                         cursorColor: MultimodalStudioPalette.PANEL_ACCENT,
                         decoration: sidePanelFieldDecoration('코멘트를 입력하세요'),
+                        onChanged: (_) {
+                          if (_warningHint != null) {
+                            setState(() => _warningHint = null);
+                          }
+                        },
                         onSubmitted: (_) => _registerComment(citation),
                       ),
                     ),
@@ -362,6 +399,34 @@ class _AskCitationCardState extends State<_AskCitationCard> {
             ),
           ],
         ),
+        if (warningHint != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    fluent.FluentIcons.warning,
+                    size: 12,
+                    color: MultimodalStudioPalette.PANEL_DANGER,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    warningHint,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: MultimodalStudioPalette.PANEL_DANGER,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

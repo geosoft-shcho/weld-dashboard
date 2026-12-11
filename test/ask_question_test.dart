@@ -480,6 +480,59 @@ void main() {
     expect(find.text('근거'), findsNothing);
   });
 
+  testWidgets(
+    'short citation interval shows inline warning hint on like, dislike, and comment',
+    (tester) async {
+      final asks = _ScriptedAsk()
+        ..next = const AskAnswer(
+          answer: '짧은 구간 답변입니다.',
+          sessionId: 's1',
+          citations: [
+            AskCitation(startSeconds: 15, endSeconds: 10, text: '짧은 근거'),
+          ],
+        );
+      final viewModel = _viewModel(asks, projectId: '42');
+      addTearDown(viewModel.dispose);
+      await viewModel.openTimeline();
+      await viewModel.didTapToggleAsk();
+      await viewModel.didSendAsk('질문');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ListenableBuilder(
+            listenable: viewModel,
+            builder: (context, _) {
+              return MultimodalSidePanel(viewModel: viewModel, onClose: () {});
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('구간이 너무 짧습니다.'), findsNothing);
+
+      await tester.tap(find.byTooltip('좋아요'));
+      await tester.pumpAndSettle();
+      expect(find.text('구간이 너무 짧습니다.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, '코멘트');
+      await tester.pump();
+      expect(find.text('구간이 너무 짧습니다.'), findsNothing);
+
+      await tester.tap(find.widgetWithText(TextButton, '등록'));
+      await tester.pumpAndSettle();
+      expect(find.text('구간이 너무 짧습니다.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, '다시 입력');
+      await tester.pump();
+      expect(find.text('구간이 너무 짧습니다.'), findsNothing);
+
+      await tester.tap(find.byTooltip('싫어요'));
+      await tester.pumpAndSettle();
+      expect(find.text('구간이 너무 짧습니다.'), findsOneWidget);
+    },
+  );
+
   test(
     'instant citation (start == end) saves like, dislike, and comment as tag clip',
     () async {
