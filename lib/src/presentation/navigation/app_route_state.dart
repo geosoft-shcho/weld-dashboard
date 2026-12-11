@@ -8,6 +8,7 @@ enum AppPane {
   equipment,
   assets,
   comments,
+  labels,
   pass,
   quality,
   accounts,
@@ -50,6 +51,7 @@ class AppRouteState {
   static const String equipmentPath = '/equipment';
   static const String assetsPath = '/assets';
   static const String commentsPath = '/comments';
+  static const String labelsPath = '/labels';
   static const String passPath = '/pass';
   static const String qualityPath = '/quality';
   static const String accountsPath = '/accounts';
@@ -70,6 +72,8 @@ class AppRouteState {
         return _lookupLocation(assetsPath);
       case AppPane.comments:
         return _lookupLocation(commentsPath);
+      case AppPane.labels:
+        return labelsPath;
       case AppPane.accounts:
         return accountsPath;
       case AppPane.roles:
@@ -179,6 +183,9 @@ class AppRouteState {
     }
     if (path == commentsPath) {
       return const AppRouteState(pane: AppPane.comments);
+    }
+    if (path == labelsPath) {
+      return const AppRouteState(pane: AppPane.labels);
     }
     if (path == accountsPath) {
       return const AppRouteState(pane: AppPane.accounts);

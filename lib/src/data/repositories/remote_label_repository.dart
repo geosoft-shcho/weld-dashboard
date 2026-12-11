@@ -11,14 +11,17 @@ class RemoteLabelRepository implements LabelRepository {
   final MediaTagDataSource _mediaTag;
 
   @override
-  Future<List<LabelNode>> listLabels() {
+  Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) {
     return _call(
       emptyMessage: '라벨 목록을 불러오지 못했습니다.',
       call: () async {
         final response = await _mediaTag.labelService.listLabels(
-          buildListLabelsRequest(),
+          buildListLabelsRequest(includeDeprecated: includeDeprecated),
         );
-        return labelNodesFrom(response.labels);
+        return labelNodesFrom(
+          response.labels,
+          includeDeprecated: includeDeprecated,
+        );
       },
     );
   }
@@ -27,6 +30,9 @@ class RemoteLabelRepository implements LabelRepository {
   Future<LabelNode> createValue({
     required String name,
     String parentValueId = '',
+    String description = '',
+    String code = '',
+    String unit = '',
   }) {
     return _call(
       emptyMessage: '라벨을 만들지 못했습니다.',
@@ -35,11 +41,45 @@ class RemoteLabelRepository implements LabelRepository {
           buildCreateLabelValueRequest(
             name: name,
             parentValueId: parentValueId,
+            description: description,
+            code: code,
+            unit: unit,
           ),
         );
-        final node = labelNodeFrom(response.value);
+        final node = labelNodeFrom(response.value, includeDeprecated: true);
         if (node == null) {
           throw const LabelException('라벨을 만들지 못했습니다.');
+        }
+        return node;
+      },
+    );
+  }
+
+  @override
+  Future<LabelNode> updateValue({
+    required String valueId,
+    String? name,
+    String? description,
+    String? code,
+    String? unit,
+    bool? deprecated,
+  }) {
+    return _call(
+      emptyMessage: '라벨을 고치지 못했습니다.',
+      call: () async {
+        final response = await _mediaTag.labelService.updateLabelValue(
+          buildUpdateLabelValueRequest(
+            valueId: valueId,
+            name: name,
+            description: description,
+            code: code,
+            unit: unit,
+            deprecated: deprecated,
+          ),
+        );
+        final node = labelNodeFrom(response.value, includeDeprecated: true);
+        if (node == null) {
+          throw const LabelException('라벨을 고치지 못했습니다.');
         }
         return node;
       },
@@ -51,31 +91,12 @@ class RemoteLabelRepository implements LabelRepository {
     required String valueId,
     required String name,
   }) {
-    return _call(
-      emptyMessage: '라벨 이름을 바꾸지 못했습니다.',
-      call: () async {
-        final response = await _mediaTag.labelService.updateLabelValue(
-          buildRenameLabelValueRequest(valueId: valueId, name: name),
-        );
-        final node = labelNodeFrom(response.value);
-        if (node == null) {
-          throw const LabelException('라벨 이름을 바꾸지 못했습니다.');
-        }
-        return node;
-      },
-    );
+    return updateValue(valueId: valueId, name: name);
   }
 
   @override
-  Future<void> deprecateValue({required String valueId}) {
-    return _call(
-      emptyMessage: '라벨을 숨기지 못했습니다.',
-      call: () async {
-        await _mediaTag.labelService.updateLabelValue(
-          buildDeprecateLabelValueRequest(valueId),
-        );
-      },
-    );
+  Future<void> deprecateValue({required String valueId}) async {
+    await updateValue(valueId: valueId, deprecated: true);
   }
 
   Future<T> _call<T>({

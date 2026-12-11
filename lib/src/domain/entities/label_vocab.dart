@@ -3,6 +3,10 @@ class LabelNode {
     required this.valueId,
     required this.name,
     this.parentValueId = '',
+    this.description = '',
+    this.code = '',
+    this.unit = '',
+    this.deprecated = false,
     this.children = const [],
     this.createdByDisplayName = '',
     this.updatedByDisplayName = '',
@@ -11,6 +15,10 @@ class LabelNode {
   final String valueId;
   final String name;
   final String parentValueId;
+  final String description;
+  final String code;
+  final String unit;
+  final bool deprecated;
   final List<LabelNode> children;
   final String createdByDisplayName;
   final String updatedByDisplayName;
@@ -36,6 +44,33 @@ String labelNameFrom(List<LabelNode> nodes, String valueId) {
     }
   }
   return '';
+}
+
+String labelPathFrom(List<LabelNode> nodes, String valueId, {String prefix = ''}) {
+  for (final node in nodes) {
+    final path = prefix.isEmpty ? node.name : '$prefix / ${node.name}';
+    if (node.valueId == valueId) {
+      return path;
+    }
+    final nested = labelPathFrom(node.children, valueId, prefix: path);
+    if (nested.isNotEmpty) {
+      return nested;
+    }
+  }
+  return '';
+}
+
+List<({LabelNode node, String path})> flattenLabelNodes(
+  List<LabelNode> nodes, {
+  String prefix = '',
+}) {
+  final result = <({LabelNode node, String path})>[];
+  for (final node in nodes) {
+    final path = prefix.isEmpty ? node.name : '$prefix / ${node.name}';
+    result.add((node: node, path: path));
+    result.addAll(flattenLabelNodes(node.children, prefix: path));
+  }
+  return result;
 }
 
 List<LabelNode> insertLabelNode(List<LabelNode> nodes, LabelNode created) {

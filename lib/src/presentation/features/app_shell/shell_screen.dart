@@ -17,6 +17,7 @@ import '../../features/project_lookup/project_lookup_detail_screen.dart';
 import '../../features/project_lookup/project_lookup_screen.dart';
 import '../../features/quality_issue/quality_issue_screen.dart';
 import '../../features/screen_comment/comment_detail_screen.dart';
+import '../../features/label_admin/labels_admin_screen.dart';
 import '../../features/screen_comment/comments_admin_screen.dart';
 import '../../features/screen_comment/screen_comment_session.dart';
 import '../../features/screen_comment/text_screen_comment_dialog.dart';
@@ -214,6 +215,11 @@ class _ShellScreenState extends State<ShellScreen> {
                 iconData: FluentIcons.comment,
                 label: '코멘트 관리',
                 body: _commentsBody(nav),
+              ),
+              _navPaneItem(
+                iconData: FluentIcons.tag,
+                label: '라벨 관리',
+                body: const LabelsAdminScreen(),
               ),
               if (canManageAccounts) ...[
                 _buildPaneGroupLabel('계정'),

@@ -5,9 +5,11 @@ import 'package:flutter/material.dart'
 import 'package:provider/provider.dart';
 
 import '../../../domain/entities/asset_upload.dart';
+import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
 import '../../../domain/use_cases/create_screen_comment_use_case.dart';
+import '../../../domain/use_cases/label_use_case.dart';
 import '../../../domain/use_cases/update_screen_comment_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/widgets/waveform_material_scope.dart';
@@ -54,6 +56,8 @@ class ScreenCommentOverlay extends StatefulWidget {
 class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
   late final TextEditingController _bodyController;
   late final DateTime _startedAt;
+  List<({LabelNode node, String path})> _labelOptions = const [];
+  String _selectedLabelValueId = '';
   bool _isSaving = false;
   String _errorText = '';
   String _statusText = '';
@@ -67,6 +71,21 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
       text: widget.session.commentDraftBody,
     );
     _startedAt = DateTime.now();
+    _loadLabels();
+  }
+
+  Future<void> _loadLabels() async {
+    try {
+      final nodes = await locator<LabelUseCase>().listLabels();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _labelOptions = flattenLabelNodes(nodes);
+      });
+    } catch (_) {
+      // 라벨 조회 실패 시에도 코멘트 등록은 유지.
+    }
   }
 
   @override
@@ -93,7 +112,8 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         await locator<UpdateScreenCommentUseCase>().execute(
           commentId: widget.commentId,
           body: body,
-          updateMask: const ['body'],
+          labelValueId: _selectedLabelValueId,
+          updateMask: const ['body', 'label_value_id'],
         );
         if (!mounted) {
           return;
@@ -115,6 +135,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         startedAt: _startedAt,
         context: widget.session.takeContext(),
         targets: widget.session.takeTargets(),
+        labelValueId: _selectedLabelValueId,
       );
       if (!mounted) {
         return;
@@ -344,6 +365,44 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                                 style: const TextStyle(fontSize: 12),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Text(
+                                    '라벨',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: ComboBox<String>(
+                                      isExpanded: true,
+                                      value: _selectedLabelValueId,
+                                      items: [
+                                        const ComboBoxItem<String>(
+                                          value: '',
+                                          child: Text('선택 안 함'),
+                                        ),
+                                        for (final item in _labelOptions)
+                                          ComboBoxItem<String>(
+                                            value: item.node.valueId,
+                                            child: Text(
+                                              item.path,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: _isSaving
+                                          ? null
+                                          : (value) {
+                                              setState(() {
+                                                _selectedLabelValueId =
+                                                    value ?? '';
+                                              });
+                                            },
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 8),
                               Expanded(

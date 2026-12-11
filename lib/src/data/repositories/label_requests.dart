@@ -4,15 +4,23 @@ import '../datasources/generated/mediatag/compose/v1/compose.pb.dart'
     as compose_pb;
 import 'proto_id.dart';
 
-compose_pb.ListLabelsRequest buildListLabelsRequest() {
-  return compose_pb.ListLabelsRequest();
+compose_pb.ListLabelsRequest buildListLabelsRequest({
+  bool includeDeprecated = false,
+}) {
+  if (!includeDeprecated) {
+    return compose_pb.ListLabelsRequest();
+  }
+  return compose_pb.ListLabelsRequest(includeDeprecated: true);
 }
 
-List<LabelNode> labelNodesFrom(List<compose_pb.LabelValue> labels) {
+List<LabelNode> labelNodesFrom(
+  List<compose_pb.LabelValue> labels, {
+  bool includeDeprecated = false,
+}) {
   final flat = <LabelNode>[];
   final ids = <String>{};
   for (final value in labels) {
-    final node = labelNodeFrom(value);
+    final node = labelNodeFrom(value, includeDeprecated: includeDeprecated);
     if (node == null) {
       continue;
     }
@@ -31,8 +39,11 @@ List<LabelNode> labelNodesFrom(List<compose_pb.LabelValue> labels) {
   return [for (final root in roots) _withChildren(root, childrenByParent)];
 }
 
-LabelNode? labelNodeFrom(compose_pb.LabelValue value) {
-  if (value.deprecated) {
+LabelNode? labelNodeFrom(
+  compose_pb.LabelValue value, {
+  bool includeDeprecated = false,
+}) {
+  if (!includeDeprecated && value.deprecated) {
     return null;
   }
   final valueId = idText(value.valueId);
@@ -43,6 +54,10 @@ LabelNode? labelNodeFrom(compose_pb.LabelValue value) {
     valueId: valueId,
     name: value.name,
     parentValueId: idText(value.parentValueId),
+    description: value.description,
+    code: value.code,
+    unit: value.unit,
+    deprecated: value.deprecated,
     createdByDisplayName:
         value.hasCreatedBy() ? value.createdBy.displayName : '',
     updatedByDisplayName:
@@ -59,6 +74,10 @@ LabelNode _withChildren(
     valueId: node.valueId,
     name: node.name,
     parentValueId: node.parentValueId,
+    description: node.description,
+    code: node.code,
+    unit: node.unit,
+    deprecated: node.deprecated,
     createdByDisplayName: node.createdByDisplayName,
     updatedByDisplayName: node.updatedByDisplayName,
     children: [
@@ -70,18 +89,78 @@ LabelNode _withChildren(
 compose_pb.CreateLabelValueRequest buildCreateLabelValueRequest({
   required String name,
   String parentValueId = '',
+  String description = '',
+  String code = '',
+  String unit = '',
 }) {
   final trimmed = name.trim();
   if (trimmed.isEmpty) {
     throw const LabelException('라벨 이름을 입력하세요.');
   }
-  final parent = protoIdOrNull(parentValueId);
-  if (parent == null) {
-    return compose_pb.CreateLabelValueRequest(name: trimmed);
+  final request = compose_pb.CreateLabelValueRequest(name: trimmed);
+  final trimmedDescription = description.trim();
+  if (trimmedDescription.isNotEmpty) {
+    request.description = trimmedDescription;
   }
-  return compose_pb.CreateLabelValueRequest(
-    name: trimmed,
-    parentValueId: parent,
+  final trimmedCode = code.trim();
+  if (trimmedCode.isNotEmpty) {
+    request.code = trimmedCode;
+  }
+  final trimmedUnit = unit.trim();
+  if (trimmedUnit.isNotEmpty) {
+    request.unit = trimmedUnit;
+  }
+  final parent = protoIdOrNull(parentValueId);
+  if (parent != null) {
+    request.parentValueId = parent;
+  }
+  return request;
+}
+
+compose_pb.UpdateLabelValueRequest buildUpdateLabelValueRequest({
+  required String valueId,
+  String? name,
+  String? description,
+  String? code,
+  String? unit,
+  bool? deprecated,
+}) {
+  final id = protoIdOrNull(valueId);
+  if (id == null) {
+    throw const LabelException('라벨을 찾지 못했습니다.');
+  }
+  final value = compose_pb.LabelValue(valueId: id);
+  final paths = <String>[];
+  if (name != null) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const LabelException('라벨 이름을 입력하세요.');
+    }
+    value.name = trimmed;
+    paths.add('name');
+  }
+  if (description != null) {
+    value.description = description.trim();
+    paths.add('description');
+  }
+  if (code != null) {
+    value.code = code.trim();
+    paths.add('code');
+  }
+  if (unit != null) {
+    value.unit = unit.trim();
+    paths.add('unit');
+  }
+  if (deprecated != null) {
+    value.deprecated = deprecated;
+    paths.add('deprecated');
+  }
+  if (paths.isEmpty) {
+    throw const LabelException('고칠 내용이 없습니다.');
+  }
+  return compose_pb.UpdateLabelValueRequest(
+    value: value,
+    updateMask: FieldMask(paths: paths),
   );
 }
 
@@ -89,26 +168,11 @@ compose_pb.UpdateLabelValueRequest buildRenameLabelValueRequest({
   required String valueId,
   required String name,
 }) {
-  final id = protoIdOrNull(valueId);
-  final trimmed = name.trim();
-  if (id == null || trimmed.isEmpty) {
-    throw const LabelException('라벨을 찾지 못했습니다.');
-  }
-  return compose_pb.UpdateLabelValueRequest(
-    value: compose_pb.LabelValue(valueId: id, name: trimmed),
-    updateMask: FieldMask(paths: const ['name']),
-  );
+  return buildUpdateLabelValueRequest(valueId: valueId, name: name);
 }
 
 compose_pb.UpdateLabelValueRequest buildDeprecateLabelValueRequest(
   String valueId,
 ) {
-  final id = protoIdOrNull(valueId);
-  if (id == null) {
-    throw const LabelException('라벨을 찾지 못했습니다.');
-  }
-  return compose_pb.UpdateLabelValueRequest(
-    value: compose_pb.LabelValue(valueId: id, deprecated: true),
-    updateMask: FieldMask(paths: const ['deprecated']),
-  );
+  return buildUpdateLabelValueRequest(valueId: valueId, deprecated: true);
 }

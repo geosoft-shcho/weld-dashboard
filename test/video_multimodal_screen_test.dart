@@ -289,12 +289,28 @@ class _FakeWorkDetailRepository implements WorkDetailRepository {
 
 class _IdleLabelRepository implements LabelRepository {
   @override
-  Future<List<LabelNode>> listLabels() async => const [];
+  Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) async =>
+      const [];
 
   @override
   Future<LabelNode> createValue({
     required String name,
     String parentValueId = '',
+    String description = '',
+    String code = '',
+    String unit = '',
+  }) {
+    throw StateError('unused');
+  }
+
+  @override
+  Future<LabelNode> updateValue({
+    required String valueId,
+    String? name,
+    String? description,
+    String? code,
+    String? unit,
+    bool? deprecated,
   }) {
     throw StateError('unused');
   }

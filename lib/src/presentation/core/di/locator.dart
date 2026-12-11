@@ -1,5 +1,7 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/label_admin/labels_admin_view_model.dart';
+
 import '../../../data/repositories/camera_recording_repository_impl.dart';
 import '../../../data/repositories/remote_asset_lookup_repository.dart';
 import '../../../data/repositories/remote_equipment_lookup_repository.dart';
@@ -418,6 +420,7 @@ void setupLocator({required bool pdfrxReady}) {
     () => RemoteLabelRepository(locator()),
   );
   locator.registerFactory(() => LabelUseCase(locator()));
+  locator.registerFactory(() => LabelsAdminViewModel(locator()));
   locator.registerLazySingleton<AskRepository>(
     () => RemoteAskRepository(locator()),
   );
