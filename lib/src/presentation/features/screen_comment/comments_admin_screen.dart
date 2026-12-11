@@ -199,7 +199,9 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
             ),
         ],
       ),
-      body: CatalogLookupTable(
+      body: viewModel.isLoading && comments.isEmpty
+          ? const Center(child: ProgressRing())
+          : CatalogLookupTable(
         headers: const ['ID', '내용', '답글', '화면', '작성자', '생성'],
         columnFlexes: const [7, 36, 6, 9, 11, 13],
         leadingHeader: Checkbox(
