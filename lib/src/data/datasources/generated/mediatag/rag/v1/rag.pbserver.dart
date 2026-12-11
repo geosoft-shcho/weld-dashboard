@@ -1,6 +1,6 @@
 // This is a generated file - do not edit.
 //
-// Generated from tacittag/rag/v2/rag.proto.
+// Generated from mediatag/rag/v1/rag.proto.
 
 // @dart = 3.3
 
@@ -27,6 +27,10 @@ abstract class RagServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.GetSessionHistoryRequest request);
   $async.Future<$0.IndexProjectResponse> indexProject(
       $pb.ServerContext ctx, $0.IndexProjectRequest request);
+  $async.Future<$0.DeleteProjectResponse> deleteProject(
+      $pb.ServerContext ctx, $0.DeleteProjectRequest request);
+  $async.Future<$0.GetIndexStatsResponse> getIndexStats(
+      $pb.ServerContext ctx, $0.GetIndexStatsRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -36,6 +40,10 @@ abstract class RagServiceBase extends $pb.GeneratedService {
         return $0.GetSessionHistoryRequest();
       case 'IndexProject':
         return $0.IndexProjectRequest();
+      case 'DeleteProject':
+        return $0.DeleteProjectRequest();
+      case 'GetIndexStats':
+        return $0.GetIndexStatsRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -50,6 +58,10 @@ abstract class RagServiceBase extends $pb.GeneratedService {
         return getSessionHistory(ctx, request as $0.GetSessionHistoryRequest);
       case 'IndexProject':
         return indexProject(ctx, request as $0.IndexProjectRequest);
+      case 'DeleteProject':
+        return deleteProject(ctx, request as $0.DeleteProjectRequest);
+      case 'GetIndexStats':
+        return getIndexStats(ctx, request as $0.GetIndexStatsRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

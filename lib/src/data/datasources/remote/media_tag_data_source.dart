@@ -15,7 +15,7 @@ import '../generated/mediatag/run/v1/run.connect.client.dart';
 import '../generated/mediatag/tool/v1/tool.connect.client.dart';
 import '../generated/mediatag/trace/v1/trace.connect.client.dart';
 import '../generated/mediatag/work/v1/work.connect.client.dart';
-import '../generated/tacittag/rag/v2/rag.connect.client.dart';
+import '../generated/mediatag/rag/v1/rag.connect.client.dart';
 import 'dashboard_http_client.dart';
 
 class MediaTagDataSource {

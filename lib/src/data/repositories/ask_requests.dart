@@ -1,5 +1,5 @@
 import '../../domain/entities/ask_answer.dart';
-import '../datasources/generated/tacittag/rag/v2/rag.pb.dart' as rag_pb;
+import '../datasources/generated/mediatag/rag/v1/rag.pb.dart' as rag_pb;
 
 rag_pb.AskQuestionRequest buildAskQuestionRequest({
   required String projectId,

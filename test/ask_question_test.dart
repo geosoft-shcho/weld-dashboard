@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:weld_dashboard/src/data/datasources/generated/tacittag/rag/v2/rag.pb.dart'
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/rag/v1/rag.pb.dart'
     as rag_pb;
 import 'package:weld_dashboard/src/data/repositories/ask_requests.dart';
 import 'package:weld_dashboard/src/domain/entities/ask_answer.dart';

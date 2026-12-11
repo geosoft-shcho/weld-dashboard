@@ -1,6 +1,6 @@
 // This is a generated file - do not edit.
 //
-// Generated from tacittag/rag/v2/rag.proto.
+// Generated from mediatag/rag/v1/rag.proto.
 
 // @dart = 3.3
 
@@ -13,6 +13,7 @@
 import 'dart:async' as $async;
 import 'dart:core' as $core;
 
+import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
@@ -46,7 +47,7 @@ class AskQuestionRequest extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'AskQuestionRequest',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'projectId')
     ..aOS(2, _omitFieldNames ? '' : 'question')
@@ -156,7 +157,7 @@ class AskQuestionResponse extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'AskQuestionResponse',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'answer')
     ..aOS(2, _omitFieldNames ? '' : 'projectId')
@@ -241,6 +242,9 @@ class Citation extends $pb.GeneratedMessage {
     $core.double? score,
     $core.String? layerId,
     $core.String? segmentId,
+    $core.String? mediaId,
+    $core.String? assetId,
+    $core.String? framePath,
   }) {
     final result = create();
     if (startSec != null) result.startSec = startSec;
@@ -249,6 +253,9 @@ class Citation extends $pb.GeneratedMessage {
     if (score != null) result.score = score;
     if (layerId != null) result.layerId = layerId;
     if (segmentId != null) result.segmentId = segmentId;
+    if (mediaId != null) result.mediaId = mediaId;
+    if (assetId != null) result.assetId = assetId;
+    if (framePath != null) result.framePath = framePath;
     return result;
   }
 
@@ -264,7 +271,7 @@ class Citation extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'Citation',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..a<$core.double>(1, _omitFieldNames ? '' : 'startSec', $pb.PbFieldType.OD)
     ..a<$core.double>(2, _omitFieldNames ? '' : 'endSec', $pb.PbFieldType.OD)
@@ -272,6 +279,9 @@ class Citation extends $pb.GeneratedMessage {
     ..a<$core.double>(4, _omitFieldNames ? '' : 'score', $pb.PbFieldType.OD)
     ..aOS(5, _omitFieldNames ? '' : 'layerId')
     ..aOS(6, _omitFieldNames ? '' : 'segmentId')
+    ..aOS(7, _omitFieldNames ? '' : 'mediaId')
+    ..aOS(8, _omitFieldNames ? '' : 'assetId')
+    ..aOS(9, _omitFieldNames ? '' : 'framePath')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -352,6 +362,37 @@ class Citation extends $pb.GeneratedMessage {
   $core.bool hasSegmentId() => $_has(5);
   @$pb.TagNumber(6)
   void clearSegmentId() => $_clearField(6);
+
+  /// 표시용 media ID (legacy).
+  @$pb.TagNumber(7)
+  $core.String get mediaId => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set mediaId($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasMediaId() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearMediaId() => $_clearField(7);
+
+  /// 비디오 전역 Asset ID(ast_*). 프레임 API 조회 키.
+  @$pb.TagNumber(8)
+  $core.String get assetId => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set assetId($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasAssetId() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearAssetId() => $_clearField(8);
+
+  /// 프레임 이미지 상대 경로. 예: /assets/ast_…/frame?second=312.4
+  /// tacit-tag `GET /assets/{id}/frame?second=T` (설계-17). BFF public base와 결합.
+  @$pb.TagNumber(9)
+  $core.String get framePath => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set framePath($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasFramePath() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearFramePath() => $_clearField(9);
 }
 
 class GetSessionHistoryRequest extends $pb.GeneratedMessage {
@@ -375,7 +416,7 @@ class GetSessionHistoryRequest extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'GetSessionHistoryRequest',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'sessionId')
     ..hasRequiredFields = false;
@@ -438,7 +479,7 @@ class GetSessionHistoryResponse extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'GetSessionHistoryResponse',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'sessionId')
     ..aOS(2, _omitFieldNames ? '' : 'projectId')
@@ -520,7 +561,7 @@ class ChatMessage extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'ChatMessage',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'id')
     ..aOS(2, _omitFieldNames ? '' : 'role')
@@ -623,7 +664,7 @@ class IndexProjectRequest extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'IndexProjectRequest',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'projectId')
     ..aOS(2, _omitFieldNames ? '' : 'mediaId')
@@ -737,7 +778,7 @@ class IndexProjectResponse extends $pb.GeneratedMessage {
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'IndexProjectResponse',
       package:
-          const $pb.PackageName(_omitMessageNames ? '' : 'tacittag.rag.v2'),
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
       createEmptyInstance: create)
     ..a<$core.int>(
         1, _omitFieldNames ? '' : 'indexedChunks', $pb.PbFieldType.O3)
@@ -796,14 +837,460 @@ class IndexProjectResponse extends $pb.GeneratedMessage {
   void clearMediaId() => $_clearField(3);
 }
 
+class DeleteProjectRequest extends $pb.GeneratedMessage {
+  factory DeleteProjectRequest({
+    $core.String? projectId,
+  }) {
+    final result = create();
+    if (projectId != null) result.projectId = projectId;
+    return result;
+  }
+
+  DeleteProjectRequest._();
+
+  factory DeleteProjectRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DeleteProjectRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteProjectRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'projectId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteProjectRequest clone() =>
+      DeleteProjectRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteProjectRequest copyWith(void Function(DeleteProjectRequest) updates) =>
+      super.copyWith((message) => updates(message as DeleteProjectRequest))
+          as DeleteProjectRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DeleteProjectRequest create() => DeleteProjectRequest._();
+  @$core.override
+  DeleteProjectRequest createEmptyInstance() => create();
+  static $pb.PbList<DeleteProjectRequest> createRepeated() =>
+      $pb.PbList<DeleteProjectRequest>();
+  @$core.pragma('dart2js:noInline')
+  static DeleteProjectRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteProjectRequest>(create);
+  static DeleteProjectRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get projectId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set projectId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasProjectId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearProjectId() => $_clearField(1);
+}
+
+class DeleteProjectResponse extends $pb.GeneratedMessage {
+  factory DeleteProjectResponse({
+    $core.String? projectId,
+    $core.int? ragChunks,
+    $core.int? weldRecords,
+  }) {
+    final result = create();
+    if (projectId != null) result.projectId = projectId;
+    if (ragChunks != null) result.ragChunks = ragChunks;
+    if (weldRecords != null) result.weldRecords = weldRecords;
+    return result;
+  }
+
+  DeleteProjectResponse._();
+
+  factory DeleteProjectResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DeleteProjectResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteProjectResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'projectId')
+    ..a<$core.int>(2, _omitFieldNames ? '' : 'ragChunks', $pb.PbFieldType.O3)
+    ..a<$core.int>(3, _omitFieldNames ? '' : 'weldRecords', $pb.PbFieldType.O3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteProjectResponse clone() =>
+      DeleteProjectResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteProjectResponse copyWith(
+          void Function(DeleteProjectResponse) updates) =>
+      super.copyWith((message) => updates(message as DeleteProjectResponse))
+          as DeleteProjectResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DeleteProjectResponse create() => DeleteProjectResponse._();
+  @$core.override
+  DeleteProjectResponse createEmptyInstance() => create();
+  static $pb.PbList<DeleteProjectResponse> createRepeated() =>
+      $pb.PbList<DeleteProjectResponse>();
+  @$core.pragma('dart2js:noInline')
+  static DeleteProjectResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteProjectResponse>(create);
+  static DeleteProjectResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get projectId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set projectId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasProjectId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearProjectId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get ragChunks => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set ragChunks($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRagChunks() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRagChunks() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get weldRecords => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set weldRecords($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasWeldRecords() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearWeldRecords() => $_clearField(3);
+}
+
+class GetIndexStatsRequest extends $pb.GeneratedMessage {
+  factory GetIndexStatsRequest() => create();
+
+  GetIndexStatsRequest._();
+
+  factory GetIndexStatsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetIndexStatsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetIndexStatsRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetIndexStatsRequest clone() =>
+      GetIndexStatsRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetIndexStatsRequest copyWith(void Function(GetIndexStatsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetIndexStatsRequest))
+          as GetIndexStatsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetIndexStatsRequest create() => GetIndexStatsRequest._();
+  @$core.override
+  GetIndexStatsRequest createEmptyInstance() => create();
+  static $pb.PbList<GetIndexStatsRequest> createRepeated() =>
+      $pb.PbList<GetIndexStatsRequest>();
+  @$core.pragma('dart2js:noInline')
+  static GetIndexStatsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetIndexStatsRequest>(create);
+  static GetIndexStatsRequest? _defaultInstance;
+}
+
+class GetIndexStatsResponse extends $pb.GeneratedMessage {
+  factory GetIndexStatsResponse({
+    $fixnum.Int64? usedMemory,
+    $core.String? usedMemoryHuman,
+    $fixnum.Int64? maxmemory,
+    $core.String? maxmemoryHuman,
+    $core.String? maxmemoryPolicy,
+    $core.double? usedMemoryRatio,
+    $core.bool? memoryWarning,
+    $core.String? embedModel,
+    $core.String? storedEmbedModel,
+    $core.int? embedDim,
+    $core.bool? embedModelMismatch,
+    $core.int? ragNumDocs,
+    $core.int? weldNumDocs,
+    $core.Iterable<$core.MapEntry<$core.String, $core.int>>? ragChunksByProject,
+    $core.Iterable<$core.MapEntry<$core.String, $core.int>>? weldRecordsByVideo,
+    $core.Iterable<$core.String>? shardWarnProjectIds,
+    $core.int? shardWarnChunks,
+    $core.String? vectorIndexType,
+  }) {
+    final result = create();
+    if (usedMemory != null) result.usedMemory = usedMemory;
+    if (usedMemoryHuman != null) result.usedMemoryHuman = usedMemoryHuman;
+    if (maxmemory != null) result.maxmemory = maxmemory;
+    if (maxmemoryHuman != null) result.maxmemoryHuman = maxmemoryHuman;
+    if (maxmemoryPolicy != null) result.maxmemoryPolicy = maxmemoryPolicy;
+    if (usedMemoryRatio != null) result.usedMemoryRatio = usedMemoryRatio;
+    if (memoryWarning != null) result.memoryWarning = memoryWarning;
+    if (embedModel != null) result.embedModel = embedModel;
+    if (storedEmbedModel != null) result.storedEmbedModel = storedEmbedModel;
+    if (embedDim != null) result.embedDim = embedDim;
+    if (embedModelMismatch != null)
+      result.embedModelMismatch = embedModelMismatch;
+    if (ragNumDocs != null) result.ragNumDocs = ragNumDocs;
+    if (weldNumDocs != null) result.weldNumDocs = weldNumDocs;
+    if (ragChunksByProject != null)
+      result.ragChunksByProject.addEntries(ragChunksByProject);
+    if (weldRecordsByVideo != null)
+      result.weldRecordsByVideo.addEntries(weldRecordsByVideo);
+    if (shardWarnProjectIds != null)
+      result.shardWarnProjectIds.addAll(shardWarnProjectIds);
+    if (shardWarnChunks != null) result.shardWarnChunks = shardWarnChunks;
+    if (vectorIndexType != null) result.vectorIndexType = vectorIndexType;
+    return result;
+  }
+
+  GetIndexStatsResponse._();
+
+  factory GetIndexStatsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetIndexStatsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetIndexStatsResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.rag.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'usedMemory')
+    ..aOS(2, _omitFieldNames ? '' : 'usedMemoryHuman')
+    ..aInt64(3, _omitFieldNames ? '' : 'maxmemory')
+    ..aOS(4, _omitFieldNames ? '' : 'maxmemoryHuman')
+    ..aOS(5, _omitFieldNames ? '' : 'maxmemoryPolicy')
+    ..a<$core.double>(
+        6, _omitFieldNames ? '' : 'usedMemoryRatio', $pb.PbFieldType.OD)
+    ..aOB(7, _omitFieldNames ? '' : 'memoryWarning')
+    ..aOS(8, _omitFieldNames ? '' : 'embedModel')
+    ..aOS(9, _omitFieldNames ? '' : 'storedEmbedModel')
+    ..a<$core.int>(10, _omitFieldNames ? '' : 'embedDim', $pb.PbFieldType.O3)
+    ..aOB(11, _omitFieldNames ? '' : 'embedModelMismatch')
+    ..a<$core.int>(12, _omitFieldNames ? '' : 'ragNumDocs', $pb.PbFieldType.O3)
+    ..a<$core.int>(13, _omitFieldNames ? '' : 'weldNumDocs', $pb.PbFieldType.O3)
+    ..m<$core.String, $core.int>(
+        14, _omitFieldNames ? '' : 'ragChunksByProject',
+        entryClassName: 'GetIndexStatsResponse.RagChunksByProjectEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.O3,
+        packageName: const $pb.PackageName('mediatag.rag.v1'))
+    ..m<$core.String, $core.int>(
+        15, _omitFieldNames ? '' : 'weldRecordsByVideo',
+        entryClassName: 'GetIndexStatsResponse.WeldRecordsByVideoEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.O3,
+        packageName: const $pb.PackageName('mediatag.rag.v1'))
+    ..pPS(16, _omitFieldNames ? '' : 'shardWarnProjectIds')
+    ..a<$core.int>(
+        17, _omitFieldNames ? '' : 'shardWarnChunks', $pb.PbFieldType.O3)
+    ..aOS(18, _omitFieldNames ? '' : 'vectorIndexType')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetIndexStatsResponse clone() =>
+      GetIndexStatsResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetIndexStatsResponse copyWith(
+          void Function(GetIndexStatsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetIndexStatsResponse))
+          as GetIndexStatsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetIndexStatsResponse create() => GetIndexStatsResponse._();
+  @$core.override
+  GetIndexStatsResponse createEmptyInstance() => create();
+  static $pb.PbList<GetIndexStatsResponse> createRepeated() =>
+      $pb.PbList<GetIndexStatsResponse>();
+  @$core.pragma('dart2js:noInline')
+  static GetIndexStatsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetIndexStatsResponse>(create);
+  static GetIndexStatsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get usedMemory => $_getI64(0);
+  @$pb.TagNumber(1)
+  set usedMemory($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUsedMemory() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUsedMemory() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get usedMemoryHuman => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set usedMemoryHuman($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUsedMemoryHuman() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUsedMemoryHuman() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get maxmemory => $_getI64(2);
+  @$pb.TagNumber(3)
+  set maxmemory($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMaxmemory() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMaxmemory() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get maxmemoryHuman => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set maxmemoryHuman($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasMaxmemoryHuman() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearMaxmemoryHuman() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get maxmemoryPolicy => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set maxmemoryPolicy($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMaxmemoryPolicy() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMaxmemoryPolicy() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.double get usedMemoryRatio => $_getN(5);
+  @$pb.TagNumber(6)
+  set usedMemoryRatio($core.double value) => $_setDouble(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUsedMemoryRatio() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUsedMemoryRatio() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.bool get memoryWarning => $_getBF(6);
+  @$pb.TagNumber(7)
+  set memoryWarning($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasMemoryWarning() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearMemoryWarning() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get embedModel => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set embedModel($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasEmbedModel() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearEmbedModel() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get storedEmbedModel => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set storedEmbedModel($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasStoredEmbedModel() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearStoredEmbedModel() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get embedDim => $_getIZ(9);
+  @$pb.TagNumber(10)
+  set embedDim($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasEmbedDim() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearEmbedDim() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get embedModelMismatch => $_getBF(10);
+  @$pb.TagNumber(11)
+  set embedModelMismatch($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasEmbedModelMismatch() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearEmbedModelMismatch() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.int get ragNumDocs => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set ragNumDocs($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasRagNumDocs() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearRagNumDocs() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.int get weldNumDocs => $_getIZ(12);
+  @$pb.TagNumber(13)
+  set weldNumDocs($core.int value) => $_setSignedInt32(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasWeldNumDocs() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearWeldNumDocs() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $pb.PbMap<$core.String, $core.int> get ragChunksByProject => $_getMap(13);
+
+  @$pb.TagNumber(15)
+  $pb.PbMap<$core.String, $core.int> get weldRecordsByVideo => $_getMap(14);
+
+  @$pb.TagNumber(16)
+  $pb.PbList<$core.String> get shardWarnProjectIds => $_getList(15);
+
+  @$pb.TagNumber(17)
+  $core.int get shardWarnChunks => $_getIZ(16);
+  @$pb.TagNumber(17)
+  set shardWarnChunks($core.int value) => $_setSignedInt32(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasShardWarnChunks() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearShardWarnChunks() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $core.String get vectorIndexType => $_getSZ(17);
+  @$pb.TagNumber(18)
+  set vectorIndexType($core.String value) => $_setString(17, value);
+  @$pb.TagNumber(18)
+  $core.bool hasVectorIndexType() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearVectorIndexType() => $_clearField(18);
+}
+
 /// RagService — STT TEXT segment 검색 + LLM 답변.
 ///
-/// Connect URL: {BFF_BASE_URL}/tacittag.rag.v2.RagService/{Method}
+/// Connect URL: {mediatag}/mediatag.rag.v1.RagService/{Method}
 ///
 /// REST 매핑 (welding-pose):
 ///   AskQuestion       -> POST /api/v1/rag/ask
 ///   GetSessionHistory -> GET  /api/v1/rag/sessions/{sessionId}/messages
 ///   IndexProject      -> POST /api/v1/rag/index
+///   DeleteProject     -> DELETE /api/v1/rag/projects/{projectId}
+///   GetIndexStats     -> GET /api/v1/rag/stats
 class RagServiceApi {
   final $pb.RpcClient _client;
 
@@ -823,10 +1310,23 @@ class RagServiceApi {
           'GetSessionHistory', request, GetSessionHistoryResponse());
 
   /// TEXT layer를 Redis 벡터 인덱스에 upsert. watcher 자동 인덱싱 외 수동/재빌드용.
+  /// rebuild=true 는 EMBED_MODEL(차원) 변경 후 전체 재인덱싱에만 사용.
   $async.Future<IndexProjectResponse> indexProject(
           $pb.ClientContext? ctx, IndexProjectRequest request) =>
       _client.invoke<IndexProjectResponse>(
           ctx, 'RagService', 'IndexProject', request, IndexProjectResponse());
+
+  /// tacit-tag 프로젝트 삭제 시 Redis rag_chunks + weld_segments 정리.
+  $async.Future<DeleteProjectResponse> deleteProject(
+          $pb.ClientContext? ctx, DeleteProjectRequest request) =>
+      _client.invoke<DeleteProjectResponse>(
+          ctx, 'RagService', 'DeleteProject', request, DeleteProjectResponse());
+
+  /// Redis 메모리·인덱스 문서 수·프로젝트당 청크 수.
+  $async.Future<GetIndexStatsResponse> getIndexStats(
+          $pb.ClientContext? ctx, GetIndexStatsRequest request) =>
+      _client.invoke<GetIndexStatsResponse>(
+          ctx, 'RagService', 'GetIndexStats', request, GetIndexStatsResponse());
 }
 
 const $core.bool _omitFieldNames =

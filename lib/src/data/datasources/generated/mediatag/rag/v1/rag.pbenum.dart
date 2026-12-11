@@ -1,6 +1,6 @@
 // This is a generated file - do not edit.
 //
-// Generated from tacittag/rag/v2/rag.proto.
+// Generated from mediatag/rag/v1/rag.proto.
 
 // @dart = 3.3
 

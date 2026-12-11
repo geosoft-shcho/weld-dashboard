@@ -1,0 +1,199 @@
+// ============================================================================
+// RagService - 프로젝트 TEXT layer(STT) 기반 RAG Q&A (v1)
+//
+// welding-pose REST(/api/v1/rag/*)와 1:1 매핑되는 Connect contract 초안이다.
+// mediatag가 이 계약으로 받아 RAG 서버 REST로 그대로 넘긴다(프록시) — RAG 서버는 이 이름을 모른다.
+// ============================================================================
+//
+//
+// 수정 이력:
+//   2026-06-19 · welding-pose · AskQuestion·IndexProject REST 스키마와 동기화
+//   2026-06-24 · welding-pose · session_id·GetSessionHistory 추가
+//   2026-08-12 · welding-pose · DeleteProject·GetIndexStats 추가
+//   2026-11-27 · geosoft-Server · tacittag.rag.v2 → mediatag.rag.v1(mediatag가 여는 API라 mediatag 아래로). 메시지·번호는 그대로
+// ============================================================================
+
+syntax = "proto3";
+
+package mediatag.rag.v1;
+
+option go_package = "gen/protobuf/mediatag/rag/v1;ragv1";
+
+// RagService — STT TEXT segment 검색 + LLM 답변.
+//
+// Connect URL: {mediatag}/mediatag.rag.v1.RagService/{Method}
+//
+// REST 매핑 (welding-pose):
+//   AskQuestion       -> POST /api/v1/rag/ask
+//   GetSessionHistory -> GET  /api/v1/rag/sessions/{sessionId}/messages
+//   IndexProject      -> POST /api/v1/rag/index
+//   DeleteProject     -> DELETE /api/v1/rag/projects/{projectId}
+//   GetIndexStats     -> GET /api/v1/rag/stats
+//
+service RagService {
+  // 프로젝트 TEXT layer에서 관련 구간 검색 후 LLM 답변 + citations 반환.
+  // session_id 생략 시 새 세션 생성. 동일 session_id로 후속 질문 시 LLM 컨텍스트 유지.
+  rpc AskQuestion(AskQuestionRequest) returns (AskQuestionResponse);
+
+  // 세션 대화 기록 조회. 프론트가 화면에 지난 질문·답변을 렌더링할 때 사용.
+  rpc GetSessionHistory(GetSessionHistoryRequest) returns (GetSessionHistoryResponse);
+
+  // TEXT layer를 Redis 벡터 인덱스에 upsert. watcher 자동 인덱싱 외 수동/재빌드용.
+  // rebuild=true 는 EMBED_MODEL(차원) 변경 후 전체 재인덱싱에만 사용.
+  rpc IndexProject(IndexProjectRequest) returns (IndexProjectResponse);
+
+  // tacit-tag 프로젝트 삭제 시 Redis rag_chunks + weld_segments 정리.
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
+
+  // Redis 메모리·인덱스 문서 수·프로젝트당 청크 수.
+  rpc GetIndexStats(GetIndexStatsRequest) returns (GetIndexStatsResponse);
+}
+
+// AskQuestion — 채팅 Q&A
+
+message AskQuestionRequest {
+  // 대상 프로젝트 ID (prj_*). 검색·필터 키. 권장.
+  string project_id = 1;
+
+  // 사용자 질문 (예: "용접 장면이 몇 초에 나와?").
+  string question = 2;
+
+  // 검색할 chunk 상한. 기본 5, 최대 20 (welding-pose REST와 동일).
+  int32 top_k = 3;
+
+  // legacy scope. project_id가 없을 때만 사용.
+  string media_id = 4;
+
+  // 기존 대화 세션 ID. 생략 시 새 세션 생성.
+  string session_id = 5;
+}
+
+message AskQuestionResponse {
+  // LLM이 citations 기반으로 생성한 답변.
+  string answer = 1;
+
+  // 요청과 동일한 프로젝트 ID.
+  string project_id = 2;
+
+  // 표시용 legacy ID. 검색 키는 project_id.
+  string media_id = 3;
+
+  // 근거 구간 목록. UI에서 클릭 시 start_sec/end_sec으로 video seek.
+  repeated Citation citations = 4;
+
+  // 대화 세션 ID. 후속 질문·히스토리 조회에 사용.
+  string session_id = 5;
+}
+
+// STT segment 한 구간에 대한 검색 근거.
+message Citation {
+  // 구간 시작(초). video player seek target.
+  double start_sec = 1;
+
+  // 구간 끝(초).
+  double end_sec = 2;
+
+  // 해당 구간 STT 텍스트(또는 chunk 텍스트).
+  string text = 3;
+
+  // hybrid 검색 유사도 점수 (0~1 근처).
+  double score = 4;
+
+  // TEXT layer ID (lyr_*).
+  string layer_id = 5;
+
+  // segment ID (seg_*).
+  string segment_id = 6;
+
+  // 표시용 media ID (legacy).
+  string media_id = 7;
+
+  // 비디오 전역 Asset ID(ast_*). 프레임 API 조회 키.
+  string asset_id = 8;
+
+  // 프레임 이미지 상대 경로. 예: /assets/ast_…/frame?second=312.4
+  // tacit-tag `GET /assets/{id}/frame?second=T` (설계-17). BFF public base와 결합.
+  string frame_path = 9;
+}
+
+// GetSessionHistory — 세션 대화 기록
+
+message GetSessionHistoryRequest {
+  string session_id = 1;
+}
+
+message GetSessionHistoryResponse {
+  string session_id = 1;
+  string project_id = 2;
+  repeated ChatMessage messages = 3;
+}
+
+message ChatMessage {
+  string id = 1;
+  // "user" | "assistant"
+  string role = 2;
+  string content = 3;
+  repeated Citation citations = 4;
+  // ISO8601 UTC (REST createdAt과 동일)
+  string created_at = 5;
+}
+
+// ///////////////////////////////////////////////////////////////////////////
+// IndexProject — 수동/재빌드 인덱싱
+// ///////////////////////////////////////////////////////////////////////////
+
+message IndexProjectRequest {
+  // 인덱싱 대상 프로젝트. project_id 또는 media_id 중 하나 필수.
+  string project_id = 1;
+
+  string media_id = 2;
+
+  // true면 기존 project 인덱스 삭제 후 전체 재인덱싱.
+  bool rebuild = 3;
+
+  // 아래는 welding-pose REST 고급 옵션. 일반 프론트/BFF 호출에서는 생략.
+  string text_layer = 4;
+  string project_dir = 5;
+  string data_dir = 6;
+}
+
+message IndexProjectResponse {
+  // upsert된 chunk 개수.
+  int32 indexed_chunks = 1;
+
+  string project_id = 2;
+  string media_id = 3;
+}
+
+message DeleteProjectRequest {
+  string project_id = 1;
+}
+
+message DeleteProjectResponse {
+  string project_id = 1;
+  int32 rag_chunks = 2;
+  int32 weld_records = 3;
+}
+
+message GetIndexStatsRequest {}
+
+message GetIndexStatsResponse {
+  int64 used_memory = 1;
+  string used_memory_human = 2;
+  int64 maxmemory = 3;
+  string maxmemory_human = 4;
+  string maxmemory_policy = 5;
+  double used_memory_ratio = 6;
+  bool memory_warning = 7;
+  string embed_model = 8;
+  string stored_embed_model = 9;
+  int32 embed_dim = 10;
+  bool embed_model_mismatch = 11;
+  int32 rag_num_docs = 12;
+  int32 weld_num_docs = 13;
+  map<string, int32> rag_chunks_by_project = 14;
+  map<string, int32> weld_records_by_video = 15;
+  repeated string shard_warn_project_ids = 16;
+  int32 shard_warn_chunks = 17;
+  string vector_index_type = 18;
+}
