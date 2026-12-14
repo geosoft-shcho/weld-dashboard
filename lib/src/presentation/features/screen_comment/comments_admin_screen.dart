@@ -8,6 +8,7 @@ import '../../core/widgets/author_display.dart';
 import '../../core/widgets/catalog_lookup_table.dart';
 import '../../navigation/app_coordinator.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
+import 'comment_origin_badge.dart';
 import 'screen_comment_binder.dart';
 import 'screen_comment_session.dart';
 
@@ -202,8 +203,8 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
       body: viewModel.isLoading && comments.isEmpty
           ? const Center(child: ProgressRing())
           : CatalogLookupTable(
-        headers: const ['ID', '내용', '답글', '화면', '작성자', '생성'],
-        columnFlexes: const [7, 36, 6, 9, 11, 13],
+        headers: const ['ID', '내용', '답글', '화면', '작성자', '출처', '생성'],
+        columnFlexes: const [7, 32, 6, 9, 10, 8, 12],
         leadingHeader: Checkbox(
           checked: allChecked,
           onChanged: selectableIds.isEmpty || _isDeletingSelected
@@ -227,6 +228,16 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
         onRowTap: (index) => context
             .read<AppCoordinator>()
             .didTapOpenCommentDetail(comments[index].commentId),
+        cellBuilder: (context, rowIndex, columnIndex) {
+          if (columnIndex != 5) {
+            return null;
+          }
+          final label = comments[rowIndex].originDisplayLabel;
+          if (label.isEmpty) {
+            return null;
+          }
+          return CommentOriginBadge(label: label);
+        },
         rows: [
           for (final comment in comments)
             [
@@ -234,7 +245,10 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
               comment.displayBody,
               '${comment.replyCount}',
               comment.contextScreen.isEmpty ? '—' : comment.contextScreen,
-              authorDisplayLabel(comment.createdByDisplayName),
+              authorDisplayLabel(comment.displayAuthorLabel),
+              comment.originDisplayLabel.isEmpty
+                  ? '—'
+                  : comment.originDisplayLabel,
               DashboardFormatters.dateTime(comment.createdAt),
             ],
         ],

@@ -131,6 +131,7 @@ class CatalogLookupTable extends StatefulWidget {
     this.actionsBuilder,
     this.leadingHeader,
     this.leadingBuilder,
+    this.cellBuilder,
   });
 
   final List<String> headers;
@@ -150,6 +151,10 @@ class CatalogLookupTable extends StatefulWidget {
   /// 열 너비는 flex가 아니라 헤더·행 공통 고정 슬롯이다.
   final Widget? leadingHeader;
   final Widget? Function(BuildContext context, int index)? leadingBuilder;
+
+  /// non-null이면 해당 셀은 문자열 대신 이 위젯을 쓴다(헤더 제외).
+  final Widget? Function(BuildContext context, int rowIndex, int columnIndex)?
+  cellBuilder;
 
   @override
   State<CatalogLookupTable> createState() => _CatalogLookupTableState();
@@ -268,6 +273,13 @@ class _CatalogLookupTableState extends State<CatalogLookupTable> {
                           : () => widget.onRowTap!(index),
                       leading: leading,
                       actions: actions,
+                      cellBuilder: widget.cellBuilder == null
+                          ? null
+                          : (columnIndex) => widget.cellBuilder!(
+                              context,
+                              index,
+                              columnIndex,
+                            ),
                     ),
                   );
                 },
@@ -288,6 +300,7 @@ class _LookupRow extends StatelessWidget {
     this.leading,
     this.actions,
     this.actionsHeader,
+    this.cellBuilder,
   });
 
   static const double _leadingSlotWidth = 32;
@@ -299,6 +312,7 @@ class _LookupRow extends StatelessWidget {
   final Widget? leading;
   final Widget? actions;
   final String? actionsHeader;
+  final Widget? Function(int columnIndex)? cellBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -318,15 +332,7 @@ class _LookupRow extends StatelessWidget {
         for (var index = 0; index < cells.length; index++)
           Expanded(
             flex: index < flexes.length ? flexes[index] : 1,
-            child: Text(
-              cells[index].isEmpty ? '—' : cells[index],
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isHeader ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
+            child: _cellAt(index),
           ),
       ],
     );
@@ -370,6 +376,25 @@ class _LookupRow extends StatelessWidget {
             if (showActions) _actionsCell(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _cellAt(int index) {
+    final custom = isHeader ? null : cellBuilder?.call(index);
+    if (custom != null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: custom,
+      );
+    }
+    return Text(
+      cells[index].isEmpty ? '—' : cells[index],
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: isHeader ? FontWeight.w600 : FontWeight.w400,
       ),
     );
   }

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart'
     show InputDecoration, OutlineInputBorder, TextField;
 import 'package:provider/provider.dart';
 
+import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
+import '../../../domain/use_cases/label_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
@@ -12,9 +14,10 @@ import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
 import '../auth/auth_session_view_model.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
+import 'comment_origin_badge.dart';
 import 'text_screen_comment_dialog.dart';
 
-/// 내용·작성자·수정자만 보이는 댓글 목록 + 코멘트 등록.
+/// 내용·작성자·수정자·라벨·출처가 보이는 댓글 목록 + 코멘트 등록.
 /// 멀티모달 사이드(재생·STT)용 [ScreenCommentList]와 분리한다.
 class SimpleScreenCommentPanel extends StatelessWidget {
   const SimpleScreenCommentPanel({
@@ -99,6 +102,14 @@ class _SimpleScreenCommentPanelBody extends StatefulWidget {
 
 class _SimpleScreenCommentPanelBodyState
     extends State<_SimpleScreenCommentPanelBody> {
+  List<LabelNode> _labelRoots = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLabels();
+  }
+
   @override
   void didUpdateWidget(covariant _SimpleScreenCommentPanelBody oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -109,6 +120,22 @@ class _SimpleScreenCommentPanelBodyState
         }
         context.read<ScreenCommentListViewModel>().loadComments();
       });
+    }
+  }
+
+  Future<void> _loadLabels() async {
+    try {
+      final roots = await locator<LabelUseCase>().listLabels(
+        includeDeprecated: true,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _labelRoots = roots;
+      });
+    } catch (_) {
+      // 라벨 조회 실패 시에도 목록은 표시.
     }
   }
 
@@ -140,6 +167,7 @@ class _SimpleScreenCommentPanelBodyState
               final comment = comments[index];
               return _SimpleCommentRow(
                 comment: comment,
+                labelRoots: _labelRoots,
                 canManage:
                     !widget.readOnly && comment.isOwnedByAccount(accountId),
                 isBusy: viewModel.isBusy(comment.commentId),
@@ -188,6 +216,7 @@ class _SimpleScreenCommentPanelBodyState
 class _SimpleCommentRow extends StatefulWidget {
   const _SimpleCommentRow({
     required this.comment,
+    required this.labelRoots,
     required this.canManage,
     required this.isBusy,
     required this.failureText,
@@ -195,6 +224,7 @@ class _SimpleCommentRow extends StatefulWidget {
   });
 
   final ScreenComment comment;
+  final List<LabelNode> labelRoots;
   final bool canManage;
   final bool isBusy;
   final String failureText;
@@ -273,11 +303,24 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
     );
   }
 
+  String _labelNameFor(String labelValueId) {
+    if (labelValueId.isEmpty) {
+      return '';
+    }
+    final path = labelPathFrom(widget.labelRoots, labelValueId);
+    if (path.isNotEmpty) {
+      return path;
+    }
+    return '#$labelValueId';
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = widget.comment.displayBody;
-    final author = authorDisplayLabel(widget.comment.createdByDisplayName);
+    final author = authorDisplayLabel(widget.comment.displayAuthorLabel);
     final editor = authorDisplayLabel(widget.comment.updatedByDisplayName);
+    final labelName = _labelNameFor(widget.comment.labelValueId);
+    final originLabel = widget.comment.originDisplayLabel;
     final row = DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFF3E424A)),
@@ -384,33 +427,56 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                 ],
               ),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  [
-                    if (widget.comment.commentId.isNotEmpty)
-                      '#${widget.comment.commentId}',
-                    '작성자 $author',
-                    '수정자 $editor',
-                    if (widget.comment.createdAt != null)
-                      DashboardFormatters.dateTime(widget.comment.createdAt),
-                    if (widget.comment.replyCount > 0)
-                      '답글 ${widget.comment.replyCount}개',
-                    if (widget.comment.isDeleted) '삭제됨',
-                  ].join(' · '),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.INK.withValues(alpha: 0.65),
-                  ),
+            Text.rich(
+              TextSpan(
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppTheme.INK.withValues(alpha: 0.65),
                 ),
-                if (widget.comment.sttLabel.isNotEmpty &&
-                    widget.comment.sttLabel != '없음')
-                  _SttStatusBadge(label: widget.comment.sttLabel),
-              ],
+                children: [
+                  TextSpan(
+                    text: [
+                      if (widget.comment.commentId.isNotEmpty)
+                        '#${widget.comment.commentId}',
+                      '작성자 $author',
+                      '수정자 $editor',
+                      if (widget.comment.createdAt != null)
+                        DashboardFormatters.dateTime(
+                          widget.comment.createdAt,
+                        ),
+                      if (widget.comment.replyCount > 0)
+                        '답글 ${widget.comment.replyCount}개',
+                      if (widget.comment.isDeleted) '삭제됨',
+                    ].join(' · '),
+                  ),
+                  if (labelName.isNotEmpty)
+                    TextSpan(
+                      text: ' · $labelName',
+                      style: const TextStyle(
+                        color: AppTheme.ACCENT_STEEL,
+                      ),
+                    ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
+            if (originLabel.isNotEmpty ||
+                (widget.comment.sttLabel.isNotEmpty &&
+                    widget.comment.sttLabel != '없음')) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  if (originLabel.isNotEmpty)
+                    CommentOriginBadge(label: originLabel),
+                  if (widget.comment.sttLabel.isNotEmpty &&
+                      widget.comment.sttLabel != '없음')
+                    _SttStatusBadge(label: widget.comment.sttLabel),
+                ],
+              ),
+            ],
             if (_hasRelatedAssets(widget.comment)) ...[
               const SizedBox(height: 6),
               Wrap(

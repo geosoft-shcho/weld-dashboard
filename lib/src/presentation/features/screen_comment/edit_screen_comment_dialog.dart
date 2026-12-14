@@ -1,59 +1,159 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/material.dart'
-    show InputDecoration, OutlineInputBorder, TextField;
+    show InputDecoration, OutlineInputBorder, TextField, WidgetsBinding;
+import 'package:provider/provider.dart';
 
+import '../../../domain/entities/auth_user.dart';
 import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/use_cases/label_use_case.dart';
+import '../../../domain/use_cases/list_assignable_authors_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/waveform_material_scope.dart';
+import '../auth/auth_session_view_model.dart';
 
-typedef ScreenCommentEditResult = ({String body, String labelValueId});
+typedef ScreenCommentEditResult = ({
+  String body,
+  String labelValueId,
+  String? authorAccountId,
+});
 
-/// 코멘트 수정 Dialog. 확정된 body와 labelValueId를 돌려주고, 저장 API는 호출하지 않는다.
+/// 코멘트 수정 Dialog. 확정된 값을 돌려주고, 저장 API는 호출하지 않는다.
 Future<ScreenCommentEditResult?> showEditScreenCommentDialog(
   BuildContext context,
   ScreenComment comment, {
   bool allowLabel = false,
 }) {
+  final authorId = comment.authorAccountId != 0
+      ? comment.authorAccountId
+      : comment.createdByAccountId;
+  final parts = <String>[
+    if (comment.commentId.isNotEmpty) 'ID ${comment.commentId}',
+    if (comment.contextScreen.isNotEmpty) '화면: ${comment.contextScreen}',
+    if (comment.contextMediaAssetId.isNotEmpty)
+      '파일 ${comment.contextMediaAssetId}',
+    '작성자 ${authorDisplayLabel(comment.displayAuthorLabel)}',
+    if (comment.originDisplayLabel.isNotEmpty) comment.originDisplayLabel,
+  ];
+  return showScreenCommentFormDialog(
+    context,
+    title: '코멘트 수정',
+    initialBody: comment.body,
+    initialLabelValueId: comment.labelValueId,
+    initialAuthorAccountId: authorId == 0 ? '' : '$authorId',
+    allowLabel: allowLabel,
+    contextHint: parts.join(' · '),
+    isAutoBodyLocked: comment.isAutoOrigin,
+    requireBody: true,
+    returnAuthorOnlyIfChanged: true,
+  );
+}
+
+/// 답글 작성 Dialog. 확정된 값을 돌려주고, 등록 API는 호출하지 않는다.
+Future<ScreenCommentEditResult?> showComposeReplyDialog(
+  BuildContext context, {
+  String? contextHint,
+  String title = '답글 쓰기',
+}) {
+  return showScreenCommentFormDialog(
+    context,
+    title: title,
+    initialBody: '',
+    initialLabelValueId: '',
+    initialAuthorAccountId: '',
+    allowLabel: true,
+    contextHint: contextHint ?? '',
+    isAutoBodyLocked: false,
+    requireBody: true,
+    returnAuthorOnlyIfChanged: false,
+    preferSelfAuthorDefault: true,
+  );
+}
+
+/// 라벨·작성자·본문 공용 폼. 확정된 값을 돌려주고, API는 호출하지 않는다.
+Future<ScreenCommentEditResult?> showScreenCommentFormDialog(
+  BuildContext context, {
+  required String title,
+  String initialBody = '',
+  String initialLabelValueId = '',
+  String initialAuthorAccountId = '',
+  bool allowLabel = false,
+  String contextHint = '',
+  bool isAutoBodyLocked = false,
+  bool requireBody = true,
+  bool returnAuthorOnlyIfChanged = true,
+  bool preferSelfAuthorDefault = false,
+}) {
   return showDialog<ScreenCommentEditResult>(
     context: context,
-    builder: (_) => _EditScreenCommentDialog(
-      comment: comment,
+    builder: (_) => _ScreenCommentFormDialog(
+      title: title,
+      initialBody: initialBody,
+      initialLabelValueId: initialLabelValueId,
+      initialAuthorAccountId: initialAuthorAccountId,
       allowLabel: allowLabel,
+      contextHint: contextHint,
+      isAutoBodyLocked: isAutoBodyLocked,
+      requireBody: requireBody,
+      returnAuthorOnlyIfChanged: returnAuthorOnlyIfChanged,
+      preferSelfAuthorDefault: preferSelfAuthorDefault,
     ),
   );
 }
 
-class _EditScreenCommentDialog extends StatefulWidget {
-  const _EditScreenCommentDialog({
-    required this.comment,
+class _ScreenCommentFormDialog extends StatefulWidget {
+  const _ScreenCommentFormDialog({
+    required this.title,
+    required this.initialBody,
+    required this.initialLabelValueId,
+    required this.initialAuthorAccountId,
     required this.allowLabel,
+    required this.contextHint,
+    required this.isAutoBodyLocked,
+    required this.requireBody,
+    required this.returnAuthorOnlyIfChanged,
+    required this.preferSelfAuthorDefault,
   });
 
-  final ScreenComment comment;
+  final String title;
+  final String initialBody;
+  final String initialLabelValueId;
+  final String initialAuthorAccountId;
   final bool allowLabel;
+  final String contextHint;
+  final bool isAutoBodyLocked;
+  final bool requireBody;
+  final bool returnAuthorOnlyIfChanged;
+  final bool preferSelfAuthorDefault;
 
   @override
-  State<_EditScreenCommentDialog> createState() =>
-      _EditScreenCommentDialogState();
+  State<_ScreenCommentFormDialog> createState() =>
+      _ScreenCommentFormDialogState();
 }
 
-class _EditScreenCommentDialogState extends State<_EditScreenCommentDialog> {
+class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
   late final TextEditingController _bodyController;
   List<({LabelNode node, String path})> _labelOptions = const [];
+  List<AssignableAuthor> _authors = const [];
   String _selectedLabelValueId = '';
+  String _selectedAuthorAccountId = '';
+  String _initialAuthorAccountId = '';
   String _errorText = '';
 
   @override
   void initState() {
     super.initState();
-    _bodyController = TextEditingController(text: widget.comment.body);
-    _selectedLabelValueId = widget.comment.labelValueId;
+    _bodyController = TextEditingController(text: widget.initialBody);
+    _selectedLabelValueId = widget.initialLabelValueId;
+    _initialAuthorAccountId = widget.initialAuthorAccountId;
+    _selectedAuthorAccountId = widget.initialAuthorAccountId;
     if (widget.allowLabel) {
       _loadLabels();
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadAuthorsIfAllowed();
+    });
   }
 
   Future<void> _loadLabels() async {
@@ -68,14 +168,43 @@ class _EditScreenCommentDialogState extends State<_EditScreenCommentDialog> {
       final visible = [
         for (final item in flat)
           if (!item.node.deprecated ||
-              item.node.valueId == widget.comment.labelValueId)
+              item.node.valueId == widget.initialLabelValueId)
             item,
       ];
       setState(() {
         _labelOptions = visible;
       });
     } catch (_) {
-      // 라벨 조회 실패 시에도 글 수정은 유지.
+      // 라벨 조회 실패 시에도 글 입력은 유지.
+    }
+  }
+
+  Future<void> _loadAuthorsIfAllowed() async {
+    if (!mounted) {
+      return;
+    }
+    final session = context.read<AuthSessionViewModel>();
+    if (session.user?.hasCommentAuthor != true) {
+      return;
+    }
+    try {
+      final authors = await locator<ListAssignableAuthorsUseCase>().execute();
+      if (!mounted) {
+        return;
+      }
+      final selfId = session.user?.accountId ?? 0;
+      final selfAccountId = selfId == 0 ? '' : '$selfId';
+      setState(() {
+        _authors = authors;
+        if (widget.preferSelfAuthorDefault &&
+            _selectedAuthorAccountId.isEmpty &&
+            selfAccountId.isNotEmpty) {
+          _selectedAuthorAccountId = selfAccountId;
+          _initialAuthorAccountId = selfAccountId;
+        }
+      });
+    } catch (_) {
+      // 작성자 목록 실패 시 지정 UI만 숨긴다.
     }
   }
 
@@ -87,28 +216,27 @@ class _EditScreenCommentDialogState extends State<_EditScreenCommentDialog> {
 
   void _didTapSave() {
     final body = _bodyController.text.trim();
-    if (body.isEmpty) {
+    if (widget.requireBody && !widget.isAutoBodyLocked && body.isEmpty) {
       setState(() {
         _errorText = '글을 입력하세요.';
       });
       return;
     }
+    final String? authorAccountId;
+    if (_authors.isEmpty) {
+      authorAccountId = null;
+    } else if (widget.returnAuthorOnlyIfChanged) {
+      authorAccountId = _selectedAuthorAccountId != _initialAuthorAccountId
+          ? _selectedAuthorAccountId
+          : null;
+    } else {
+      authorAccountId = _selectedAuthorAccountId;
+    }
     Navigator.of(context).pop((
-      body: body,
+      body: widget.isAutoBodyLocked ? widget.initialBody : body,
       labelValueId: _selectedLabelValueId,
+      authorAccountId: authorAccountId,
     ));
-  }
-
-  String _contextHint() {
-    final comment = widget.comment;
-    final parts = <String>[
-      if (comment.commentId.isNotEmpty) 'ID ${comment.commentId}',
-      if (comment.contextScreen.isNotEmpty) '화면: ${comment.contextScreen}',
-      if (comment.contextMediaAssetId.isNotEmpty)
-        '파일 ${comment.contextMediaAssetId}',
-      '작성자 ${authorDisplayLabel(comment.createdByDisplayName)}',
-    ];
-    return parts.join(' · ');
   }
 
   @override
@@ -120,67 +248,116 @@ class _EditScreenCommentDialogState extends State<_EditScreenCommentDialog> {
         );
     final comboValue = hasSelected ? _selectedLabelValueId : '';
     return ContentDialog(
-      title: const Text('코멘트 수정'),
-      constraints: const BoxConstraints(maxWidth: 720),
+      title: Text(widget.title),
+      constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
       content: SizedBox(
         width: 720,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_contextHint(), style: const TextStyle(fontSize: 12)),
-            if (widget.allowLabel) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Text('라벨', style: TextStyle(fontSize: 12)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ComboBox<String>(
-                      isExpanded: true,
-                      value: comboValue,
-                      items: [
-                        const ComboBoxItem<String>(
-                          value: '',
-                          child: Text('선택 안 함'),
-                        ),
-                        for (final item in _labelOptions)
-                          ComboBoxItem<String>(
-                            value: item.node.valueId,
-                            child: Text(
-                              item.node.deprecated
-                                  ? '${item.path} (숨김)'
-                                  : item.path,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+        height: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.contextHint.isNotEmpty)
+                Text(widget.contextHint, style: const TextStyle(fontSize: 12)),
+              if (widget.isAutoBodyLocked) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'AI가 만든 코멘트의 글은 고칠 수 없습니다. 라벨·작성자만 바꾸거나 답글로 남겨 주세요.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+              if (widget.allowLabel) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text('라벨', style: TextStyle(fontSize: 12)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ComboBox<String>(
+                        isExpanded: true,
+                        value: comboValue,
+                        items: [
+                          const ComboBoxItem<String>(
+                            value: '',
+                            child: Text('선택 안 함'),
                           ),
-                      ],
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedLabelValueId = value ?? '';
-                        });
-                      },
+                          for (final item in _labelOptions)
+                            ComboBoxItem<String>(
+                              value: item.node.valueId,
+                              child: Text(
+                                item.node.deprecated
+                                    ? '${item.path} (숨김)'
+                                    : item.path,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedLabelValueId = value ?? '';
+                          });
+                        },
+                      ),
                     ),
+                  ],
+                ),
+              ],
+              if (_authors.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text('작성자', style: TextStyle(fontSize: 12)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ComboBox<String>(
+                        isExpanded: true,
+                        value: _selectedAuthorAccountId,
+                        items: [
+                          for (final author in _authors)
+                            ComboBoxItem<String>(
+                              value: '${author.accountId}',
+                              child: Text(
+                                author.displayName.trim().isEmpty
+                                    ? '${author.accountId}'
+                                    : author.displayName,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedAuthorAccountId = value ?? '';
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              WaveformMaterialScope(
+                child: TextField(
+                  controller: _bodyController,
+                  maxLines: 10,
+                  enabled: !widget.isAutoBodyLocked,
+                  decoration: InputDecoration(
+                    hintText: widget.isAutoBodyLocked
+                        ? 'AI 코멘트 글은 수정할 수 없습니다'
+                        : '내용을 입력하세요',
+                    border: const OutlineInputBorder(),
                   ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 12),
-            WaveformMaterialScope(
-              child: TextField(
-                controller: _bodyController,
-                maxLines: 16,
-                decoration: const InputDecoration(
-                  hintText: '내용을 입력하세요',
-                  border: OutlineInputBorder(),
                 ),
               ),
-            ),
-            if (_errorText.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(_errorText, style: TextStyle(color: Colors.red)),
+              if (_errorText.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _errorText,
+                  style: TextStyle(color: Colors.red.normal, fontSize: 12),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       actions: [
@@ -188,10 +365,7 @@ class _EditScreenCommentDialogState extends State<_EditScreenCommentDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('취소'),
         ),
-        FilledButton(
-          onPressed: _didTapSave,
-          child: const Text('저장'),
-        ),
+        FilledButton(onPressed: _didTapSave, child: const Text('저장')),
       ],
     );
   }

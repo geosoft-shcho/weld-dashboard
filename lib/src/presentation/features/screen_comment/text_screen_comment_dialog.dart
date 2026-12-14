@@ -1,19 +1,22 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart'
-    show InputDecoration, OutlineInputBorder, TextField;
+    show InputDecoration, OutlineInputBorder, TextField, WidgetsBinding;
 import 'package:provider/provider.dart';
 
 import '../../../domain/entities/asset_upload.dart';
+import '../../../domain/entities/auth_user.dart';
 import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
 import '../../../domain/use_cases/create_screen_comment_use_case.dart';
 import '../../../domain/use_cases/label_use_case.dart';
+import '../../../domain/use_cases/list_assignable_authors_use_case.dart';
 import '../../../domain/use_cases/update_screen_comment_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
+import '../auth/auth_session_view_model.dart';
 import 'screen_comment_session.dart';
 
 Future<bool> showTextScreenCommentDialog(BuildContext context) {
@@ -57,7 +60,9 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
   late final TextEditingController _bodyController;
   late final DateTime _startedAt;
   List<({LabelNode node, String path})> _labelOptions = const [];
+  List<AssignableAuthor> _authors = const [];
   String _selectedLabelValueId = '';
+  String _selectedAuthorAccountId = '';
   bool _isSaving = false;
   String _errorText = '';
   String _statusText = '';
@@ -72,6 +77,9 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
     );
     _startedAt = DateTime.now();
     _loadLabels();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadAuthorsIfAllowed();
+    });
   }
 
   Future<void> _loadLabels() async {
@@ -85,6 +93,29 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
       });
     } catch (_) {
       // 라벨 조회 실패 시에도 코멘트 등록은 유지.
+    }
+  }
+
+  Future<void> _loadAuthorsIfAllowed() async {
+    if (!mounted) {
+      return;
+    }
+    final session = context.read<AuthSessionViewModel>();
+    if (session.user?.hasCommentAuthor != true) {
+      return;
+    }
+    try {
+      final authors = await locator<ListAssignableAuthorsUseCase>().execute();
+      if (!mounted) {
+        return;
+      }
+      final selfId = session.user?.accountId ?? 0;
+      setState(() {
+        _authors = authors;
+        _selectedAuthorAccountId = selfId == 0 ? '' : '$selfId';
+      });
+    } catch (_) {
+      // 작성자 목록 실패 시 지정 UI만 숨긴다.
     }
   }
 
@@ -109,11 +140,18 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
     });
     try {
       if (_isLinkedToRecording) {
+        final mask = <String>['body', 'label_value_id'];
+        final authorId =
+            _authors.isNotEmpty ? _selectedAuthorAccountId : '';
+        if (authorId.isNotEmpty) {
+          mask.add('author_account_id');
+        }
         await locator<UpdateScreenCommentUseCase>().execute(
           commentId: widget.commentId,
           body: body,
           labelValueId: _selectedLabelValueId,
-          updateMask: const ['body', 'label_value_id'],
+          authorAccountId: authorId.isEmpty ? null : authorId,
+          updateMask: mask,
         );
         if (!mounted) {
           return;
@@ -136,6 +174,8 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         context: widget.session.takeContext(),
         targets: widget.session.takeTargets(),
         labelValueId: _selectedLabelValueId,
+        authorAccountId:
+            _authors.isEmpty ? '' : _selectedAuthorAccountId,
       );
       if (!mounted) {
         return;
@@ -404,6 +444,47 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                                   ),
                                 ],
                               ),
+                              if (_authors.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Text(
+                                      '작성자',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ComboBox<String>(
+                                        isExpanded: true,
+                                        value: _selectedAuthorAccountId,
+                                        items: [
+                                          for (final author in _authors)
+                                            ComboBoxItem<String>(
+                                              value: '${author.accountId}',
+                                              child: Text(
+                                                author.displayName
+                                                        .trim()
+                                                        .isEmpty
+                                                    ? '${author.accountId}'
+                                                    : author.displayName,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                        ],
+                                        onChanged: _isSaving
+                                            ? null
+                                            : (value) {
+                                                setState(() {
+                                                  _selectedAuthorAccountId =
+                                                      value ?? '';
+                                                });
+                                              },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               const SizedBox(height: 8),
                               Expanded(
                                 child: WaveformMaterialScope(
