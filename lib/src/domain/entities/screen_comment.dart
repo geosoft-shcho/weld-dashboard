@@ -115,6 +115,12 @@ class ScreenCommentPlacement {
   final int timelineEndNs;
 }
 
+enum ScreenCommentOrigin {
+  unspecified,
+  manual,
+  auto,
+}
+
 class ScreenComment {
   const ScreenComment({
     required this.commentId,
@@ -132,6 +138,11 @@ class ScreenComment {
     this.updatedByDisplayName = '',
     this.createdByAccountId = 0,
     this.updatedByAccountId = 0,
+    this.authorDisplayName = '',
+    this.authorAccountId = 0,
+    this.origin = ScreenCommentOrigin.unspecified,
+    this.runId = '',
+    this.externalId = '',
     this.contextScreen = '',
     this.contextMediaAssetId = '',
     this.chartKind = '',
@@ -164,6 +175,12 @@ class ScreenComment {
   final String updatedByDisplayName;
   final int createdByAccountId;
   final int updatedByAccountId;
+  /// 화면에 보일 작성자. 비어 있으면 createdBy를 쓴다.
+  final String authorDisplayName;
+  final int authorAccountId;
+  final ScreenCommentOrigin origin;
+  final String runId;
+  final String externalId;
   final String contextScreen;
   final String contextMediaAssetId;
   /// context view.chart.kind (예: timeseries).
@@ -186,6 +203,40 @@ class ScreenComment {
   bool get isDeleted => deletedAt != null;
 
   bool get canPlay => playClipId.isNotEmpty || videoAssetId.isNotEmpty;
+
+  bool get isAutoOrigin => origin == ScreenCommentOrigin.auto;
+
+  /// author 우선. accountId가 createdBy와 다르면 "이름 (입력: 입력자)".
+  String get displayAuthorLabel {
+    final authorName = authorDisplayName.trim().isNotEmpty
+        ? authorDisplayName.trim()
+        : createdByDisplayName.trim();
+    final authorId = authorAccountId != 0
+        ? authorAccountId
+        : createdByAccountId;
+    if (authorId != 0 &&
+        createdByAccountId != 0 &&
+        authorId != createdByAccountId) {
+      final inputName = createdByDisplayName.trim().isNotEmpty
+          ? createdByDisplayName.trim()
+          : '알 수 없음';
+      final shown = authorName.isNotEmpty ? authorName : '알 수 없음';
+      return '$shown (입력: $inputName)';
+    }
+    return authorName;
+  }
+
+  /// AUTO + updatedBy 없음 → AI, AUTO + updatedBy → AI · 사람 수정, MANUAL → 사람.
+  String get originDisplayLabel {
+    switch (origin) {
+      case ScreenCommentOrigin.auto:
+        return updatedByAccountId == 0 ? 'AI' : 'AI · 사람 수정';
+      case ScreenCommentOrigin.manual:
+        return '사람';
+      case ScreenCommentOrigin.unspecified:
+        return '';
+    }
+  }
 
   /// 표시용 본문. soft-delete면 고정 문구, notes typed가 있으면 이어서, 없으면 body.
   String get displayBody {

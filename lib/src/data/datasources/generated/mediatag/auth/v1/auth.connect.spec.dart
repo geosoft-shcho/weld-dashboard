@@ -42,6 +42,14 @@ abstract final class AuthService {
     mediatagauthv1auth.ChangePasswordRequest.new,
     mediatagauthv1auth.ChangePasswordResponse.new,
   );
+
+  /// 코멘트 작성자로 지정할 수 있는 계정(막힌 계정 제외), 이름 순. comment.author 권한이 있어야 한다 — 번호와 이름만 준다.
+  static const listAssignableAuthors = connect.Spec(
+    '/$name/ListAssignableAuthors',
+    connect.StreamType.unary,
+    mediatagauthv1auth.ListAssignableAuthorsRequest.new,
+    mediatagauthv1auth.ListAssignableAuthorsResponse.new,
+  );
 }
 /// 계정 · 역할 관리 — account.manage 권한이 있어야 부를 수 있다.
 abstract final class AccountService {

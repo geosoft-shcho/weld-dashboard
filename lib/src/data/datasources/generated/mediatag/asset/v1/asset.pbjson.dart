@@ -63,6 +63,21 @@ final $typed_data.Uint8List duplicateDecisionDescriptor = $convert.base64Decode(
     'IdChlEVVBMSUNBVEVfREVDSVNJT05fTUVSR0VEEAESJAogRFVQTElDQVRFX0RFQ0lTSU9OX0tF'
     'RVBfU0VQQVJBVEUQAg==');
 
+@$core.Deprecated('Use commentOriginDescriptor instead')
+const CommentOrigin$json = {
+  '1': 'CommentOrigin',
+  '2': [
+    {'1': 'COMMENT_ORIGIN_UNSPECIFIED', '2': 0},
+    {'1': 'COMMENT_ORIGIN_MANUAL', '2': 1},
+    {'1': 'COMMENT_ORIGIN_AUTO', '2': 2},
+  ],
+};
+
+/// Descriptor for `CommentOrigin`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List commentOriginDescriptor = $convert.base64Decode(
+    'Cg1Db21tZW50T3JpZ2luEh4KGkNPTU1FTlRfT1JJR0lOX1VOU1BFQ0lGSUVEEAASGQoVQ09NTU'
+    'VOVF9PUklHSU5fTUFOVUFMEAESFwoTQ09NTUVOVF9PUklHSU5fQVVUTxAC');
+
 @$core.Deprecated('Use assetDescriptor instead')
 const Asset$json = {
   '1': 'Asset',
@@ -1045,6 +1060,24 @@ const Comment$json = {
       '6': '.mediatag.asset.v1.CommentPlacement',
       '10': 'placements'
     },
+    {
+      '1': 'origin',
+      '3': 22,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.asset.v1.CommentOrigin',
+      '10': 'origin'
+    },
+    {'1': 'run_id', '3': 23, '4': 1, '5': 3, '10': 'runId'},
+    {'1': 'external_id', '3': 24, '4': 1, '5': 9, '10': 'externalId'},
+    {
+      '1': 'author',
+      '3': 25,
+      '4': 1,
+      '5': 11,
+      '6': '.mediatag.auth.v1.Author',
+      '10': 'author'
+    },
     {'1': 'label_value_id', '3': 21, '4': 1, '5': 3, '10': 'labelValueId'},
   ],
 };
@@ -1067,8 +1100,11 @@ final $typed_data.Uint8List commentDescriptor = $convert.base64Decode(
     'FyZ2V0cxIqChFwYXJlbnRfY29tbWVudF9pZBgRIAEoA1IPcGFyZW50Q29tbWVudElkEh8KC3Jl'
     'cGx5X2NvdW50GBIgASgFUgpyZXBseUNvdW50EjkKCmRlbGV0ZWRfYXQYEyABKAsyGi5nb29nbG'
     'UucHJvdG9idWYuVGltZXN0YW1wUglkZWxldGVkQXQSQwoKcGxhY2VtZW50cxgUIAMoCzIjLm1l'
-    'ZGlhdGFnLmFzc2V0LnYxLkNvbW1lbnRQbGFjZW1lbnRSCnBsYWNlbWVudHMSJAoObGFiZWxfdm'
-    'FsdWVfaWQYFSABKANSDGxhYmVsVmFsdWVJZA==');
+    'ZGlhdGFnLmFzc2V0LnYxLkNvbW1lbnRQbGFjZW1lbnRSCnBsYWNlbWVudHMSOAoGb3JpZ2luGB'
+    'YgASgOMiAubWVkaWF0YWcuYXNzZXQudjEuQ29tbWVudE9yaWdpblIGb3JpZ2luEhUKBnJ1bl9p'
+    'ZBgXIAEoA1IFcnVuSWQSHwoLZXh0ZXJuYWxfaWQYGCABKAlSCmV4dGVybmFsSWQSMAoGYXV0aG'
+    '9yGBkgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSBmF1dGhvchIkCg5sYWJlbF92YWx1'
+    'ZV9pZBgVIAEoA1IMbGFiZWxWYWx1ZUlk');
 
 @$core.Deprecated('Use commentNoteDescriptor instead')
 const CommentNote$json = {
@@ -1307,6 +1343,13 @@ const CreateCommentRequest$json = {
       '10': 'parentCommentId'
     },
     {'1': 'label_value_id', '3': 11, '4': 1, '5': 3, '10': 'labelValueId'},
+    {
+      '1': 'author_account_id',
+      '3': 12,
+      '4': 1,
+      '5': 3,
+      '10': 'authorAccountId'
+    },
   ],
 };
 
@@ -1320,7 +1363,8 @@ final $typed_data.Uint8List createCommentRequestDescriptor = $convert.base64Deco
     'F0EjQKBW5vdGVzGAggAygLMh4ubWVkaWF0YWcuYXNzZXQudjEuQ29tbWVudE5vdGVSBW5vdGVz'
     'EjoKB3RhcmdldHMYCSADKAsyIC5tZWRpYXRhZy5hc3NldC52MS5Db21tZW50VGFyZ2V0Ugd0YX'
     'JnZXRzEioKEXBhcmVudF9jb21tZW50X2lkGAogASgDUg9wYXJlbnRDb21tZW50SWQSJAoObGFi'
-    'ZWxfdmFsdWVfaWQYCyABKANSDGxhYmVsVmFsdWVJZA==');
+    'ZWxfdmFsdWVfaWQYCyABKANSDGxhYmVsVmFsdWVJZBIqChFhdXRob3JfYWNjb3VudF9pZBgMIA'
+    'EoA1IPYXV0aG9yQWNjb3VudElk');
 
 @$core.Deprecated('Use createCommentResponseDescriptor instead')
 const CreateCommentResponse$json = {
@@ -1381,6 +1425,7 @@ const UpdateCommentRequest$json = {
       '6': '.google.protobuf.FieldMask',
       '10': 'updateMask'
     },
+    {'1': 'author_account_id', '3': 8, '4': 1, '5': 3, '10': 'authorAccountId'},
   ],
 };
 
@@ -1392,7 +1437,7 @@ final $typed_data.Uint8List updateCommentRequestDescriptor = $convert.base64Deco
     '9tbWVudFRhcmdldFIHdGFyZ2V0cxIkCg5sYWJlbF92YWx1ZV9pZBgFIAEoA1IMbGFiZWxWYWx1'
     'ZUlkEjQKB2NvbnRleHQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuTGlzdFZhbHVlUgdjb250ZX'
     'h0EjsKC3VwZGF0ZV9tYXNrGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza1IKdXBk'
-    'YXRlTWFzaw==');
+    'YXRlTWFzaxIqChFhdXRob3JfYWNjb3VudF9pZBgIIAEoA1IPYXV0aG9yQWNjb3VudElk');
 
 @$core.Deprecated('Use updateCommentResponseDescriptor instead')
 const UpdateCommentResponse$json = {
@@ -1493,6 +1538,7 @@ const ListCommentsRequest$json = {
     },
     {'1': 'include_pending', '3': 13, '4': 1, '5': 8, '10': 'includePending'},
     {'1': 'relations_only', '3': 14, '4': 1, '5': 8, '10': 'relationsOnly'},
+    {'1': 'label_value_ids', '3': 15, '4': 3, '5': 3, '10': 'labelValueIds'},
   ],
   '8': [
     {'1': '_asset_start_ns'},
@@ -1511,8 +1557,8 @@ final $typed_data.Uint8List listCommentsRequestDescriptor = $convert.base64Decod
     'ZF9ucxgKIAEoA0gBUgphc3NldEVuZE5ziAEBEh8KC29uX3RpbWVsaW5lGAsgASgIUgpvblRpbW'
     'VsaW5lEi0KEmluY2x1ZGVfcGxhY2VtZW50cxgMIAEoCFIRaW5jbHVkZVBsYWNlbWVudHMSJwoP'
     'aW5jbHVkZV9wZW5kaW5nGA0gASgIUg5pbmNsdWRlUGVuZGluZxIlCg5yZWxhdGlvbnNfb25seR'
-    'gOIAEoCFINcmVsYXRpb25zT25seUIRCg9fYXNzZXRfc3RhcnRfbnNCDwoNX2Fzc2V0X2VuZF9u'
-    'cw==');
+    'gOIAEoCFINcmVsYXRpb25zT25seRImCg9sYWJlbF92YWx1ZV9pZHMYDyADKANSDWxhYmVsVmFs'
+    'dWVJZHNCEQoPX2Fzc2V0X3N0YXJ0X25zQg8KDV9hc3NldF9lbmRfbnM=');
 
 @$core.Deprecated('Use listCommentsResponseDescriptor instead')
 const ListCommentsResponse$json = {

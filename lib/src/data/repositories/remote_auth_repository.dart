@@ -104,6 +104,20 @@ class RemoteAuthRepository implements AuthRepository {
     );
   }
 
+  @override
+  Future<List<AssignableAuthor>> listAssignableAuthors() async {
+    final response = await _mediaTag.authService.listAssignableAuthors(
+      auth_pb.ListAssignableAuthorsRequest(),
+    );
+    return [
+      for (final author in response.authors)
+        AssignableAuthor(
+          accountId: author.accountId.toInt(),
+          displayName: author.displayName,
+        ),
+    ];
+  }
+
   Future<void> _clearLocal() async {
     _mediaTag.sessionToken = null;
     await _sessionLocal.clear();

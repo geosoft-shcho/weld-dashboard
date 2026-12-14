@@ -31,4 +31,18 @@ class AuthUser {
 
   bool get hasAccountManage =>
       policy.hasAccountManage(permissions: permissions);
+
+  bool get hasCommentAuthor =>
+      policy.hasCommentAuthor(permissions: permissions);
+}
+
+/// AuthService.ListAssignableAuthors 한 줄.
+class AssignableAuthor {
+  const AssignableAuthor({
+    required this.accountId,
+    required this.displayName,
+  });
+
+  final int accountId;
+  final String displayName;
 }

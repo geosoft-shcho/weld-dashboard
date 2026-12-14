@@ -914,6 +914,7 @@ class _CommentUpload implements AssetUploadRepository {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
   }) async {
     createCount += 1;
     createdAudioAssetId = audioAssetId;
@@ -951,6 +952,7 @@ class _CommentUpload implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
     int pageSize = 50,
     String pageToken = '',
   }) async {
@@ -993,6 +995,7 @@ class _CommentUpload implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
   }) async {
     if (jobId.isEmpty &&
         assetId.isEmpty &&
@@ -1015,6 +1018,7 @@ class _CommentUpload implements AssetUploadRepository {
     List<ScreenCommentTarget>? targets,
     String? labelValueId,
     List<Map<String, Object?>>? context,
+    String? authorAccountId,
     List<String> updateMask = const [],
   }) async {
     updatedCommentId = commentId;

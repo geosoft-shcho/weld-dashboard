@@ -14,6 +14,10 @@ bool hasAccountManage({required List<String> permissions}) {
   return permissions.contains('account.manage');
 }
 
+bool hasCommentAuthor({required List<String> permissions}) {
+  return permissions.contains('comment.author');
+}
+
 bool _isViewerRole({required int roleId, required String roleName}) {
   if (roleId == 1) {
     return true;

@@ -33,6 +33,49 @@ class LabelException implements Exception {
   String toString() => message;
 }
 
+/// 태그 트랙용 판단 묶음 맨 위 라벨 id (context · reasoning · action · outcome).
+/// 서버는 `code`에 영문키, `name`에 한글(상황·판단·행동·결과)을 둘 수 있다.
+const List<String> JUDGMENT_LABEL_ROOT_NAMES = [
+  'context',
+  'reasoning',
+  'action',
+  'outcome',
+];
+
+const Map<String, String> _JUDGMENT_LABEL_ROOT_NAME_ALIASES = {
+  '상황': 'context',
+  '판단': 'reasoning',
+  '행동': 'action',
+  '결과': 'outcome',
+};
+
+bool isJudgmentLabelRoot(LabelNode root) {
+  final code = root.code.trim().toLowerCase();
+  if (JUDGMENT_LABEL_ROOT_NAMES.contains(code)) {
+    return true;
+  }
+  final name = root.name.trim().toLowerCase();
+  if (JUDGMENT_LABEL_ROOT_NAMES.contains(name)) {
+    return true;
+  }
+  final alias = _JUDGMENT_LABEL_ROOT_NAME_ALIASES[root.name.trim()];
+  return alias != null;
+}
+
+List<String> judgmentLabelRootValueIds(List<LabelNode> roots) {
+  final ids = <String>[];
+  for (final root in roots) {
+    if (!isJudgmentLabelRoot(root)) {
+      continue;
+    }
+    if (root.valueId.isEmpty) {
+      continue;
+    }
+    ids.add(root.valueId);
+  }
+  return ids;
+}
+
 String labelNameFrom(List<LabelNode> nodes, String valueId) {
   for (final node in nodes) {
     if (node.valueId == valueId) {

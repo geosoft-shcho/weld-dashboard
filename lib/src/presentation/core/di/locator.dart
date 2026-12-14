@@ -70,6 +70,7 @@ import '../../../domain/repositories/account_admin_repository.dart';
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../domain/use_cases/restore_auth_session_use_case.dart';
 import '../../../domain/use_cases/change_password_use_case.dart';
+import '../../../domain/use_cases/list_assignable_authors_use_case.dart';
 import '../../../domain/use_cases/sign_in_use_case.dart';
 import '../../../domain/use_cases/sign_out_use_case.dart';
 import '../../features/account_admin/accounts_admin_view_model.dart';
@@ -177,6 +178,7 @@ void setupLocator({required bool pdfrxReady}) {
   locator.registerLazySingleton(() => SignInUseCase(locator()));
   locator.registerLazySingleton(() => SignOutUseCase(locator()));
   locator.registerLazySingleton(() => ChangePasswordUseCase(locator()));
+  locator.registerLazySingleton(() => ListAssignableAuthorsUseCase(locator()));
   locator.registerLazySingleton(
     () => AuthSessionViewModel(
       restoreAuthSessionUseCase: locator(),

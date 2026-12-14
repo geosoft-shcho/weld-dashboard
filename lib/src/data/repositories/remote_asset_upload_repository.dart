@@ -458,6 +458,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
   }) async {
     try {
       final request = asset_pb.CreateCommentRequest(
@@ -469,6 +470,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         startedAt: Timestamp.fromDateTime(startedAt.toUtc()),
         parentCommentId: protoId(parentCommentId),
         labelValueId: protoId(labelValueId),
+        authorAccountId: protoId(authorAccountId),
       );
       if (context.isNotEmpty) {
         final rows = ListValue();
@@ -525,6 +527,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
     int pageSize = 20,
     String pageToken = '',
   }) async {
@@ -547,6 +550,11 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       }
       if (assetEndNs != null) {
         request.assetEndNs = Int64(assetEndNs);
+      }
+      if (labelValueIds.isNotEmpty) {
+        request.labelValueIds.addAll([
+          for (final id in labelValueIds) protoId(id),
+        ]);
       }
       final response = await _mediaTag.assetService.listComments(request);
       return LookupPage<ScreenComment>(
@@ -572,6 +580,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
   }) async {
     try {
       final request = asset_pb.ListCommentsRequest(
@@ -592,6 +601,11 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       if (assetEndNs != null) {
         request.assetEndNs = Int64(assetEndNs);
       }
+      if (labelValueIds.isNotEmpty) {
+        request.labelValueIds.addAll([
+          for (final id in labelValueIds) protoId(id),
+        ]);
+      }
       final response = await _mediaTag.assetService.listComments(request);
       return [for (final comment in response.comments) _screenComment(comment)];
     } catch (error) {
@@ -607,6 +621,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     List<ScreenCommentTarget>? targets,
     String? labelValueId,
     List<Map<String, Object?>>? context,
+    String? authorAccountId,
     List<String> updateMask = const [],
   }) async {
     try {
@@ -631,6 +646,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         final rows = ListValue();
         rows.mergeFromProto3Json(context);
         request.context = rows;
+      }
+      if (authorAccountId != null) {
+        request.authorAccountId = protoId(authorAccountId);
       }
       if (updateMask.isNotEmpty) {
         request.updateMask = FieldMask(paths: updateMask);
@@ -700,6 +718,13 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           comment.hasCreatedBy() ? comment.createdBy.accountId.toInt() : 0,
       updatedByAccountId:
           comment.hasUpdatedBy() ? comment.updatedBy.accountId.toInt() : 0,
+      authorDisplayName:
+          comment.hasAuthor() ? comment.author.displayName : '',
+      authorAccountId:
+          comment.hasAuthor() ? comment.author.accountId.toInt() : 0,
+      origin: _commentOrigin(comment.origin),
+      runId: idText(comment.runId),
+      externalId: comment.externalId.trim(),
       contextScreen: contextSummary.screen,
       contextMediaAssetId: contextSummary.mediaAssetId,
       chartKind: chart.kind,
@@ -885,6 +910,18 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       return const {};
     }
     return Map<String, Object?>.from(raw);
+  }
+
+  ScreenCommentOrigin _commentOrigin(asset_pb.CommentOrigin origin) {
+    switch (origin) {
+      case asset_pb.CommentOrigin.COMMENT_ORIGIN_MANUAL:
+        return ScreenCommentOrigin.manual;
+      case asset_pb.CommentOrigin.COMMENT_ORIGIN_AUTO:
+        return ScreenCommentOrigin.auto;
+      case asset_pb.CommentOrigin.COMMENT_ORIGIN_UNSPECIFIED:
+      default:
+        return ScreenCommentOrigin.unspecified;
+    }
   }
 
   ScreenCommentSttKind _sttKind(run_pb.RunStatus status) {

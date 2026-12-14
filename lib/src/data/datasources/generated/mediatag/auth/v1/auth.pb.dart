@@ -535,6 +535,107 @@ class LoginResponse extends $pb.GeneratedMessage {
   $0.Timestamp ensureExpiresAt() => $_ensure(2);
 }
 
+class ListAssignableAuthorsRequest extends $pb.GeneratedMessage {
+  factory ListAssignableAuthorsRequest() => create();
+
+  ListAssignableAuthorsRequest._();
+
+  factory ListAssignableAuthorsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListAssignableAuthorsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListAssignableAuthorsRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.auth.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAssignableAuthorsRequest clone() =>
+      ListAssignableAuthorsRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAssignableAuthorsRequest copyWith(
+          void Function(ListAssignableAuthorsRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListAssignableAuthorsRequest))
+          as ListAssignableAuthorsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListAssignableAuthorsRequest create() =>
+      ListAssignableAuthorsRequest._();
+  @$core.override
+  ListAssignableAuthorsRequest createEmptyInstance() => create();
+  static $pb.PbList<ListAssignableAuthorsRequest> createRepeated() =>
+      $pb.PbList<ListAssignableAuthorsRequest>();
+  @$core.pragma('dart2js:noInline')
+  static ListAssignableAuthorsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListAssignableAuthorsRequest>(create);
+  static ListAssignableAuthorsRequest? _defaultInstance;
+}
+
+class ListAssignableAuthorsResponse extends $pb.GeneratedMessage {
+  factory ListAssignableAuthorsResponse({
+    $core.Iterable<Author>? authors,
+  }) {
+    final result = create();
+    if (authors != null) result.authors.addAll(authors);
+    return result;
+  }
+
+  ListAssignableAuthorsResponse._();
+
+  factory ListAssignableAuthorsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListAssignableAuthorsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListAssignableAuthorsResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.auth.v1'),
+      createEmptyInstance: create)
+    ..pc<Author>(1, _omitFieldNames ? '' : 'authors', $pb.PbFieldType.PM,
+        subBuilder: Author.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAssignableAuthorsResponse clone() =>
+      ListAssignableAuthorsResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAssignableAuthorsResponse copyWith(
+          void Function(ListAssignableAuthorsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListAssignableAuthorsResponse))
+          as ListAssignableAuthorsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListAssignableAuthorsResponse create() =>
+      ListAssignableAuthorsResponse._();
+  @$core.override
+  ListAssignableAuthorsResponse createEmptyInstance() => create();
+  static $pb.PbList<ListAssignableAuthorsResponse> createRepeated() =>
+      $pb.PbList<ListAssignableAuthorsResponse>();
+  @$core.pragma('dart2js:noInline')
+  static ListAssignableAuthorsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListAssignableAuthorsResponse>(create);
+  static ListAssignableAuthorsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<Author> get authors => $_getList(0);
+}
+
 class LogoutRequest extends $pb.GeneratedMessage {
   factory LogoutRequest() => create();
 
@@ -2252,6 +2353,12 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, ChangePasswordRequest request) =>
       _client.invoke<ChangePasswordResponse>(ctx, 'AuthService',
           'ChangePassword', request, ChangePasswordResponse());
+
+  /// 코멘트 작성자로 지정할 수 있는 계정(막힌 계정 제외), 이름 순. comment.author 권한이 있어야 한다 — 번호와 이름만 준다.
+  $async.Future<ListAssignableAuthorsResponse> listAssignableAuthors(
+          $pb.ClientContext? ctx, ListAssignableAuthorsRequest request) =>
+      _client.invoke<ListAssignableAuthorsResponse>(ctx, 'AuthService',
+          'ListAssignableAuthors', request, ListAssignableAuthorsResponse());
 }
 
 /// 계정 · 역할 관리 — account.manage 권한이 있어야 부를 수 있다.

@@ -244,9 +244,9 @@ extension type AssetServiceClient (connect.Transport _transport) {
 
   /// 코멘트 = 말(notes · 녹음 · 녹화) + 가리키는 곳(targets, 두 개까지). 설계: tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md
   /// 녹화가 있으면(audio_asset_id) 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
-  /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id만(대상 · 라벨은 InvalidArgument).
+  /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id(대상은 InvalidArgument, 라벨은 받음).
   /// InvalidArgument: 영상만 있음, 녹화가 단 작업의 첨부가 아님, 음성 · 영상 종류가 틀림, 녹화가 있는데 context가 비었거나 모양이 틀림,
-  ///   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 라벨이 relation(대상 둘) · feedback(대상 0~1) 묶음 규칙에 안 맞음.
+  ///   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 없는 라벨.
   /// STT를 맡기지 못해도(도구 꺼짐 등) 코멘트는 만들고 stt_run_id가 0이다.
   Future<mediatagassetv1asset.CreateCommentResponse> createComment(
     mediatagassetv1asset.CreateCommentRequest input, {
@@ -265,8 +265,9 @@ extension type AssetServiceClient (connect.Transport _transport) {
     );
   }
 
-  /// update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context. 마스크가 비면 예전처럼 body만.
-  /// 녹화는 고치지 않는다. 답글의 targets · label_value_id는 InvalidArgument.
+  /// update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context · author_account_id(권한 comment.author). 마스크가 비면 예전처럼 body만.
+  /// 녹화는 고치지 않는다. 답글의 targets는 InvalidArgument(라벨은 받음). 도구가 만든 코멘트(origin AUTO)의 body · notes는 InvalidArgument —
+  /// 고칠 수 있는 것은 라벨 · 대상(= 정정), 사람의 말은 답글로.
   Future<mediatagassetv1asset.UpdateCommentResponse> updateComment(
     mediatagassetv1asset.UpdateCommentRequest input, {
     connect.Headers? headers,

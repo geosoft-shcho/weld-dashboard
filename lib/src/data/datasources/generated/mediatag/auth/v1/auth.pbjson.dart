@@ -137,6 +137,36 @@ final $typed_data.Uint8List loginResponseDescriptor = $convert.base64Decode(
     '91bnRSB2FjY291bnQSFAoFdG9rZW4YAiABKAlSBXRva2VuEjkKCmV4cGlyZXNfYXQYAyABKAsy'
     'Gi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wUglleHBpcmVzQXQ=');
 
+@$core.Deprecated('Use listAssignableAuthorsRequestDescriptor instead')
+const ListAssignableAuthorsRequest$json = {
+  '1': 'ListAssignableAuthorsRequest',
+};
+
+/// Descriptor for `ListAssignableAuthorsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listAssignableAuthorsRequestDescriptor =
+    $convert.base64Decode('ChxMaXN0QXNzaWduYWJsZUF1dGhvcnNSZXF1ZXN0');
+
+@$core.Deprecated('Use listAssignableAuthorsResponseDescriptor instead')
+const ListAssignableAuthorsResponse$json = {
+  '1': 'ListAssignableAuthorsResponse',
+  '2': [
+    {
+      '1': 'authors',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.mediatag.auth.v1.Author',
+      '10': 'authors'
+    },
+  ],
+};
+
+/// Descriptor for `ListAssignableAuthorsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listAssignableAuthorsResponseDescriptor =
+    $convert.base64Decode(
+        'Ch1MaXN0QXNzaWduYWJsZUF1dGhvcnNSZXNwb25zZRIyCgdhdXRob3JzGAEgAygLMhgubWVkaW'
+        'F0YWcuYXV0aC52MS5BdXRob3JSB2F1dGhvcnM=');
+
 @$core.Deprecated('Use logoutRequestDescriptor instead')
 const LogoutRequest$json = {
   '1': 'LogoutRequest',
@@ -661,6 +691,11 @@ const $core.Map<$core.String, $core.dynamic> AuthServiceBase$json = {
       '2': '.mediatag.auth.v1.ChangePasswordRequest',
       '3': '.mediatag.auth.v1.ChangePasswordResponse'
     },
+    {
+      '1': 'ListAssignableAuthors',
+      '2': '.mediatag.auth.v1.ListAssignableAuthorsRequest',
+      '3': '.mediatag.auth.v1.ListAssignableAuthorsResponse'
+    },
   ],
 };
 
@@ -677,6 +712,11 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.mediatag.auth.v1.GetCurrentAccountResponse': GetCurrentAccountResponse$json,
   '.mediatag.auth.v1.ChangePasswordRequest': ChangePasswordRequest$json,
   '.mediatag.auth.v1.ChangePasswordResponse': ChangePasswordResponse$json,
+  '.mediatag.auth.v1.ListAssignableAuthorsRequest':
+      ListAssignableAuthorsRequest$json,
+  '.mediatag.auth.v1.ListAssignableAuthorsResponse':
+      ListAssignableAuthorsResponse$json,
+  '.mediatag.auth.v1.Author': Author$json,
 };
 
 /// Descriptor for `AuthService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -687,7 +727,9 @@ final $typed_data.Uint8List authServiceDescriptor = $convert.base64Decode(
     'oRR2V0Q3VycmVudEFjY291bnQSKi5tZWRpYXRhZy5hdXRoLnYxLkdldEN1cnJlbnRBY2NvdW50'
     'UmVxdWVzdBorLm1lZGlhdGFnLmF1dGgudjEuR2V0Q3VycmVudEFjY291bnRSZXNwb25zZRJjCg'
     '5DaGFuZ2VQYXNzd29yZBInLm1lZGlhdGFnLmF1dGgudjEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0'
-    'GigubWVkaWF0YWcuYXV0aC52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNl');
+    'GigubWVkaWF0YWcuYXV0aC52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlEngKFUxpc3RBc3NpZ2'
+    '5hYmxlQXV0aG9ycxIuLm1lZGlhdGFnLmF1dGgudjEuTGlzdEFzc2lnbmFibGVBdXRob3JzUmVx'
+    'dWVzdBovLm1lZGlhdGFnLmF1dGgudjEuTGlzdEFzc2lnbmFibGVBdXRob3JzUmVzcG9uc2U=');
 
 const $core.Map<$core.String, $core.dynamic> AccountServiceBase$json = {
   '1': 'AccountService',

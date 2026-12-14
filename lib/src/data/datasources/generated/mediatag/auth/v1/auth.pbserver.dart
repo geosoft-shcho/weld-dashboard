@@ -29,6 +29,8 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $2.GetCurrentAccountRequest request);
   $async.Future<$2.ChangePasswordResponse> changePassword(
       $pb.ServerContext ctx, $2.ChangePasswordRequest request);
+  $async.Future<$2.ListAssignableAuthorsResponse> listAssignableAuthors(
+      $pb.ServerContext ctx, $2.ListAssignableAuthorsRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -40,6 +42,8 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
         return $2.GetCurrentAccountRequest();
       case 'ChangePassword':
         return $2.ChangePasswordRequest();
+      case 'ListAssignableAuthors':
+        return $2.ListAssignableAuthorsRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -56,6 +60,9 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
         return getCurrentAccount(ctx, request as $2.GetCurrentAccountRequest);
       case 'ChangePassword':
         return changePassword(ctx, request as $2.ChangePasswordRequest);
+      case 'ListAssignableAuthors':
+        return listAssignableAuthors(
+            ctx, request as $2.ListAssignableAuthorsRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

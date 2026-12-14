@@ -381,6 +381,7 @@ class _FakeUploadRepository implements AssetUploadRepository {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
   }) {
     throw UnimplementedError();
   }
@@ -402,6 +403,7 @@ class _FakeUploadRepository implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
     int pageSize = 50,
     String pageToken = '',
   }) async => const LookupPage<ScreenComment>(items: [], nextPageToken: '');
@@ -419,6 +421,7 @@ class _FakeUploadRepository implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
   }) {
     throw UnimplementedError();
   }
@@ -431,6 +434,7 @@ class _FakeUploadRepository implements AssetUploadRepository {
     List<ScreenCommentTarget>? targets,
     String? labelValueId,
     List<Map<String, Object?>>? context,
+    String? authorAccountId,
     List<String> updateMask = const [],
   }) {
     throw UnimplementedError();

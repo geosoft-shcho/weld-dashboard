@@ -616,6 +616,7 @@ class Clip extends $pb.GeneratedMessage {
   @$pb.TagNumber(17)
   void clearOrigin() => $_clearField(17);
 
+  /// 폐기 예정(12-11) — 레거시 태그 클립용. 태그 코멘트는 근거를 대상(clip · asset)으로 바로 가리킨다.
   /// kind=tag만: 근거 클립(무엇을 보고 판단했나) — 같은 작업의 태그 · 관계가 아닌 클립. 0 = 없음. 근거 클립을 지우면 0이 된다.
   /// 오토 태깅 태그의 근거는 provenance(도구가 받은 클립)
   @$pb.TagNumber(18)

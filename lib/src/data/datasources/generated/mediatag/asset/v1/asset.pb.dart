@@ -3064,6 +3064,10 @@ class Comment extends $pb.GeneratedMessage {
     $1.Timestamp? deletedAt,
     $core.Iterable<CommentPlacement>? placements,
     $fixnum.Int64? labelValueId,
+    CommentOrigin? origin,
+    $fixnum.Int64? runId,
+    $core.String? externalId,
+    $3.Author? author,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
@@ -3087,6 +3091,10 @@ class Comment extends $pb.GeneratedMessage {
     if (deletedAt != null) result.deletedAt = deletedAt;
     if (placements != null) result.placements.addAll(placements);
     if (labelValueId != null) result.labelValueId = labelValueId;
+    if (origin != null) result.origin = origin;
+    if (runId != null) result.runId = runId;
+    if (externalId != null) result.externalId = externalId;
+    if (author != null) result.author = author;
     return result;
   }
 
@@ -3137,6 +3145,14 @@ class Comment extends $pb.GeneratedMessage {
         20, _omitFieldNames ? '' : 'placements', $pb.PbFieldType.PM,
         subBuilder: CommentPlacement.create)
     ..aInt64(21, _omitFieldNames ? '' : 'labelValueId')
+    ..e<CommentOrigin>(22, _omitFieldNames ? '' : 'origin', $pb.PbFieldType.OE,
+        defaultOrMaker: CommentOrigin.COMMENT_ORIGIN_UNSPECIFIED,
+        valueOf: CommentOrigin.valueOf,
+        enumValues: CommentOrigin.values)
+    ..aInt64(23, _omitFieldNames ? '' : 'runId')
+    ..aOS(24, _omitFieldNames ? '' : 'externalId')
+    ..aOM<$3.Author>(25, _omitFieldNames ? '' : 'author',
+        subBuilder: $3.Author.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3349,6 +3365,47 @@ class Comment extends $pb.GeneratedMessage {
   $core.bool hasLabelValueId() => $_has(20);
   @$pb.TagNumber(21)
   void clearLabelValueId() => $_clearField(21);
+
+  /// 응답 전용 — 누가 만들었나. AUTO = 도구(오토 태깅)가 만든 것(run_id 있음), 고쳐도 바뀌지 않는다. 사람이 고쳤는지는 updated_by
+  @$pb.TagNumber(22)
+  CommentOrigin get origin => $_getN(21);
+  @$pb.TagNumber(22)
+  set origin(CommentOrigin value) => $_setField(22, value);
+  @$pb.TagNumber(22)
+  $core.bool hasOrigin() => $_has(21);
+  @$pb.TagNumber(22)
+  void clearOrigin() => $_clearField(22);
+
+  @$pb.TagNumber(23)
+  $fixnum.Int64 get runId => $_getI64(22);
+  @$pb.TagNumber(23)
+  set runId($fixnum.Int64 value) => $_setInt64(22, value);
+  @$pb.TagNumber(23)
+  $core.bool hasRunId() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearRunId() => $_clearField(23);
+
+  @$pb.TagNumber(24)
+  $core.String get externalId => $_getSZ(23);
+  @$pb.TagNumber(24)
+  set externalId($core.String value) => $_setString(23, value);
+  @$pb.TagNumber(24)
+  $core.bool hasExternalId() => $_has(23);
+  @$pb.TagNumber(24)
+  void clearExternalId() => $_clearField(24);
+
+  /// 응답 전용 — 화면에 보일 작성자. 지정한 계정, 없으면 created_by와 같다(도구가 만든 것이면 빔). created_by는 늘 실제로 입력한 사람 —
+  /// 둘의 account_id가 다르면 대신 남긴 코멘트다.
+  @$pb.TagNumber(25)
+  $3.Author get author => $_getN(24);
+  @$pb.TagNumber(25)
+  set author($3.Author value) => $_setField(25, value);
+  @$pb.TagNumber(25)
+  $core.bool hasAuthor() => $_has(24);
+  @$pb.TagNumber(25)
+  void clearAuthor() => $_clearField(25);
+  @$pb.TagNumber(25)
+  $3.Author ensureAuthor() => $_ensure(24);
 }
 
 /// notes 한 줄. t_ms가 없으면 전체에 대한 글(0은 "녹화 시작 때 쓴 글"이라 다름). end_ms는 stt 줄의 문장 끝.
@@ -4069,6 +4126,7 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
     $core.Iterable<CommentTarget>? targets,
     $fixnum.Int64? parentCommentId,
     $fixnum.Int64? labelValueId,
+    $fixnum.Int64? authorAccountId,
   }) {
     final result = create();
     if (jobId != null) result.jobId = jobId;
@@ -4082,6 +4140,7 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
     if (targets != null) result.targets.addAll(targets);
     if (parentCommentId != null) result.parentCommentId = parentCommentId;
     if (labelValueId != null) result.labelValueId = labelValueId;
+    if (authorAccountId != null) result.authorAccountId = authorAccountId;
     return result;
   }
 
@@ -4114,6 +4173,7 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
         subBuilder: CommentTarget.create)
     ..aInt64(10, _omitFieldNames ? '' : 'parentCommentId')
     ..aInt64(11, _omitFieldNames ? '' : 'labelValueId')
+    ..aInt64(12, _omitFieldNames ? '' : 'authorAccountId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4228,6 +4288,16 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
   $core.bool hasLabelValueId() => $_has(10);
   @$pb.TagNumber(11)
   void clearLabelValueId() => $_clearField(11);
+
+  /// 작성자로 지정할 계정(AuthService.ListAssignableAuthors). 0이나 내 계정이면 내가 작성자. 다른 계정이면 권한 comment.author가 필요(없으면 PermissionDenied).
+  @$pb.TagNumber(12)
+  $fixnum.Int64 get authorAccountId => $_getI64(11);
+  @$pb.TagNumber(12)
+  set authorAccountId($fixnum.Int64 value) => $_setInt64(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasAuthorAccountId() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearAuthorAccountId() => $_clearField(12);
 }
 
 class CreateCommentResponse extends $pb.GeneratedMessage {
@@ -4301,6 +4371,7 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
     $fixnum.Int64? labelValueId,
     $0.ListValue? context,
     $4.FieldMask? updateMask,
+    $fixnum.Int64? authorAccountId,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
@@ -4310,6 +4381,7 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
     if (labelValueId != null) result.labelValueId = labelValueId;
     if (context != null) result.context = context;
     if (updateMask != null) result.updateMask = updateMask;
+    if (authorAccountId != null) result.authorAccountId = authorAccountId;
     return result;
   }
 
@@ -4338,6 +4410,7 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
         subBuilder: $0.ListValue.create)
     ..aOM<$4.FieldMask>(7, _omitFieldNames ? '' : 'updateMask',
         subBuilder: $4.FieldMask.create)
+    ..aInt64(8, _omitFieldNames ? '' : 'authorAccountId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4416,6 +4489,15 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
   void clearUpdateMask() => $_clearField(7);
   @$pb.TagNumber(7)
   $4.FieldMask ensureUpdateMask() => $_ensure(6);
+
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get authorAccountId => $_getI64(7);
+  @$pb.TagNumber(8)
+  set authorAccountId($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasAuthorAccountId() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearAuthorAccountId() => $_clearField(8);
 }
 
 class UpdateCommentResponse extends $pb.GeneratedMessage {
@@ -4614,6 +4696,7 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     $core.bool? includePlacements,
     $core.bool? includePending,
     $core.bool? relationsOnly,
+    $core.Iterable<$fixnum.Int64>? labelValueIds,
   }) {
     final result = create();
     if (jobId != null) result.jobId = jobId;
@@ -4630,6 +4713,7 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     if (includePlacements != null) result.includePlacements = includePlacements;
     if (includePending != null) result.includePending = includePending;
     if (relationsOnly != null) result.relationsOnly = relationsOnly;
+    if (labelValueIds != null) result.labelValueIds.addAll(labelValueIds);
     return result;
   }
 
@@ -4662,6 +4746,8 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     ..aOB(12, _omitFieldNames ? '' : 'includePlacements')
     ..aOB(13, _omitFieldNames ? '' : 'includePending')
     ..aOB(14, _omitFieldNames ? '' : 'relationsOnly')
+    ..p<$fixnum.Int64>(
+        15, _omitFieldNames ? '' : 'labelValueIds', $pb.PbFieldType.K6)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4814,6 +4900,10 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   $core.bool hasRelationsOnly() => $_has(13);
   @$pb.TagNumber(14)
   void clearRelationsOnly() => $_clearField(14);
+
+  /// 이 라벨들이나 그 아래 라벨이 달린 것만(태그 트랙 = 판단 묶음 context · reasoning · action · result의 맨 위 id들). 비면 거르지 않음
+  @$pb.TagNumber(15)
+  $pb.PbList<$fixnum.Int64> get labelValueIds => $_getList(14);
 }
 
 class ListCommentsResponse extends $pb.GeneratedMessage {
@@ -5089,17 +5179,18 @@ class AssetServiceApi {
 
   /// 코멘트 = 말(notes · 녹음 · 녹화) + 가리키는 곳(targets, 두 개까지). 설계: tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md
   /// 녹화가 있으면(audio_asset_id) 서버가 음성에 STT를 건다(stt_run_id) — 화면은 기다리지 않고 ListComments의 stt로 상태를 본다.
-  /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id만(대상 · 라벨은 InvalidArgument).
+  /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 나중에 붙인다). 답글은 parent_comment_id(대상은 InvalidArgument, 라벨은 받음).
   /// InvalidArgument: 영상만 있음, 녹화가 단 작업의 첨부가 아님, 음성 · 영상 종류가 틀림, 녹화가 있는데 context가 비었거나 모양이 틀림,
-  ///   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 라벨이 relation(대상 둘) · feedback(대상 0~1) 묶음 규칙에 안 맞음.
+  ///   대상 셋 이상 · 같은 대상 두 번 · 대상이 그 작업의 것이 아님, 없는 라벨.
   /// STT를 맡기지 못해도(도구 꺼짐 등) 코멘트는 만들고 stt_run_id가 0이다.
   $async.Future<CreateCommentResponse> createComment(
           $pb.ClientContext? ctx, CreateCommentRequest request) =>
       _client.invoke<CreateCommentResponse>(ctx, 'AssetService',
           'CreateComment', request, CreateCommentResponse());
 
-  /// update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context. 마스크가 비면 예전처럼 body만.
-  /// 녹화는 고치지 않는다. 답글의 targets · label_value_id는 InvalidArgument.
+  /// update_mask의 칸만 고친다: notes · targets(통째 바꾸기) · label_value_id · context · author_account_id(권한 comment.author). 마스크가 비면 예전처럼 body만.
+  /// 녹화는 고치지 않는다. 답글의 targets는 InvalidArgument(라벨은 받음). 도구가 만든 코멘트(origin AUTO)의 body · notes는 InvalidArgument —
+  /// 고칠 수 있는 것은 라벨 · 대상(= 정정), 사람의 말은 답글로.
   $async.Future<UpdateCommentResponse> updateComment(
           $pb.ClientContext? ctx, UpdateCommentRequest request) =>
       _client.invoke<UpdateCommentResponse>(ctx, 'AssetService',

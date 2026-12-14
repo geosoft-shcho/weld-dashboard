@@ -19,14 +19,15 @@ class CreateScreenCommentUseCase {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
     bool allowPending = false,
   }) {
     final trimmedBody = body.trim();
     final hasAudio = audioAssetId.isNotEmpty;
     final hasTypedNotes = notes.any((note) => note.text.trim().isNotEmpty);
     final isReply = parentCommentId.isNotEmpty;
-    if (isReply && (targets.isNotEmpty || labelValueId.isNotEmpty)) {
-      throw const AssetUploadException('답글에는 대상·라벨을 넣을 수 없습니다.');
+    if (isReply && targets.isNotEmpty) {
+      throw const AssetUploadException('답글에는 대상을 넣을 수 없습니다.');
     }
     if (!allowPending &&
         !hasAudio &&
@@ -53,6 +54,7 @@ class CreateScreenCommentUseCase {
       notes: notes,
       parentCommentId: parentCommentId,
       labelValueId: labelValueId,
+      authorAccountId: authorAccountId,
     );
   }
 }

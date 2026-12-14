@@ -85,5 +85,28 @@ class DuplicateDecision extends $pb.ProtobufEnum {
   const DuplicateDecision._(super.value, super.name);
 }
 
+/// 코멘트를 누가 만들었나(Comment.origin). 만든 뒤 바뀌지 않는다.
+class CommentOrigin extends $pb.ProtobufEnum {
+  static const CommentOrigin COMMENT_ORIGIN_UNSPECIFIED =
+      CommentOrigin._(0, _omitEnumNames ? '' : 'COMMENT_ORIGIN_UNSPECIFIED');
+  static const CommentOrigin COMMENT_ORIGIN_MANUAL =
+      CommentOrigin._(1, _omitEnumNames ? '' : 'COMMENT_ORIGIN_MANUAL');
+  static const CommentOrigin COMMENT_ORIGIN_AUTO =
+      CommentOrigin._(2, _omitEnumNames ? '' : 'COMMENT_ORIGIN_AUTO');
+
+  static const $core.List<CommentOrigin> values = <CommentOrigin>[
+    COMMENT_ORIGIN_UNSPECIFIED,
+    COMMENT_ORIGIN_MANUAL,
+    COMMENT_ORIGIN_AUTO,
+  ];
+
+  static final $core.List<CommentOrigin?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 2);
+  static CommentOrigin? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const CommentOrigin._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

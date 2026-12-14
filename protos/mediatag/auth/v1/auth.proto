@@ -15,6 +15,7 @@
 //   delete          되돌릴 수 없는 삭제(Asset · 공사 · 작업 · 작업자 · 장비 · 품목 · 타임라인)
 //   tool.manage     도구 등록 · 고치기 · 삭제, RAG 색인
 //   account.manage  계정 · 역할 · 서버 연동 토큰 관리(AccountService 전부)
+//   comment.author  코멘트 작성자를 다른 계정으로 지정(asset.edit에 더해 필요), 지정할 계정 목록(ListAssignableAuthors)
 // 처음에는 역할 viewer · editor · admin이 들어 있다. 로그인만 하면 되는 것: GetCurrentAccount · ChangePassword.
 // 로그인하지 않았으면 Unauthenticated(HTTP 401), 권한이 없으면 PermissionDenied(HTTP 403).
 //
@@ -27,6 +28,7 @@
 // 최초 작성: 2026-11-17
 //
 // 수정 이력:
+//   2026-12-14  geosoft-Server: 권한 comment.author, AuthService.ListAssignableAuthors — 코멘트 작성자 지정(AssetService author_account_id)
 //   2026-11-18  geosoft-Server: 서버 연동 토큰 — ListServiceTokens · CreateServiceToken · RevokeServiceToken(환경 변수 MEDIATAG_INTERNAL_TOKEN을 대신)
 
 syntax = "proto3";
@@ -48,6 +50,8 @@ service AuthService {
   rpc GetCurrentAccount(GetCurrentAccountRequest) returns (GetCurrentAccountResponse);
   // 내 비밀번호 바꾸기. 지금 비밀번호가 틀리면 PermissionDenied. 바꾸면 이 계정의 다른 세션은 모두 끊긴다.
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // 코멘트 작성자로 지정할 수 있는 계정(막힌 계정 제외), 이름 순. comment.author 권한이 있어야 한다 — 번호와 이름만 준다.
+  rpc ListAssignableAuthors(ListAssignableAuthorsRequest) returns (ListAssignableAuthorsResponse);
 }
 
 // 계정 · 역할 관리 — account.manage 권한이 있어야 부를 수 있다.
@@ -124,6 +128,11 @@ message LoginResponse {
   Account account = 1;
   string token = 2;                         // 세션 토큰. 쿠키를 못 쓰는 호출은 Authorization: Bearer <token>
   google.protobuf.Timestamp expires_at = 3; // 이 시각이 지나면 다시 로그인(로그인 후 7일)
+}
+
+message ListAssignableAuthorsRequest {}
+message ListAssignableAuthorsResponse {
+  repeated Author authors = 1;
 }
 
 message LogoutRequest {}

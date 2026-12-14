@@ -19,6 +19,8 @@
 // 최초 작성: 2026-09-29
 //
 // 수정 이력:
+//   2026-12-11  geosoft-Server: CLIP_KIND_TAG · Clip.source_clip_id 폐기 예정 — 새 태그는 판단 라벨을 단 코멘트(AssetService.CreateComment,
+//                근거는 코멘트 대상). 지금은 계속 받음, 막는 때는 FE가 새 화면으로 옮긴 뒤
 //   2026-12-08  geosoft-Server: Clip.source_clip_id(태그 근거 클립). 새로 쓰기 막음 — 태그 source · 설명(레거시 피드백 제외), 배치 클립 라벨 ·
 //                120자 넘는 설명. CLIP_KIND_RELATION · Clip.relation 폐기 예정(관계는 코멘트로, 지금은 계속 받음)
 //   2026-11-27  geosoft-Server: Clip.origin(ClipOrigin — 사람이 놓았나 · 서버 · 도구가 놓았나), ClipProvenance.reviewed_by · reviewed_at,
@@ -136,7 +138,7 @@ enum ClipKind {
   CLIP_KIND_TIMESERIES = 7;
   CLIP_KIND_POINTCLOUD = 8;
   CLIP_KIND_FILE = 9;   // 렌더러 없는 첨부(다운로드만)
-  CLIP_KIND_TAG = 10;   // 분류 판단. source 없음, label 필수
+  CLIP_KIND_TAG = 10;   // 폐기 예정(12-11) — 새 태그는 판단 라벨을 단 코멘트(CreateComment label_value_id + 대상). 지금은 계속 받는다. source 없음, label 필수
   CLIP_KIND_REGION = 11; // 영상 속 영역. source = region Asset(프레임별 박스)
   CLIP_KIND_RELATION = 12; // 폐기 예정(12-08) — 새 관계는 코멘트(대상 둘 + relation 라벨). 지금은 계속 받는다. source 없음, relation 필수, label은 관계 종류(선택)
 }
@@ -205,6 +207,7 @@ message Clip {
   mediatag.auth.v1.Author created_by = 15; // 응답 전용 — 만든 사람(비면 사람이 아닌 일). 보내도 무시한다
   mediatag.auth.v1.Author updated_by = 16; // 응답 전용 — 마지막으로 고친 사람
   ClipOrigin origin = 17; // 응답 전용 — 사람이 놓았나 · 서버 · 도구가 놓았나. 보내도 무시한다
+  // 폐기 예정(12-11) — 레거시 태그 클립용. 태그 코멘트는 근거를 대상(clip · asset)으로 바로 가리킨다.
   // kind=tag만: 근거 클립(무엇을 보고 판단했나) — 같은 작업의 태그 · 관계가 아닌 클립. 0 = 없음. 근거 클립을 지우면 0이 된다.
   // 오토 태깅 태그의 근거는 provenance(도구가 받은 클립)
   int64 source_clip_id = 18;

@@ -21,4 +21,7 @@ abstract class AuthRepository {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// comment.author 권한 필요. 막힌 계정 제외, 이름 순.
+  Future<List<AssignableAuthor>> listAssignableAuthors();
 }

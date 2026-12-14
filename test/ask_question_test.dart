@@ -1002,6 +1002,7 @@ class _RecordingCommentRepository implements AssetUploadRepository {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
   }) async {
     created.add((
       jobId: jobId,

@@ -19,6 +19,7 @@ class ListScreenCommentsUseCase {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
     int pageSize = 20,
     String pageToken = '',
   }) {
@@ -34,6 +35,7 @@ class ListScreenCommentsUseCase {
       relationsOnly: relationsOnly,
       assetStartNs: assetStartNs,
       assetEndNs: assetEndNs,
+      labelValueIds: labelValueIds,
       pageSize: pageSize,
       pageToken: pageToken,
     );
@@ -52,6 +54,7 @@ class ListScreenCommentsUseCase {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
   }) {
     return _repository.listScreenComments(
       jobId: jobId,
@@ -65,6 +68,7 @@ class ListScreenCommentsUseCase {
       relationsOnly: relationsOnly,
       assetStartNs: assetStartNs,
       assetEndNs: assetEndNs,
+      labelValueIds: labelValueIds,
     );
   }
 }

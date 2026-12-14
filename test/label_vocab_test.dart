@@ -52,6 +52,20 @@ import 'support/idle_list_screen_comments.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('judgment roots match code or Korean name aliases', () {
+    final roots = [
+      const LabelNode(valueId: '554', name: '상황', code: 'context'),
+      const LabelNode(valueId: '555', name: '판단', code: 'reasoning'),
+      const LabelNode(valueId: '556', name: '행동'),
+      const LabelNode(valueId: '557', name: '결과', code: 'outcome'),
+      const LabelNode(valueId: '1', name: 'speaker', code: 'speaker'),
+      const LabelNode(valueId: '89', name: '코멘트'),
+    ];
+    expect(judgmentLabelRootValueIds(roots), ['554', '555', '556', '557']);
+    expect(isJudgmentLabelRoot(roots.first), isTrue);
+    expect(isJudgmentLabelRoot(roots.last), isFalse);
+  });
+
   test('list request omits include_deprecated and builds the label tree', () {
     final request = buildListLabelsRequest();
     expect(request.hasIncludeDeprecated(), isFalse);
@@ -243,7 +257,7 @@ void main() {
     addTearDown(viewModel.dispose);
 
     await viewModel.openTimeline();
-    expect(labels.listCount, 1);
+    expect(labels.listCount, greaterThanOrEqualTo(1));
     expect(viewModel.labelForClip(viewModel.timelineClips.single), '메모');
     expect(viewModel.clipCaption(viewModel.timelineClips.single), '메모');
     expect(

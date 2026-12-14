@@ -80,6 +80,24 @@ extension type AuthServiceClient (connect.Transport _transport) {
       onTrailer: onTrailer,
     );
   }
+
+  /// 코멘트 작성자로 지정할 수 있는 계정(막힌 계정 제외), 이름 순. comment.author 권한이 있어야 한다 — 번호와 이름만 준다.
+  Future<mediatagauthv1auth.ListAssignableAuthorsResponse> listAssignableAuthors(
+    mediatagauthv1auth.ListAssignableAuthorsRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.AuthService.listAssignableAuthors,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
 }
 /// 계정 · 역할 관리 — account.manage 권한이 있어야 부를 수 있다.
 extension type AccountServiceClient (connect.Transport _transport) {

@@ -89,6 +89,7 @@ abstract class AssetUploadRepository {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
   });
 
   /// 조건은 AND. 모두 비우면 전체.
@@ -106,6 +107,7 @@ abstract class AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
     int pageSize = 20,
     String pageToken = '',
   });
@@ -122,6 +124,7 @@ abstract class AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
   });
 
   Future<ScreenComment> updateScreenComment({
@@ -131,6 +134,7 @@ abstract class AssetUploadRepository {
     List<ScreenCommentTarget>? targets,
     String? labelValueId,
     List<Map<String, Object?>>? context,
+    String? authorAccountId,
     List<String> updateMask = const [],
   });
 

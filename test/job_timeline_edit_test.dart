@@ -2857,6 +2857,7 @@ class _RelationCommentUpload implements AssetUploadRepository {
     List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
     String labelValueId = '',
+    String authorAccountId = '',
   }) async {
     createCount += 1;
     lastTargets = targets;
@@ -2885,6 +2886,7 @@ class _RelationCommentUpload implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
     int pageSize = 50,
     String pageToken = '',
   }) async => const LookupPage<ScreenComment>(items: [], nextPageToken: '');
@@ -2902,6 +2904,7 @@ class _RelationCommentUpload implements AssetUploadRepository {
     bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
+    List<String> labelValueIds = const [],
   }) async {
     return const [];
   }
@@ -2914,6 +2917,7 @@ class _RelationCommentUpload implements AssetUploadRepository {
     List<ScreenCommentTarget>? targets,
     String? labelValueId,
     List<Map<String, Object?>>? context,
+    String? authorAccountId,
     List<String> updateMask = const [],
   }) {
     throw StateError('unused');
