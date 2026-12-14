@@ -2,8 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/ask_answer.dart';
-import '../../../../domain/entities/label_vocab.dart';
-import '../../../core/widgets/label_comment_composer.dart';
+import '../../screen_comment/edit_screen_comment_dialog.dart';
 import '../video_multimodal_view_model.dart';
 import 'multimodal_studio_palette.dart';
 import 'side_panel_chrome.dart';
@@ -39,82 +38,89 @@ class _AskSideBodyState extends State<AskSideBody> {
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
-    final turns = viewModel.askTurns;
-    final playheadSeconds = viewModel.playheadSeconds;
     return SidePanelFrame(
       head: SidePanelHead(title: '질문', onClose: widget.onClose),
-      body: viewModel.isLoadingAskHistory
-          ? const _AskHistoryLoading()
-          : turns.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  '영상을 바탕으로 질문해 보세요.\n예: 용접 장면',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: MultimodalStudioPalette.PANEL_MUTED,
-                    fontSize: 12,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                for (final turn in turns)
-                  _AskMessage(
-                    turn: turn,
-                    playheadSeconds: playheadSeconds,
-                    viewModel: viewModel,
-                  ),
-                if (viewModel.isAsking) const _AskPending(),
-              ],
+      body: _buildBody(viewModel),
+      foot: _buildComposer(viewModel),
+    );
+  }
+
+  Widget _buildBody(VideoMultimodalViewModel viewModel) {
+    if (viewModel.isLoadingAskHistory) {
+      return const _AskHistoryLoading();
+    }
+    final turns = viewModel.askTurns;
+    if (turns.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Text(
+            '영상을 바탕으로 질문해 보세요.\n예: 용접 장면',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: MultimodalStudioPalette.PANEL_MUTED,
+              fontSize: 12,
+              height: 1.45,
             ),
-      foot: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: MultimodalStudioPalette.PANEL_PAPER,
-          border: Border(
-            top: BorderSide(color: MultimodalStudioPalette.PANEL_LINE),
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: SizedBox(
-            height: 32,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    style: sidePanelFieldTextStyle,
-                    expands: true,
-                    maxLines: null,
-                    minLines: null,
-                    textInputAction: TextInputAction.send,
-                    textAlignVertical: TextAlignVertical.center,
-                    cursorColor: MultimodalStudioPalette.PANEL_ACCENT,
-                    decoration: sidePanelFieldDecoration('영상 내용에 대해 질문하세요')
-                        .copyWith(
-                          isDense: false,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                          ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        for (final turn in turns)
+          _AskMessage(
+            turn: turn,
+            playheadSeconds: viewModel.playheadSeconds,
+            viewModel: viewModel,
+          ),
+        if (viewModel.isAsking) const _AskPending(),
+      ],
+    );
+  }
+
+  Widget _buildComposer(VideoMultimodalViewModel viewModel) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: MultimodalStudioPalette.PANEL_PAPER,
+        border: Border(
+          top: BorderSide(color: MultimodalStudioPalette.PANEL_LINE),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: SizedBox(
+          height: 32,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  style: sidePanelFieldTextStyle,
+                  expands: true,
+                  maxLines: null,
+                  minLines: null,
+                  textInputAction: TextInputAction.send,
+                  textAlignVertical: TextAlignVertical.center,
+                  cursorColor: MultimodalStudioPalette.PANEL_ACCENT,
+                  decoration: sidePanelFieldDecoration('영상 내용에 대해 질문하세요')
+                      .copyWith(
+                        isDense: false,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
                         ),
-                    onSubmitted: widget.viewModel.isAsking
-                        ? null
-                        : (_) => _send(),
-                  ),
+                      ),
+                  onSubmitted: viewModel.isAsking ? null : (_) => _send(),
                 ),
-                const SizedBox(width: 4),
-                SidePanelAccentButton(
-                  label: '전송',
-                  onPressed: widget.viewModel.isAsking ? null : _send,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              SidePanelAccentButton(
+                label: '전송',
+                onPressed: viewModel.isAsking ? null : _send,
+              ),
+            ],
           ),
         ),
       ),
@@ -287,8 +293,6 @@ class _AskCitationCard extends StatefulWidget {
 }
 
 class _AskCitationCardState extends State<_AskCitationCard> {
-  final TextEditingController _comment = TextEditingController();
-  String _selectedLabelValueId = '';
   bool _isSubmitting = false;
   String? _warningHint;
   String? _statusHint;
@@ -296,24 +300,26 @@ class _AskCitationCardState extends State<_AskCitationCard> {
   @override
   void initState() {
     super.initState();
-    if (widget.viewModel.labelRoots.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      if (widget.viewModel.labelRoots.isEmpty) {
         widget.viewModel.loadLabelSections();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _comment.dispose();
-    super.dispose();
+      }
+    });
   }
 
   Future<void> _registerComment(AskCitation citation) async {
-    if (_isSubmitting || _comment.text.trim().isEmpty) {
+    if (_isSubmitting) {
+      return;
+    }
+    final composed = await showComposeReplyDialog(
+      _fluentDialogContext(context),
+      title: '댓글 쓰기',
+      contextHint: '근거 인용에 댓글',
+    );
+    if (composed == null || !mounted) {
       return;
     }
     setState(() {
@@ -323,14 +329,14 @@ class _AskCitationCardState extends State<_AskCitationCard> {
     });
     final parentCommentId = await widget.viewModel.didSubmitCitationComment(
       citation: citation,
-      comment: _comment.text,
-      labelValueId: _selectedLabelValueId,
+      comment: composed.body,
+      labelValueId: composed.labelValueId,
+      authorAccountId: composed.authorAccountId ?? '',
     );
     if (!mounted) {
       return;
     }
     if (parentCommentId != null) {
-      _comment.clear();
       setState(() {
         _isSubmitting = false;
         _statusHint = '코멘트 #$parentCommentId에 등록했습니다.';
@@ -346,97 +352,105 @@ class _AskCitationCardState extends State<_AskCitationCard> {
 
   @override
   Widget build(BuildContext context) {
-    final citation = widget.citation;
-    final warningHint = _warningHint;
-    final statusHint = _statusHint;
-    final labelOptions = flattenLabelNodes(widget.viewModel.labelRoots);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _AskCitationButton(
-          index: widget.index,
-          citation: citation,
-          isSelected: widget.isSelected,
-          onPressed: () => widget.viewModel.didTapCitation(citation),
-        ),
+        _buildTitle(),
         const SizedBox(height: 4),
-        LabelCommentComposer(
-          controller: _comment,
-          labelOptions: labelOptions,
-          selectedLabelValueId: _selectedLabelValueId,
-          enabled: !_isSubmitting,
-          hintText: '답글 쓰기',
-          submitLabel: _isSubmitting ? '답글 중' : '답글',
-          onLabelChanged: (value) {
-            setState(() {
-              _selectedLabelValueId = value;
-            });
-          },
-          onTextChanged: (_) {
-            if (_warningHint != null || _statusHint != null) {
-              setState(() {
-                _warningHint = null;
-                _statusHint = null;
-              });
-            }
-          },
-          onSubmit: () => _registerComment(citation),
-        ),
-        if (statusHint != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 4),
-            child: Text(
-              statusHint,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.35,
-                color: MultimodalStudioPalette.PANEL_ACCENT,
-              ),
-            ),
-          ),
-        if (warningHint != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(
-                    fluent.FluentIcons.warning,
-                    size: 12,
-                    color: MultimodalStudioPalette.PANEL_DANGER,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    warningHint,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      height: 1.35,
-                      color: MultimodalStudioPalette.PANEL_DANGER,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        _buildActionRow(),
+        ..._buildHints(),
       ],
     );
   }
+
+  Widget _buildTitle() {
+    return Text(
+      '${widget.index + 1}. ${_citationTitle(widget.citation.text)}',
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: MultimodalStudioPalette.PANEL_INK,
+        height: 1.35,
+      ),
+    );
+  }
+
+  Widget _buildActionRow() {
+    final citation = widget.citation;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _AskCitationRangeButton(
+            citation: citation,
+            isSelected: widget.isSelected,
+            onPressed: () => widget.viewModel.didTapCitation(citation),
+          ),
+          const SizedBox(width: 4),
+          _AskCitationCommentButton(
+            isSubmitting: _isSubmitting,
+            onPressed: _isSubmitting ? null : () => _registerComment(citation),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildHints() {
+    final statusHint = _statusHint;
+    final warningHint = _warningHint;
+    return [
+      if (statusHint != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, left: 4),
+          child: Text(
+            statusHint,
+            style: const TextStyle(
+              fontSize: 11,
+              height: 1.35,
+              color: MultimodalStudioPalette.PANEL_ACCENT,
+            ),
+          ),
+        ),
+      if (warningHint != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, left: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(
+                  fluent.FluentIcons.warning,
+                  size: 12,
+                  color: MultimodalStudioPalette.PANEL_DANGER,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  warningHint,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: MultimodalStudioPalette.PANEL_DANGER,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
 }
 
-class _AskCitationButton extends StatelessWidget {
-  const _AskCitationButton({
-    required this.index,
+class _AskCitationRangeButton extends StatelessWidget {
+  const _AskCitationRangeButton({
     required this.citation,
     required this.isSelected,
     required this.onPressed,
   });
 
-  final int index;
   final AskCitation citation;
   final bool isSelected;
   final VoidCallback onPressed;
@@ -448,13 +462,14 @@ class _AskCitationButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: MultimodalStudioPalette.PANEL_INK,
+        foregroundColor: isSelected
+            ? MultimodalStudioPalette.PANEL_ACCENT
+            : MultimodalStudioPalette.PANEL_INK,
         backgroundColor: isSelected
             ? MultimodalStudioPalette.PANEL_ACCENT_FILL
             : MultimodalStudioPalette.PANEL_PAGE,
-        alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        minimumSize: const Size.fromHeight(36),
+        minimumSize: const Size(0, 32),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         side: BorderSide(
@@ -463,19 +478,35 @@ class _AskCitationButton extends StatelessWidget {
               : MultimodalStudioPalette.PANEL_LINE,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Text(
+        range,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class _AskCitationCommentButton extends StatelessWidget {
+  const _AskCitationCommentButton({
+    required this.isSubmitting,
+    required this.onPressed,
+  });
+
+  final bool isSubmitting;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return fluent.Button(
+      onPressed: onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
+          const Icon(fluent.FluentIcons.comment_add, size: 11),
+          const SizedBox(width: 4),
           Text(
-            '${index + 1}. ${_citationTitle(citation.text)}',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
-          Text(
-            range,
-            style: const TextStyle(
-              fontSize: 11,
-              color: MultimodalStudioPalette.PANEL_MUTED,
-            ),
+            isSubmitting ? '등록 중' : '댓글 쓰기',
+            style: const TextStyle(fontSize: 11),
           ),
         ],
       ),
@@ -560,4 +591,28 @@ String _citationClock(double seconds) {
     return '$hours:$minuteText:$secondText';
   }
   return '$minuteText:$secondText';
+}
+
+/// Material Localizations가 Fluent 번역을 가리면, Fluent가 보이는 조상 문맥으로 연다.
+BuildContext _fluentDialogContext(BuildContext context) {
+  if (_hasFluentLocalizations(context)) {
+    return context;
+  }
+  BuildContext? host;
+  context.visitAncestorElements((element) {
+    if (!_hasFluentLocalizations(element)) {
+      return true;
+    }
+    host = element;
+    return false;
+  });
+  return host ?? context;
+}
+
+bool _hasFluentLocalizations(BuildContext context) {
+  return Localizations.of<fluent.FluentLocalizations>(
+        context,
+        fluent.FluentLocalizations,
+      ) !=
+      null;
 }

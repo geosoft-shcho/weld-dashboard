@@ -457,13 +457,16 @@ class AppCoordinator extends ChangeNotifier {
   }
 
   String _multimodalCommentId = '';
+  String _multimodalFocusClipId = '';
 
   String get multimodalCommentId => _multimodalCommentId;
+  String get multimodalFocusClipId => _multimodalFocusClipId;
 
   void didTapOpenVideoMultimodal(
     BuildContext context, {
     String jobId = '',
     String commentId = '',
+    String focusClipId = '',
   }) {
     if (jobId.isNotEmpty) {
       _jobId = jobId;
@@ -472,6 +475,7 @@ class AppCoordinator extends ChangeNotifier {
       return;
     }
     _multimodalCommentId = commentId;
+    _multimodalFocusClipId = focusClipId;
     _selectedPaneIndex = WORK_HISTORY_PANE_INDEX;
     if (_workHistoryStack == WorkHistoryStack.videoMultimodal) {
       notifyListeners();

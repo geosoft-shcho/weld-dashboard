@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature, PointerDeviceKind;
 
+import 'package:fluent_ui/fluent_ui.dart' show FluentLocalizations;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/widgets/waveform_material_scope.dart';
 import '../../screen_comment/comment_register_context_menu.dart';
+import '../../screen_comment/edit_screen_comment_dialog.dart';
 import '../../screen_comment/text_screen_comment_dialog.dart';
 import '../comment_board_marks.dart';
 import '../video_multimodal_view_model.dart';
@@ -334,12 +336,21 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
         _header(),
         if (viewModel.hasTimelineHint) _hint(),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _trackLabels(rows),
-              Expanded(child: _tracks(rows)),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: (constraints.maxWidth - 120).clamp(96.0, 420.0),
+                    ),
+                    child: _trackLabels(rows),
+                  ),
+                  Expanded(child: _tracks(rows)),
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -698,6 +709,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   void _beginEdit(TimelineBoardClip clip) {
+    if (isCommentTagClipId(clip.clipId)) {
+      return;
+    }
     setState(() {
       _edit = TimelineClipEdit(
         clipId: rangeIdOf(clip),
@@ -781,6 +795,19 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   void _selectClip(TimelineBoardClip clip) {
+    if (isCommentTagClipId(clip.clipId)) {
+      final commentId = commentIdFromTagClipId(clip.clipId);
+      if (commentId.isEmpty) {
+        return;
+      }
+      viewModel.didSelectCommentBoardMark(
+        CommentBoardMark(
+          commentId: commentId,
+          startSeconds: clip.startSeconds,
+        ),
+      );
+      return;
+    }
     if (viewModel.isRelationMode && clip.clipId.isNotEmpty) {
       _selectClipForRelation(clip);
       return;
@@ -793,12 +820,49 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   Future<void> _selectClipForRelation(TimelineBoardClip clip) async {
+    if (isCommentTagClipId(clip.clipId)) {
+      return;
+    }
     await viewModel.didTapClipForRelation(clip.clipId);
     viewModel.didSeekToSeconds(clip.startSeconds);
+    final draft = viewModel.takePendingRelationDraft();
+    if (draft == null) {
+      await _showCreatedClipNotice();
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final composed = await showScreenCommentFormDialog(
+      _fluentDialogContext(context),
+      title: '관계 코멘트 등록',
+      initialBody: draft.body,
+      allowLabel: true,
+      preferSelfAuthorDefault: true,
+      returnAuthorOnlyIfChanged: false,
+      contextHint: draft.body,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (composed == null) {
+      viewModel.didTapCancelRelationMode();
+      return;
+    }
+    await viewModel.didConfirmRelationComment(
+      draft: draft,
+      body: composed.body,
+      labelValueId: composed.labelValueId,
+      authorAccountId: composed.authorAccountId ?? '',
+    );
     await _showCreatedClipNotice();
   }
 
   bool _isClipSelected(TimelineBoardClip clip) {
+    if (isCommentTagClipId(clip.clipId)) {
+      return commentIdFromTagClipId(clip.clipId) ==
+          viewModel.selectedCommentId;
+    }
     if (clip.clipId.isNotEmpty) {
       return clip.clipId == viewModel.selectedClipId ||
           viewModel.relationSelectedClipIds.contains(clip.clipId);
@@ -952,4 +1016,25 @@ class _TimelineRelationLinksPainter extends CustomPainter {
         oldDelegate.pixelsPerSecond != pixelsPerSecond ||
         oldDelegate.selectedCommentId != selectedCommentId;
   }
+}
+
+/// Material Localizations가 Fluent 번역을 가리면, Fluent가 보이는 조상 문맥으로 연다.
+BuildContext _fluentDialogContext(BuildContext context) {
+  if (_hasFluentLocalizations(context)) {
+    return context;
+  }
+  BuildContext? host;
+  context.visitAncestorElements((element) {
+    if (!_hasFluentLocalizations(element)) {
+      return true;
+    }
+    host = element;
+    return false;
+  });
+  return host ?? context;
+}
+
+bool _hasFluentLocalizations(BuildContext context) {
+  return Localizations.of<FluentLocalizations>(context, FluentLocalizations) !=
+      null;
 }

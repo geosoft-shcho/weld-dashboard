@@ -8,10 +8,10 @@ import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
-import '../../core/widgets/label_comment_composer.dart';
 import '../../core/widgets/lookup_detail_scaffold.dart';
 import '../../navigation/app_coordinator.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
+import 'comment_origin_badge.dart';
 import 'edit_screen_comment_dialog.dart';
 import 'screen_comment_binder.dart';
 
@@ -46,11 +46,8 @@ class _CommentDetailBody extends StatefulWidget {
 }
 
 class _CommentDetailBodyState extends State<_CommentDetailBody> {
-  final TextEditingController _replyController = TextEditingController();
   List<LabelNode> _labels = const [];
-  String _selectedLabelValueId = '';
   bool _isLoading = true;
-  String _inputError = '';
 
   @override
   void initState() {
@@ -88,12 +85,6 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
     });
   }
 
-  @override
-  void dispose() {
-    _replyController.dispose();
-    super.dispose();
-  }
-
   ScreenComment? _findParent(List<ScreenComment> comments) {
     for (final comment in comments) {
       if (comment.commentId == widget.commentId) {
@@ -116,6 +107,8 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       commentId: parent.commentId,
       body: edited.body,
       labelValueId: edited.labelValueId,
+      authorAccountId: edited.authorAccountId,
+      isAutoOrigin: parent.isAutoOrigin,
     );
   }
 
@@ -145,45 +138,27 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
   }
 
   Future<void> _didTapAddReply() async {
-    final text = _replyController.text.trim();
-    if (text.isEmpty) {
-      setState(() {
-        _inputError = '답글을 입력하세요.';
-      });
+    final composed = await showComposeReplyDialog(
+      context,
+      contextHint: '코멘트 #${widget.commentId}에 답글',
+    );
+    if (composed == null || !mounted) {
       return;
     }
-    setState(() {
-      _inputError = '';
-    });
-    final viewModel = context.read<ScreenCommentListViewModel>();
-    final parent = _findParent(viewModel.comments);
-    if (parent != null &&
-        _selectedLabelValueId.isNotEmpty &&
-        _selectedLabelValueId != parent.labelValueId) {
-      await viewModel.updateLabel(
-        commentId: parent.commentId,
-        labelValueId: _selectedLabelValueId,
-      );
-      if (!mounted) {
-        return;
-      }
-    }
-    await viewModel.createReply(parentCommentId: widget.commentId, body: text);
-    if (!mounted) {
-      return;
-    }
-    if (viewModel.failureText(widget.commentId).isEmpty) {
-      _replyController.clear();
-      if (_selectedLabelValueId.isNotEmpty) {
-        setState(() {
-          _selectedLabelValueId = '';
-        });
-      }
-    }
+    await context.read<ScreenCommentListViewModel>().createReply(
+      parentCommentId: widget.commentId,
+      body: composed.body,
+      labelValueId: composed.labelValueId,
+      authorAccountId: composed.authorAccountId ?? '',
+    );
   }
 
   Future<void> _didTapEditReply(ScreenComment reply) async {
-    final edited = await showEditScreenCommentDialog(context, reply);
+    final edited = await showEditScreenCommentDialog(
+      context,
+      reply,
+      allowLabel: true,
+    );
     if (edited == null || !mounted) {
       return;
     }
@@ -191,6 +166,9 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       commentId: reply.commentId,
       body: edited.body,
       parentCommentId: widget.commentId,
+      labelValueId: edited.labelValueId,
+      authorAccountId: edited.authorAccountId,
+      isAutoOrigin: reply.isAutoOrigin,
     );
   }
 
@@ -219,6 +197,17 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       commentId: reply.commentId,
       parentCommentId: widget.commentId,
     );
+  }
+
+  String _replyLabelName(ScreenComment reply) {
+    if (reply.labelValueId.isEmpty) {
+      return '';
+    }
+    final path = labelPathFrom(_labels, reply.labelValueId);
+    if (path.isNotEmpty) {
+      return path;
+    }
+    return '#${reply.labelValueId}';
   }
 
   @override
@@ -303,6 +292,18 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          const Spacer(),
+                          Button(
+                            onPressed: isParentBusy ? null : _didTapAddReply,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(FluentIcons.comment_add, size: 12),
+                                SizedBox(width: 6),
+                                Text('답글 쓰기', style: TextStyle(fontSize: 12)),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -327,6 +328,7 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: _ReplyRow(
                               reply: reply,
+                              labelName: _replyLabelName(reply),
                               isBusy: viewModel.isBusy(reply.commentId),
                               failureText: viewModel.failureText(
                                 reply.commentId,
@@ -335,38 +337,10 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                               onDelete: () => _didTapDeleteReply(reply),
                             ),
                           ),
-                      const SizedBox(height: 12),
-                      LabelCommentComposer(
-                        controller: _replyController,
-                        labelOptions: [
-                          for (final item in flattenLabelNodes(_labels))
-                            if (!item.node.deprecated ||
-                                item.node.valueId == _selectedLabelValueId)
-                              item,
-                        ],
-                        selectedLabelValueId: _selectedLabelValueId,
-                        enabled: !isParentBusy,
-                        hintText: '답글 쓰기',
-                        submitLabel: '답글',
-                        onLabelChanged: (value) {
-                          setState(() {
-                            _selectedLabelValueId = value;
-                          });
-                        },
-                        onTextChanged: (_) {
-                          if (_inputError.isNotEmpty) {
-                            setState(() {
-                              _inputError = '';
-                            });
-                          }
-                        },
-                        onSubmit: _didTapAddReply,
-                      ),
-                      if (_inputError.isNotEmpty ||
-                          parentFailure.isNotEmpty) ...[
+                      if (parentFailure.isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Text(
-                          _inputError.isNotEmpty ? _inputError : parentFailure,
+                          parentFailure,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppTheme.STATUS_ERROR,
@@ -489,12 +463,32 @@ class _ParentCommentSection extends StatelessWidget {
                         ),
                       _MetaItem(
                         label: '작성자',
-                        value: authorDisplayLabel(comment.createdByDisplayName),
+                        value: authorDisplayLabel(comment.displayAuthorLabel),
                       ),
                       _MetaItem(
                         label: '수정자',
                         value: authorDisplayLabel(comment.updatedByDisplayName),
                       ),
+                      if (comment.originDisplayLabel.isNotEmpty)
+                        SizedBox(
+                          width: 190,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '출처',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.INK.withValues(alpha: 0.58),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              CommentOriginBadge(
+                                label: comment.originDisplayLabel,
+                              ),
+                            ],
+                          ),
+                        ),
                       if (comment.startedAt != null)
                         _MetaItem(
                           label: '시작 시각',
@@ -589,7 +583,10 @@ class _ParentCommentSection extends StatelessWidget {
                     for (final target in comment.targets)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: _TargetRow(target: target),
+                        child: _TargetRow(
+                          target: target,
+                          fallbackJobId: comment.jobId,
+                        ),
                       ),
                   ],
                 ],
@@ -785,9 +782,13 @@ class _MetaItem extends StatelessWidget {
 }
 
 class _TargetRow extends StatelessWidget {
-  const _TargetRow({required this.target});
+  const _TargetRow({
+    required this.target,
+    this.fallbackJobId = '',
+  });
 
   final ScreenCommentTarget target;
+  final String fallbackJobId;
 
   @override
   Widget build(BuildContext context) {
@@ -800,6 +801,10 @@ class _TargetRow extends StatelessWidget {
       if (target.startNs != null) _formatRange(target.startNs!, target.endNs),
       if (target.locator.isNotEmpty) _formatLocator(target.locator),
     ];
+    final coordinator = context.read<AppCoordinator>();
+    final canOpenClip = target.clipId.isNotEmpty &&
+        coordinator.canAccessVideoMultimodal &&
+        (target.jobId.isNotEmpty || fallbackJobId.isNotEmpty);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppTheme.SURFACE,
@@ -819,15 +824,38 @@ class _TargetRow extends StatelessWidget {
             if (target.assetId.isNotEmpty) ...[
               const SizedBox(width: 8),
               Button(
-                onPressed: () => context
-                    .read<AppCoordinator>()
-                    .didTapOpenAssetDetail(target.assetId),
+                onPressed: () => coordinator.didTapOpenAssetDetail(
+                  target.assetId,
+                ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(FluentIcons.open_file, size: 12),
                     SizedBox(width: 6),
                     Text('파일 상세'),
+                  ],
+                ),
+              ),
+            ],
+            if (canOpenClip) ...[
+              const SizedBox(width: 8),
+              Button(
+                onPressed: () {
+                  final jobId = target.jobId.isNotEmpty
+                      ? target.jobId
+                      : fallbackJobId;
+                  coordinator.didTapOpenVideoMultimodal(
+                    context,
+                    jobId: jobId,
+                    focusClipId: target.clipId,
+                  );
+                },
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(FluentIcons.video, size: 12),
+                    SizedBox(width: 6),
+                    Text('클립 보기'),
                   ],
                 ),
               ),
@@ -885,6 +913,7 @@ String _formatLocator(Map<String, Object?> locator) {
 class _ReplyRow extends StatelessWidget {
   const _ReplyRow({
     required this.reply,
+    required this.labelName,
     required this.isBusy,
     required this.failureText,
     required this.onEdit,
@@ -892,6 +921,7 @@ class _ReplyRow extends StatelessWidget {
   });
 
   final ScreenComment reply;
+  final String labelName;
   final bool isBusy;
   final String failureText;
   final VoidCallback onEdit;
@@ -911,12 +941,28 @@ class _ReplyRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${authorDisplayLabel(reply.createdByDisplayName)} · ${DashboardFormatters.dateTime(reply.createdAt)}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.INK.withValues(alpha: 0.7),
+                    Text.rich(
+                      TextSpan(
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.INK.withValues(alpha: 0.7),
+                        ),
+                        children: [
+                          TextSpan(
+                            text:
+                                '${authorDisplayLabel(reply.displayAuthorLabel)} · ${DashboardFormatters.dateTime(reply.createdAt)}',
+                          ),
+                          if (labelName.isNotEmpty)
+                            TextSpan(
+                              text: ' · $labelName',
+                              style: const TextStyle(
+                                color: AppTheme.ACCENT_STEEL,
+                              ),
+                            ),
+                        ],
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -935,7 +981,7 @@ class _ReplyRow extends StatelessWidget {
                     children: [
                       Icon(FluentIcons.edit, size: 12),
                       SizedBox(width: 6),
-                      Text('수정'),
+                      Text('수정', style: TextStyle(fontSize: 12)),
                     ],
                   ),
                 ),
@@ -953,7 +999,10 @@ class _ReplyRow extends StatelessWidget {
                       SizedBox(width: 6),
                       Text(
                         '삭제',
-                        style: TextStyle(color: AppTheme.STATUS_ERROR),
+                        style: TextStyle(
+                          color: AppTheme.STATUS_ERROR,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),

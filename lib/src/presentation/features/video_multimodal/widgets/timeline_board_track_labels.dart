@@ -34,59 +34,69 @@ class TimelineBoardTrackLabels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: _labelsWidth(context),
-      decoration: const BoxDecoration(
-        color: MultimodalStudioPalette.SAND_200,
-        border: Border(
-          right: BorderSide(color: MultimodalStudioPalette.SAND_300),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 22,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                children: [
-                  Text(
-                    '트랙 (${viewModel.timelineTracks.length})',
-                    style: const TextStyle(
-                      color: MultimodalStudioPalette.SAND_600,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const Spacer(),
-                  Tooltip(
-                    message: '트랙 추가',
-                    verticalOffset: 12,
-                    child: GestureDetector(
-                      onTap: () => _showCreateTrackDialog(context),
-                      child: const Icon(
-                        Icons.add,
-                        size: 16,
-                        color: MultimodalStudioPalette.SAND_700,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wanted = _labelsWidth(context);
+        final width = constraints.maxWidth.isFinite
+            ? wanted.clamp(0.0, constraints.maxWidth)
+            : wanted;
+        return Container(
+          width: width,
+          decoration: const BoxDecoration(
+            color: MultimodalStudioPalette.SAND_200,
+            border: Border(
+              right: BorderSide(color: MultimodalStudioPalette.SAND_300),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 22,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        '트랙 (${viewModel.timelineTracks.length})',
+                        style: const TextStyle(
+                          color: MultimodalStudioPalette.SAND_600,
+                          fontSize: 11,
+                        ),
                       ),
-                    ),
+                      const Spacer(),
+                      Tooltip(
+                        message: '트랙 추가',
+                        verticalOffset: 12,
+                        child: GestureDetector(
+                          onTap: () => _showCreateTrackDialog(context),
+                          child: const Icon(
+                            Icons.add,
+                            size: 16,
+                            color: MultimodalStudioPalette.SAND_700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              key: const Key('timeline-track-labels'),
-              controller: scrollController,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final row in rows) _trackLabelRow(context, row)],
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const Key('timeline-track-labels'),
+                  controller: scrollController,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final row in rows) _trackLabelRow(context, row),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -193,11 +203,14 @@ class TimelineBoardTrackLabels extends StatelessWidget {
               ),
             ),
           ),
-        Text(
-          row.label,
-          maxLines: 1,
-          softWrap: false,
-          style: _labelStyle.copyWith(color: row.labelColor),
+        Flexible(
+          child: Text(
+            row.label,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: _labelStyle.copyWith(color: row.labelColor),
+          ),
         ),
         if (identity.isNotEmpty) ...[
           const SizedBox(width: 4),

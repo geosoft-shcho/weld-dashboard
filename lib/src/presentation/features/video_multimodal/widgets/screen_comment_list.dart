@@ -5,10 +5,11 @@ import '../../../../domain/entities/label_vocab.dart';
 import '../../../../domain/entities/screen_comment.dart';
 import '../../../../domain/timeline_time.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/formatters/dashboard_formatters.dart';
 import '../../../core/themes/app_theme.dart';
 import '../../../core/widgets/author_display.dart';
-import '../../../core/widgets/label_comment_composer.dart';
 import '../../../navigation/app_coordinator.dart';
+import '../../screen_comment/comment_origin_badge.dart';
 import '../../screen_comment/edit_screen_comment_dialog.dart';
 import '../screen_comment_list_view_model.dart';
 
@@ -163,50 +164,20 @@ class _ScreenCommentTile extends StatefulWidget {
 }
 
 class _ScreenCommentTileState extends State<_ScreenCommentTile> {
-  late final TextEditingController _replyController;
-  String _selectedLabelValueId = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _replyController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _replyController.dispose();
-    super.dispose();
-  }
-
   Future<void> _didTapReply() async {
-    final text = _replyController.text.trim();
-    if (text.isEmpty) {
-      return;
-    }
-    final viewModel = context.read<ScreenCommentListViewModel>();
-    if (_selectedLabelValueId.isNotEmpty &&
-        _selectedLabelValueId != widget.comment.labelValueId) {
-      await viewModel.updateLabel(
-        commentId: widget.comment.commentId,
-        labelValueId: _selectedLabelValueId,
-      );
-      if (!mounted) {
-        return;
-      }
-    }
-    await viewModel.createReply(
-      parentCommentId: widget.comment.commentId,
-      body: text,
+    final composed = await showComposeReplyDialog(
+      _fluentDialogContext(context),
+      contextHint: '코멘트 #${widget.comment.commentId}에 답글',
     );
-    if (!mounted) {
+    if (composed == null || !mounted) {
       return;
     }
-    _replyController.clear();
-    if (_selectedLabelValueId.isNotEmpty) {
-      setState(() {
-        _selectedLabelValueId = '';
-      });
-    }
+    await context.read<ScreenCommentListViewModel>().createReply(
+      parentCommentId: widget.comment.commentId,
+      body: composed.body,
+      labelValueId: composed.labelValueId,
+      authorAccountId: composed.authorAccountId ?? '',
+    );
   }
 
   Future<void> _didExpandReplies() async {
@@ -230,11 +201,15 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     );
     final canPlay = widget.onPlay != null && hasTargetClip;
     final replies = viewModel.repliesFor(widget.comment.commentId);
+    final commentLabelName = _commentLabelName();
+    final playClipId = widget.comment.playClipId;
     final locationParts = <String>[
       if (widget.comment.contextScreen.isNotEmpty)
         '화면 ${widget.comment.contextScreen}',
-      if (widget.comment.playClipId.isNotEmpty)
-        '클립 ${widget.comment.playClipId}',
+      if (playClipId.isNotEmpty) '클립 $playClipId',
+      for (final target in widget.comment.targets)
+        if (target.clipId.isNotEmpty && target.clipId != playClipId)
+          '클립 ${target.clipId}',
       if (widget.comment.playheadNs != null)
         '시각 ${_playheadClock(widget.comment.playheadNs!)}',
       if (widget.comment.chartChannel.isNotEmpty)
@@ -301,6 +276,12 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     ),
                   ),
                 ),
+                if (widget.comment.originDisplayLabel.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  CommentOriginBadge(
+                    label: widget.comment.originDisplayLabel,
+                  ),
+                ],
                 if (widget.comment.replyCount > 0)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
@@ -314,16 +295,39 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '작성자: ${authorDisplayLabel(widget.comment.createdByDisplayName)} · '
-                  '수정자: ${authorDisplayLabel(widget.comment.updatedByDisplayName)}',
-                  style: const TextStyle(fontSize: 11),
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.INK.withValues(alpha: 0.7),
+                    ),
+                    children: [
+                      TextSpan(
+                        text:
+                            '작성자 ${authorDisplayLabel(widget.comment.displayAuthorLabel)} · 수정자 ${authorDisplayLabel(widget.comment.updatedByDisplayName)}',
+                      ),
+                      if (commentLabelName.isNotEmpty)
+                        TextSpan(
+                          text: ' · $commentLabelName',
+                          style: const TextStyle(
+                            color: AppTheme.ACCENT_STEEL,
+                          ),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 if (locationParts.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     locationParts.join(' · '),
-                    style: const TextStyle(fontSize: 11),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.INK.withValues(alpha: 0.7),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -410,59 +414,19 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                   ),
                   const SizedBox(height: 4),
                   for (final reply in replies)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${authorDisplayLabel(reply.createdByDisplayName)}: ${reply.displayBody}',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          if (!reply.isDeleted) ...[
-                            Tooltip(
-                              message: '답글 수정',
-                              child: IconButton(
-                                icon: const Icon(FluentIcons.edit, size: 12),
-                                onPressed: viewModel.isBusy(reply.commentId)
-                                    ? null
-                                    : () => _didTapEditReply(reply),
-                              ),
-                            ),
-                            Tooltip(
-                              message: '답글 삭제',
-                              child: IconButton(
-                                icon: const Icon(
-                                  FluentIcons.delete,
-                                  size: 12,
-                                  color: AppTheme.STATUS_ERROR,
-                                ),
-                                onPressed: viewModel.isBusy(reply.commentId)
-                                    ? null
-                                    : () => _didTapDeleteReply(reply),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                    _buildReplyRow(viewModel, reply),
                 ],
                 const SizedBox(height: 8),
-                LabelCommentComposer(
-                  controller: _replyController,
-                  labelOptions: flattenLabelNodes(widget.labelRoots),
-                  selectedLabelValueId: _selectedLabelValueId,
-                  enabled: !widget.isBusy,
-                  hintText: '답글 쓰기',
-                  submitLabel: '답글',
-                  onLabelChanged: (value) {
-                    setState(() {
-                      _selectedLabelValueId = value;
-                    });
-                  },
-                  onSubmit: _didTapReply,
+                Button(
+                  onPressed: widget.isBusy ? null : _didTapReply,
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(FluentIcons.comment_add, size: 12),
+                      SizedBox(width: 6),
+                      Text('답글 쓰기', style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -483,10 +447,104 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     );
   }
 
+  Widget _buildReplyRow(
+    ScreenCommentListViewModel viewModel,
+    ScreenComment reply,
+  ) {
+    final labelName = _replyLabelName(reply);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.INK.withValues(alpha: 0.7),
+                    ),
+                    children: [
+                      TextSpan(
+                        text:
+                            '${authorDisplayLabel(reply.displayAuthorLabel)} · ${DashboardFormatters.dateTime(reply.createdAt)}',
+                      ),
+                      if (labelName.isNotEmpty)
+                        TextSpan(
+                          text: ' · $labelName',
+                          style: const TextStyle(
+                            color: AppTheme.ACCENT_STEEL,
+                          ),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  reply.displayBody,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          if (!reply.isDeleted) ...[
+            Tooltip(
+              message: '답글 수정',
+              child: IconButton(
+                icon: const Icon(FluentIcons.edit, size: 12),
+                onPressed: viewModel.isBusy(reply.commentId)
+                    ? null
+                    : () => _didTapEditReply(reply),
+              ),
+            ),
+            Tooltip(
+              message: '답글 삭제',
+              child: IconButton(
+                icon: const Icon(
+                  FluentIcons.delete,
+                  size: 12,
+                  color: AppTheme.STATUS_ERROR,
+                ),
+                onPressed: viewModel.isBusy(reply.commentId)
+                    ? null
+                    : () => _didTapDeleteReply(reply),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _commentLabelName() {
+    return _labelNameFor(widget.comment.labelValueId);
+  }
+
+  String _replyLabelName(ScreenComment reply) {
+    return _labelNameFor(reply.labelValueId);
+  }
+
+  String _labelNameFor(String labelValueId) {
+    if (labelValueId.isEmpty) {
+      return '';
+    }
+    final path = labelPathFrom(widget.labelRoots, labelValueId);
+    if (path.isNotEmpty) {
+      return path;
+    }
+    return '#$labelValueId';
+  }
+
   Future<void> _didTapEditReply(ScreenComment reply) async {
     final edited = await showEditScreenCommentDialog(
       _fluentDialogContext(context),
       reply,
+      allowLabel: true,
     );
     if (edited == null || !mounted) {
       return;
@@ -495,6 +553,9 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       commentId: reply.commentId,
       body: edited.body,
       parentCommentId: widget.comment.commentId,
+      labelValueId: edited.labelValueId,
+      authorAccountId: edited.authorAccountId,
+      isAutoOrigin: reply.isAutoOrigin,
     );
   }
 

@@ -1,6 +1,60 @@
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
 
+/// 합성 태그 트랙 행 id (서버 트랙 아님).
+const String COMMENT_TAG_TRACK_ID = 'comment-tag-track';
+
+/// 합성 태그 막대 clipId 접두사 — `comment:{commentId}`.
+const String COMMENT_TAG_CLIP_PREFIX = 'comment:';
+
+/// 시점 태그 막대 최소 길이(초).
+const double COMMENT_TAG_POINT_SECONDS = 0.2;
+
+bool isCommentTagClipId(String clipId) =>
+    clipId.startsWith(COMMENT_TAG_CLIP_PREFIX);
+
+String commentTagClipId(String commentId) =>
+    '$COMMENT_TAG_CLIP_PREFIX$commentId';
+
+String commentIdFromTagClipId(String clipId) {
+  if (!isCommentTagClipId(clipId)) {
+    return '';
+  }
+  return clipId.substring(COMMENT_TAG_CLIP_PREFIX.length);
+}
+
+/// 태그 트랙 막대용 작업 시간축 구간. 없으면 null.
+({int startNs, int endNs})? commentTagTimelineRange(ScreenComment comment) {
+  if (comment.placements.isNotEmpty) {
+    final first = comment.placements.first;
+    return (
+      startNs: first.timelineStartNs,
+      endNs: first.timelineEndNs < first.timelineStartNs
+          ? first.timelineStartNs
+          : first.timelineEndNs,
+    );
+  }
+  for (final target in comment.targets) {
+    switch (target.kind) {
+      case ScreenCommentTargetKind.timeline:
+      case ScreenCommentTargetKind.clipRange:
+      case ScreenCommentTargetKind.asset:
+        final start = target.startNs;
+        if (start == null) {
+          break;
+        }
+        final end = target.endNs ?? start;
+        return (startNs: start, endNs: end < start ? start : end);
+      case ScreenCommentTargetKind.clipId:
+      case ScreenCommentTargetKind.inspection:
+      case ScreenCommentTargetKind.job:
+      case ScreenCommentTargetKind.passId:
+        break;
+    }
+  }
+  return null;
+}
+
 /// ListComments context.range를 눈금자 깃발·클립 마름모로 그릴 점 마커.
 class CommentBoardMark {
   const CommentBoardMark({
@@ -91,7 +145,7 @@ List<CommentBoardMark> commentBoardMarksFromComments(
           body: comment.displayBody,
           startSeconds: startSeconds,
           clipId: clipId,
-          authorDisplayName: comment.createdByDisplayName,
+          authorDisplayName: comment.displayAuthorLabel,
           chartChannel: comment.chartChannel,
           chartUnit: comment.chartUnit,
         ),

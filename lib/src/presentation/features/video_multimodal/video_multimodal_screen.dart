@@ -18,17 +18,22 @@ class VideoMultimodalScreen extends StatelessWidget {
     super.key,
     required this.jobId,
     this.initialCommentId = '',
+    this.initialFocusClipId = '',
   });
 
   final String jobId;
   final String initialCommentId;
+  final String initialFocusClipId;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) =>
           locator<VideoMultimodalViewModel>(param1: jobId)
-            ..openTimeline(initialCommentId: initialCommentId),
+            ..openTimeline(
+              initialCommentId: initialCommentId,
+              initialFocusClipId: initialFocusClipId,
+            ),
       child: const _VideoMultimodalBody(),
     );
   }

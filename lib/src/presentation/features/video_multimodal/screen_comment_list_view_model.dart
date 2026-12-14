@@ -273,6 +273,8 @@ class ScreenCommentListViewModel extends ChangeNotifier {
   Future<void> createReply({
     required String parentCommentId,
     required String body,
+    String labelValueId = '',
+    String authorAccountId = '',
   }) async {
     final trimmed = body.trim();
     if (_isClosed || parentCommentId.isEmpty || trimmed.isEmpty) {
@@ -288,6 +290,8 @@ class ScreenCommentListViewModel extends ChangeNotifier {
         body: trimmed,
         startedAt: DateTime.now(),
         parentCommentId: parentCommentId,
+        labelValueId: labelValueId,
+        authorAccountId: authorAccountId,
       );
       failureByCommentId.remove(parentCommentId);
       await loadReplies(parentCommentId: parentCommentId, force: true);
@@ -349,6 +353,8 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     required String body,
     String parentCommentId = '',
     String? labelValueId,
+    String? authorAccountId,
+    bool isAutoOrigin = false,
   }) async {
     if (_isClosed || isBusy(commentId)) {
       return;
@@ -356,13 +362,18 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     busyCommentId = commentId;
     notifyListeners();
     try {
+      final mask = <String>[
+        if (!isAutoOrigin) 'body',
+        if (labelValueId != null) 'label_value_id',
+        if (authorAccountId != null) 'author_account_id',
+      ];
       final updated = await _updateScreenCommentUseCase.execute(
         commentId: commentId,
-        body: body,
+        body: isAutoOrigin ? null : body,
         labelValueId: labelValueId,
-        updateMask: labelValueId != null
-            ? const ['body', 'label_value_id']
-            : const [],
+        authorAccountId: authorAccountId,
+        isAutoOrigin: isAutoOrigin,
+        updateMask: mask,
       );
       failureByCommentId.remove(commentId);
       if (parentCommentId.isNotEmpty) {

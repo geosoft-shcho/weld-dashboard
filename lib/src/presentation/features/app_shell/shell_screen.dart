@@ -451,11 +451,14 @@ class _ShellScreenState extends State<ShellScreen> {
           jobId: nav.jobId,
         );
       case WorkHistoryStack.videoMultimodal:
-        final commentId = context.read<AppCoordinator>().multimodalCommentId;
+        final coordinator = context.read<AppCoordinator>();
+        final commentId = coordinator.multimodalCommentId;
+        final focusClipId = coordinator.multimodalFocusClipId;
         return VideoMultimodalScreen(
-          key: ValueKey('multimodal|${nav.jobId}|$commentId'),
+          key: ValueKey('multimodal|${nav.jobId}|$commentId|$focusClipId'),
           jobId: nav.jobId,
           initialCommentId: commentId,
+          initialFocusClipId: focusClipId,
         );
       case WorkHistoryStack.passProfile:
         return PassProfileScreen(
