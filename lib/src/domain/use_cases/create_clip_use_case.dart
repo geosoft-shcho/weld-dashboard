@@ -23,24 +23,16 @@ class CreateClipUseCase {
     String sourceLimitNs = '',
     String sourceClipId = '',
   }) {
-    final hasValidInterval = kind == TimelineClipKind.tag
-        ? isClosedNanosecondInterval(startNs, endNs)
-        : isOpenNanosecondInterval(startNs, endNs);
-    if (trackId.isEmpty || !hasValidInterval) {
+    if (trackId.isEmpty || !isOpenNanosecondInterval(startNs, endNs)) {
       throw const JobTimelineException(
         '클립 구간이 올바르지 않습니다.',
         failure: JobTimelineFailure.invalidArgument,
       );
     }
-    if (kind == TimelineClipKind.unspecified) {
+    if (kind == TimelineClipKind.unspecified ||
+        kind == TimelineClipKind.tag) {
       throw const JobTimelineException(
         '클립 구간이 올바르지 않습니다.',
-        failure: JobTimelineFailure.invalidArgument,
-      );
-    }
-    if (kind == TimelineClipKind.tag && labelValueId.isEmpty) {
-      throw const JobTimelineException(
-        '태그 클립에는 라벨이 필요합니다.',
         failure: JobTimelineFailure.invalidArgument,
       );
     }
@@ -66,7 +58,7 @@ class CreateClipUseCase {
       );
     }
     var trimmedDescription = description;
-    if (kind != TimelineClipKind.tag && trimmedDescription.length > 120) {
+    if (trimmedDescription.length > 120) {
       trimmedDescription = trimmedDescription.substring(0, 120);
     }
     return _repository.createClip(

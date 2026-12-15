@@ -57,17 +57,10 @@ import 'video_subtitle_text.dart';
 import 'video_multimodal_models.dart';
 export 'comment_board_marks.dart'
     show
-        COMMENT_TAG_CLIP_PREFIX,
-        COMMENT_TAG_POINT_SECONDS,
-        COMMENT_TAG_TRACK_ID,
         CommentBoardMark,
         StubVideoCommentBox,
         TimeseriesCommentChartMark,
         commentBoardMarksFromComments,
-        commentIdFromTagClipId,
-        commentTagClipId,
-        commentTagTimelineRange,
-        isCommentTagClipId,
         timeseriesCommentChartMarksFromBoardMarks,
         timeseriesCommentMarkTimesByChannel;
 export 'video_multimodal_models.dart';
@@ -126,9 +119,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   static const int ASSETS_DEFAULT_PAGE_SIZE = 20;
   static const String ASSET_DRAG_PREFIX = 'asset:';
   static const String RELATION_TRACK_NAME = '관계';
-  static const String LIKE_TRACK_NAME = '좋아요';
-  static const String DISLIKE_TRACK_NAME = '싫어요';
-  static const String COMMENT_TRACK_NAME = '코멘트';
   static const List<String> _PREFERRED_LABEL_ROOT_NAMES = [
     'context',
     'reasoning',
@@ -255,7 +245,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   List<CommentBoardMark> _commentBoardMarks = const [];
   List<CommentRelationLink> _commentRelationLinks = const [];
   List<ScreenComment> _boardComments = const [];
-  List<ScreenComment> _judgmentTagComments = const [];
+  Future<void>? _inFlightLoadCommentBoardMarks;
   String _selectedCommentId = '';
   List<Map<String, Object?>>? _pendingCommentContext;
   List<ScreenCommentTarget>? _pendingCommentTargets;
@@ -407,8 +397,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
 
   List<CommentBoardMark> get commentBoardMarks => _commentBoardMarks;
 
-  /// ListComments(label_value_ids=판단 루트)로 받은 태그 코멘트.
-  List<ScreenComment> get judgmentTagComments => _judgmentTagComments;
   List<CommentRelationLink> get commentRelationLinks => _commentRelationLinks;
 
   String get selectedCommentId => _selectedCommentId;
@@ -448,8 +436,19 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       comments: _boardComments,
       clipId: clipId,
       playheadSeconds: playheadSeconds,
-      selectedCommentId: _selectedCommentId,
+      labelTextOf: _stageCommentLabelText,
     );
+  }
+
+  String _stageCommentLabelText(String labelValueId) {
+    if (labelValueId.isEmpty) {
+      return '라벨 없음';
+    }
+    final path = labelPathFrom(_labelRoots, labelValueId);
+    if (path.isNotEmpty) {
+      return path;
+    }
+    return '#$labelValueId';
   }
 
   bool get canAttachLabelToSelection =>
@@ -838,14 +837,26 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadCommentBoardMarks() async {
+  Future<void> _loadCommentBoardMarks() {
     if (jobId.isEmpty || _isClosed) {
-      return;
+      return Future.value();
     }
-    try {
-      if (_labelRoots.isEmpty) {
-        await _ensureLabels();
+    final inFlight = _inFlightLoadCommentBoardMarks;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = _runLoadCommentBoardMarks();
+    _inFlightLoadCommentBoardMarks = future;
+    future.whenComplete(() {
+      if (identical(_inFlightLoadCommentBoardMarks, future)) {
+        _inFlightLoadCommentBoardMarks = null;
       }
+    });
+    return future;
+  }
+
+  Future<void> _runLoadCommentBoardMarks() async {
+    try {
       final onTimeline = await _listScreenCommentsUseCase.execute(
         jobId: jobId,
         onTimeline: true,
@@ -854,22 +865,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       if (_isClosed) {
         return;
       }
-      final rootIds = judgmentLabelRootValueIds(_labelRoots);
-      var judgmentTags = const <ScreenComment>[];
-      if (rootIds.isNotEmpty) {
-        final page = await _listScreenCommentsUseCase.executePage(
-          jobId: jobId,
-          labelValueIds: rootIds,
-          includePlacements: true,
-          pageSize: 200,
-        );
-        judgmentTags = page.items;
-      }
-      if (_isClosed) {
-        return;
-      }
-      _judgmentTagComments = judgmentTags;
-      _boardComments = _mergeScreenCommentsById(onTimeline, judgmentTags);
+      _boardComments = onTimeline;
       _commentBoardMarks = commentBoardMarksFromComments(_boardComments);
       _commentRelationLinks = commentRelationLinksFromComments(_boardComments);
     } catch (_) {
@@ -877,26 +873,9 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         return;
       }
       _boardComments = const [];
-      _judgmentTagComments = const [];
       _commentBoardMarks = const [];
       _commentRelationLinks = const [];
     }
-  }
-
-  List<ScreenComment> _mergeScreenCommentsById(
-    List<ScreenComment> primary,
-    List<ScreenComment> extra,
-  ) {
-    if (extra.isEmpty) {
-      return primary;
-    }
-    final byId = <String, ScreenComment>{
-      for (final comment in primary) comment.commentId: comment,
-    };
-    for (final comment in extra) {
-      byId.putIfAbsent(comment.commentId, () => comment);
-    }
-    return byId.values.toList(growable: false);
   }
 
   /// 눈금자 깃발·클립 바 다이아몬드 공통 탭: 클립 선택·재생, 코멘트 사이드 연다.
@@ -3153,20 +3132,16 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _screenCommentStartedAt = DateTime.now();
     _screenCommentRows
       ..clear()
-      ..add(_screenCommentRow(0));
+      ..add(_listOnlyScreenCommentRow());
   }
 
+  /// 상단 녹화·글: 화면·작업만. range/selected가 있으면 서버가 타임라인 대상으로 호환한다.
   List<Map<String, Object?>> takeScreenCommentContext() {
     final pending = _pendingCommentContext;
     if (pending != null && pending.isNotEmpty) {
       return [for (final row in pending) Map<String, Object?>.from(row)];
     }
-    if (_screenCommentRows.isEmpty) {
-      return [_screenCommentRow(0)];
-    }
-    return [
-      for (final row in _screenCommentRows) Map<String, Object?>.from(row),
-    ];
+    return [_listOnlyScreenCommentRow()];
   }
 
   List<ScreenCommentTarget> takeScreenCommentTargets() {
@@ -3303,7 +3278,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       return true;
     }
     switch (clip.kind) {
-      case TimelineClipKind.tag:
       case TimelineClipKind.subtitle:
       case TimelineClipKind.relation:
       case TimelineClipKind.region:
@@ -3383,6 +3357,16 @@ class VideoMultimodalViewModel extends ChangeNotifier {
 
   String _screenCommentSignature(Map<String, Object?> row) {
     return '${row['range']}|${row['selected']}|${row['view']}';
+  }
+
+  /// 상단 녹화·글 CreateComment용. 타임라인 힌트(range/selected/view) 없음.
+  Map<String, Object?> _listOnlyScreenCommentRow({int tMs = 0}) {
+    final row = <String, Object?>{'t_ms': tMs, 'screen': 'multimodal'};
+    final job = int.tryParse(jobId);
+    if (job != null && job != 0) {
+      row['job_id'] = job;
+    }
+    return row;
   }
 
   Map<String, Object?> _screenCommentRow(int tMs) {
@@ -3804,15 +3788,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     String sourceClipId = '',
     bool announceVectorSave = true,
   }) {
-    var resolvedLabelValueId = labelValueId;
-    var resolvedDescription = description;
-    if (kind == TimelineClipKind.tag) {
-      if (!_isLegacyFeedbackTagTrack(trackId)) {
-        resolvedDescription = '';
-      }
-    } else {
-      resolvedLabelValueId = '';
-    }
     return _commitServerWrite(
       () => _createClipUseCase.execute(
         trackId: trackId,
@@ -3820,8 +3795,8 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         startNs: startNs,
         endNs: endNs,
         assetId: assetId,
-        labelValueId: resolvedLabelValueId,
-        description: resolvedDescription,
+        labelValueId: '',
+        description: description,
         fromClipId: fromClipId,
         toClipId: toClipId,
         sourceStartNs: sourceStartNs,
@@ -4668,13 +4643,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     final key = name.trim().toLowerCase();
     final index = _PREFERRED_LABEL_ROOT_NAMES.indexOf(key);
     return index < 0 ? _PREFERRED_LABEL_ROOT_NAMES.length : index;
-  }
-
-  bool _isLegacyFeedbackTagTrack(String trackId) {
-    final name = _trackName(trackId);
-    return name == LIKE_TRACK_NAME ||
-        name == DISLIKE_TRACK_NAME ||
-        name == COMMENT_TRACK_NAME;
   }
 
   String clipCaption(TimelineClip clip) {

@@ -229,4 +229,51 @@ void main() {
     expect(clip.assetDurationNs, '40000000000');
     expect(clip.assetStartTimeNs, '428559000000');
   });
+
+  test('omits CLIP_KIND_TAG clips from GetTimeline mapping', () {
+    final response = compose_pb.GetTimelineResponse(
+      tracks: [
+        compose_pb.Track(trackId: Int64(1), name: '영상', order: 1),
+        compose_pb.Track(trackId: Int64(2), name: '태그', order: 2),
+      ],
+      clips: [
+        compose_pb.Clip(
+          clipId: Int64(10),
+          trackId: Int64(1),
+          kind: compose_pb.ClipKind.CLIP_KIND_VIDEO,
+          timelineStartNs: Int64.ZERO,
+          timelineEndNs: Int64(2000000000),
+          source: compose_pb.ClipSource(assetId: Int64(20)),
+        ),
+        compose_pb.Clip(
+          clipId: Int64(11),
+          trackId: Int64(2),
+          kind: compose_pb.ClipKind.CLIP_KIND_TAG,
+          timelineStartNs: Int64.ZERO,
+          timelineEndNs: Int64.ZERO,
+          labelValueId: Int64(99),
+        ),
+      ],
+      assets: [
+        asset_pb.Asset(
+          assetId: Int64(20),
+          fileName: 'cam.mp4',
+          contentUrl: '/assets/20/content',
+        ),
+      ],
+    );
+
+    final timeline = jobTimelineFromResponse(
+      response,
+      resolveContentUrl: (contentUrl) => contentUrl,
+    );
+
+    // TAG만 있던 트랙은 클립이 비지만 트랙 행은 남는다.
+    expect(timeline.tracks, hasLength(2));
+    expect(timeline.tracks.first.name, '영상');
+    expect(timeline.tracks.first.clips, hasLength(1));
+    expect(timeline.tracks.first.clips.single.kind, TimelineClipKind.video);
+    expect(timeline.tracks.last.name, '태그');
+    expect(timeline.tracks.last.clips, isEmpty);
+  });
 }

@@ -685,13 +685,13 @@ void main() {
       );
       expect(farAway, isEmpty);
 
-      final farButSelected = stageCommentBoxesFromComments(
+      // clip 501 placement가 없는 코멘트(11)는 같은 playhead여도 제외.
+      final onlyClip501 = stageCommentBoxesFromComments(
         comments: comments,
         clipId: '501',
-        playheadSeconds: 12.0,
-        selectedCommentId: '10',
+        playheadSeconds: 7.0,
       );
-      expect(farButSelected, hasLength(1));
+      expect(onlyClip501.map((b) => b.commentId), ['10']);
     },
   );
 

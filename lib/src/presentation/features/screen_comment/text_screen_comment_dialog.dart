@@ -180,8 +180,8 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
       if (!mounted) {
         return;
       }
+      // 보드 마커 갱신은 didSave 후 호출처 didFinishScreenComment 한 곳에서만 한다.
       widget.session.didReloadCommentList();
-      await widget.session.didUploadCompleted();
       if (!mounted) {
         return;
       }

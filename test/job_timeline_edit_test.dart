@@ -281,6 +281,27 @@ void main() {
     expect(repository.writeCount, 0);
   });
 
+  test('tag CreateClip is rejected before a write', () async {
+    final repository = _ThrowingTimelineRepository();
+    expect(
+      () => CreateClipUseCase(repository).execute(
+        trackId: 'track-1',
+        kind: TimelineClipKind.tag,
+        startNs: '0',
+        endNs: '1000000000',
+        labelValueId: '10',
+      ),
+      throwsA(
+        isA<JobTimelineException>().having(
+          (error) => error.failure,
+          'failure',
+          JobTimelineFailure.invalidArgument,
+        ),
+      ),
+    );
+    expect(repository.writeCount, 0);
+  });
+
   test('connect codes stay distinct', () {
     final overlap = timelineExceptionFromConnect(
       ConnectException(Code.failedPrecondition, '구간이 겹칩니다.'),
@@ -1009,8 +1030,20 @@ void main() {
       await viewModel.openTimeline();
 
       viewModel.didSelectSampleClip('clip-a');
+      expect(repository.getClipIds, ['clip-a']);
       viewModel.didSelectSampleClip('clip-b');
+      // 첫 GetClip이 끝날 때까지 두 번째는 pending만 둔다.
+      expect(repository.getClipIds, ['clip-a']);
+
+      repository.clipGates[0].complete(
+        const ClipDetail(
+          clipId: 'clip-a',
+          fields: [ClipField(label: 'clipId', value: 'clip-a')],
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
       expect(repository.getClipIds, ['clip-a', 'clip-b']);
+      expect(viewModel.selectedClipId, 'clip-b');
 
       repository.clipGates[1].complete(
         const ClipDetail(
@@ -1030,15 +1063,6 @@ void main() {
             .value,
         '클립 9247',
       );
-
-      repository.clipGates[0].complete(
-        const ClipDetail(
-          clipId: 'clip-a',
-          fields: [ClipField(label: 'clipId', value: 'clip-a')],
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(viewModel.selectedClipId, 'clip-b');
       expect(
         viewModel.clipDetailFields.any((field) => field.value == 'clip-a'),
         isFalse,
@@ -1346,13 +1370,13 @@ void main() {
         tracks: [
           TimelineTrack(
             trackId: 'tag',
-            name: '태그',
+            name: '자막',
             order: 1,
             clips: [
               TimelineClip(
                 clipId: 'tag-1',
                 trackId: 'tag',
-                kind: TimelineClipKind.tag,
+                kind: TimelineClipKind.subtitle,
                 startNs: '0',
                 endNs: '100000000000',
                 assetId: '',
@@ -2034,7 +2058,7 @@ JobTimeline _pairTimeline() {
           TimelineClip(
             clipId: 'clip-b',
             trackId: 'track-1',
-            kind: TimelineClipKind.tag,
+            kind: TimelineClipKind.subtitle,
             startNs: '0',
             endNs: '1000000000',
             assetId: '',

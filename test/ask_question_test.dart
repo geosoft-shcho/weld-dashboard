@@ -277,7 +277,7 @@ void main() {
       timeline: _timelineWith([
         _clip(
           clipId: 'clip__1218',
-          kind: TimelineClipKind.tag,
+          kind: TimelineClipKind.subtitle,
           playbackUrl: '',
         ),
         _clip(clipId: 'video-1', playbackUrl: mediaUrl),
@@ -368,7 +368,7 @@ void main() {
       timeline: _timelineWith([
         _clip(
           clipId: 'clip__1218',
-          kind: TimelineClipKind.tag,
+          kind: TimelineClipKind.subtitle,
           playbackUrl: '',
           endSeconds: 100,
         ),

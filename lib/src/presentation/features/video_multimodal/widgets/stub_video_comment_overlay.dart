@@ -163,15 +163,14 @@ class _StubCommentPainter extends CustomPainter {
   final Offset? draftStart;
   final Offset? draftEnd;
 
+  static const Color _detect = MultimodalStudioPalette.KALE_300;
+  static const Color _labelInk = Color(0xFF0A0A0A);
+
   @override
   void paint(Canvas canvas, Size size) {
     if (frame.isEmpty) {
       return;
     }
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = MultimodalStudioPalette.GRAPE_500;
     for (final box in boxes) {
       final rect = Rect.fromLTWH(
         frame.left + box.left * frame.width,
@@ -179,33 +178,107 @@ class _StubCommentPainter extends CustomPainter {
         box.width * frame.width,
         box.height * frame.height,
       );
-      canvas.drawRect(rect, stroke);
-      _drawDiamond(
-        canvas,
-        Offset(rect.center.dx, rect.top - 8),
-      );
+      _drawDetectionBox(canvas, rect);
+      _drawCornerBrackets(canvas, rect);
+      _drawCaption(canvas, box, rect);
     }
     final start = draftStart;
     final end = draftEnd;
     if (start != null && end != null) {
       final draft = Rect.fromPoints(start, end).intersect(frame);
       if (!draft.isEmpty) {
-        canvas.drawRect(draft, stroke);
+        _drawDetectionBox(canvas, draft);
+        _drawCornerBrackets(canvas, draft);
       }
     }
   }
 
-  void _drawDiamond(Canvas canvas, Offset center) {
-    final path = Path()
-      ..moveTo(center.dx, center.dy - 5)
-      ..lineTo(center.dx + 5, center.dy)
-      ..lineTo(center.dx, center.dy + 5)
-      ..lineTo(center.dx - 5, center.dy)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()..color = MultimodalStudioPalette.GRAPE_500,
+  void _drawDetectionBox(Canvas canvas, Rect rect) {
+    canvas.drawRect(
+      rect,
+      Paint()..color = _detect.withValues(alpha: 0.12),
     );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.75
+        ..color = _detect,
+    );
+  }
+
+  void _drawCornerBrackets(Canvas canvas, Rect rect) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.square
+      ..color = _detect;
+    final arm = (rect.shortestSide * 0.18).clamp(8.0, 18.0);
+    // top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.left, rect.top + arm)
+        ..lineTo(rect.left, rect.top)
+        ..lineTo(rect.left + arm, rect.top),
+      paint,
+    );
+    // top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.right - arm, rect.top)
+        ..lineTo(rect.right, rect.top)
+        ..lineTo(rect.right, rect.top + arm),
+      paint,
+    );
+    // bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.left, rect.bottom - arm)
+        ..lineTo(rect.left, rect.bottom)
+        ..lineTo(rect.left + arm, rect.bottom),
+      paint,
+    );
+    // bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.right - arm, rect.bottom)
+        ..lineTo(rect.right, rect.bottom)
+        ..lineTo(rect.right, rect.bottom - arm),
+      paint,
+    );
+  }
+
+  void _drawCaption(Canvas canvas, StubVideoCommentBox box, Rect rect) {
+    final label = box.labelText.trim().isEmpty ? '라벨 없음' : box.labelText.trim();
+    final idLine = box.commentId.isEmpty ? '#—' : '#${box.commentId}';
+    final painter = TextPainter(
+      text: TextSpan(
+        text: '$label  $idLine',
+        style: const TextStyle(
+          color: _labelInk,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout(maxWidth: 240);
+    const padX = 6.0;
+    const padY = 3.0;
+    final chipWidth = painter.width + padX * 2;
+    final chipHeight = painter.height + padY * 2;
+    var left = rect.left;
+    var top = rect.top - chipHeight;
+    if (top < frame.top) {
+      top = rect.top;
+    }
+    if (left + chipWidth > frame.right) {
+      left = (frame.right - chipWidth).clamp(frame.left, frame.right);
+    }
+    final chip = Rect.fromLTWH(left, top, chipWidth, chipHeight);
+    canvas.drawRect(chip, Paint()..color = _detect);
+    painter.paint(canvas, Offset(left + padX, top + padY));
   }
 
   @override

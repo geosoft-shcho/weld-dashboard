@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../domain/clip_file_position.dart';
 import '../../../../domain/entities/job_timeline.dart';
 import '../../../../domain/timeline_time.dart';
-import '../../../../domain/entities/label_vocab.dart';
 import '../clip_chart_kind.dart';
 import '../pose_board_marks.dart';
 import '../video_multimodal_view_model.dart';
@@ -257,68 +256,7 @@ List<TimelineBoardRow> buildTimelineBoardRows(
       ),
     );
   }
-  final tagRow = _commentTagBoardRow(viewModel);
-  if (tagRow != null) {
-    rows.add(tagRow);
-  }
   return rows;
-}
-
-TimelineBoardRow? _commentTagBoardRow(VideoMultimodalViewModel viewModel) {
-  final tags = viewModel.judgmentTagComments;
-  if (tags.isEmpty) {
-    return null;
-  }
-  final clips = <TimelineBoardClip>[];
-  for (final comment in tags) {
-    if (comment.isDeleted) {
-      continue;
-    }
-    final range = commentTagTimelineRange(comment);
-    if (range == null) {
-      continue;
-    }
-    final startSeconds = secondsFromNanoseconds('${range.startNs}');
-    var endSeconds = secondsFromNanoseconds('${range.endNs}');
-    if (endSeconds <= startSeconds) {
-      endSeconds = startSeconds + COMMENT_TAG_POINT_SECONDS;
-    }
-    final labelName = labelNameFrom(
-      viewModel.labelRoots,
-      comment.labelValueId,
-    );
-    final caption = labelName.isNotEmpty
-        ? labelName
-        : (comment.displayBody.trim().isEmpty
-              ? '태그'
-              : comment.displayBody.trim());
-    clips.add(
-      TimelineBoardClip(
-        clipId: commentTagClipId(comment.commentId),
-        attachmentId: '',
-        text: caption,
-        startSeconds: startSeconds,
-        endSeconds: endSeconds,
-        background: MultimodalStudioPalette.PLUM_100,
-        foreground: MultimodalStudioPalette.PLUM_400,
-        border: MultimodalStudioPalette.PLUM_500,
-        kind: TimelineClipKind.tag,
-        hasLabel: comment.labelValueId.isNotEmpty,
-      ),
-    );
-  }
-  if (clips.isEmpty) {
-    return null;
-  }
-  return TimelineBoardRow(
-    trackId: COMMENT_TAG_TRACK_ID,
-    label: '태그',
-    labelColor: MultimodalStudioPalette.PLUM_400,
-    showsAiBadge: tags.any((comment) => comment.isAutoOrigin),
-    laneCount: 1,
-    isEnabled: true,
-    clips: clips,
-  );
 }
 
 Color timelineKindBackground(TimelineClipKind kind) {

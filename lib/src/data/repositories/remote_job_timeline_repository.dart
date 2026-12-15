@@ -411,12 +411,13 @@ TimelineClip? _clipFrom(
     return null;
   }
   final kind = _kindFrom(clip.kind);
+  // 새 태그는 코멘트. GetTimeline TAG는 타임라인에 올리지 않는다.
+  if (kind == TimelineClipKind.tag) {
+    return null;
+  }
   final start = clip.timelineStartNs.toString();
   final end = clip.timelineEndNs.toString();
-  final hasValidInterval = kind == TimelineClipKind.tag
-      ? isClosedNanosecondInterval(start, end)
-      : isOpenNanosecondInterval(start, end);
-  if (!hasValidInterval) {
+  if (!isOpenNanosecondInterval(start, end)) {
     return null;
   }
   final assetId = clip.hasSource() ? idText(clip.source.assetId) : '';

@@ -1,60 +1,6 @@
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
 
-/// 합성 태그 트랙 행 id (서버 트랙 아님).
-const String COMMENT_TAG_TRACK_ID = 'comment-tag-track';
-
-/// 합성 태그 막대 clipId 접두사 — `comment:{commentId}`.
-const String COMMENT_TAG_CLIP_PREFIX = 'comment:';
-
-/// 시점 태그 막대 최소 길이(초).
-const double COMMENT_TAG_POINT_SECONDS = 0.2;
-
-bool isCommentTagClipId(String clipId) =>
-    clipId.startsWith(COMMENT_TAG_CLIP_PREFIX);
-
-String commentTagClipId(String commentId) =>
-    '$COMMENT_TAG_CLIP_PREFIX$commentId';
-
-String commentIdFromTagClipId(String clipId) {
-  if (!isCommentTagClipId(clipId)) {
-    return '';
-  }
-  return clipId.substring(COMMENT_TAG_CLIP_PREFIX.length);
-}
-
-/// 태그 트랙 막대용 작업 시간축 구간. 없으면 null.
-({int startNs, int endNs})? commentTagTimelineRange(ScreenComment comment) {
-  if (comment.placements.isNotEmpty) {
-    final first = comment.placements.first;
-    return (
-      startNs: first.timelineStartNs,
-      endNs: first.timelineEndNs < first.timelineStartNs
-          ? first.timelineStartNs
-          : first.timelineEndNs,
-    );
-  }
-  for (final target in comment.targets) {
-    switch (target.kind) {
-      case ScreenCommentTargetKind.timeline:
-      case ScreenCommentTargetKind.clipRange:
-      case ScreenCommentTargetKind.asset:
-        final start = target.startNs;
-        if (start == null) {
-          break;
-        }
-        final end = target.endNs ?? start;
-        return (startNs: start, endNs: end < start ? start : end);
-      case ScreenCommentTargetKind.clipId:
-      case ScreenCommentTargetKind.inspection:
-      case ScreenCommentTargetKind.job:
-      case ScreenCommentTargetKind.passId:
-        break;
-    }
-  }
-  return null;
-}
-
 /// ListComments context.range를 눈금자 깃발·클립 마름모로 그릴 점 마커.
 class CommentBoardMark {
   const CommentBoardMark({
@@ -290,6 +236,8 @@ class StubVideoCommentBox {
     required this.width,
     required this.height,
     required this.playheadSeconds,
+    this.commentId = '',
+    this.labelText = '',
   });
 
   /// 영상 프레임 기준 0~1.
@@ -298,18 +246,22 @@ class StubVideoCommentBox {
   final double width;
   final double height;
   final double playheadSeconds;
+  final String commentId;
+  /// 표시용 라벨 경로·이름. 비어 있으면 UI에서 "라벨 없음".
+  final String labelText;
 }
 
-/// 서버 코멘트 목록에서 [clipId]와 [playheadSeconds]에 해당하는
-/// `targets[].locator`(x, y, width, height) 박스를 뽑는다.
+/// 서버 코멘트 목록에서 [clipId]의 **placements** 구간과 [playheadSeconds]에
+/// 맞는 `targets[].locator` 박스를 뽑는다.
 ///
-/// [toleranceSeconds] 이내이거나 [selectedCommentId]와 일치하면 포함한다.
+/// 계약: 멀티모달 표시 자리는 placements. placement가 없거나
+/// playhead가 구간±[toleranceSeconds] 밖이면 포함하지 않는다.
 List<StubVideoCommentBox> stageCommentBoxesFromComments({
   required List<ScreenComment> comments,
   required String clipId,
   required double playheadSeconds,
-  String selectedCommentId = '',
   double toleranceSeconds = 1.0,
+  String Function(String labelValueId)? labelTextOf,
 }) {
   if (clipId.isEmpty) {
     return const [];
@@ -320,19 +272,17 @@ List<StubVideoCommentBox> stageCommentBoxesFromComments({
     if (locator == null) {
       continue;
     }
-    final range = _commentClipRangeNs(comment, clipId);
+    final range = _placementRangeForClip(comment, clipId);
     if (range == null) {
       continue;
     }
     final startSec = secondsFromNanoseconds('${range.startNs}');
     final endSec = secondsFromNanoseconds('${range.endNs}');
-    final isSelected =
-        selectedCommentId.isNotEmpty && comment.commentId == selectedCommentId;
-    if (!isSelected &&
-        (playheadSeconds < startSec - toleranceSeconds ||
-            playheadSeconds > endSec + toleranceSeconds)) {
+    if (playheadSeconds < startSec - toleranceSeconds ||
+        playheadSeconds > endSec + toleranceSeconds) {
       continue;
     }
+    final labelText = labelTextOf?.call(comment.labelValueId) ?? '';
     result.add(
       StubVideoCommentBox(
         left: locator.x,
@@ -340,10 +290,29 @@ List<StubVideoCommentBox> stageCommentBoxesFromComments({
         width: locator.width,
         height: locator.height,
         playheadSeconds: startSec,
+        commentId: comment.commentId,
+        labelText: labelText,
       ),
     );
   }
   return result;
+}
+
+/// 해당 클립의 placements 구간만. 없으면 null (Stage bbox는 폴백하지 않음).
+({int startNs, int endNs})? _placementRangeForClip(
+  ScreenComment comment,
+  String clipId,
+) {
+  for (final placement in comment.placements) {
+    if (placement.clipId != clipId) {
+      continue;
+    }
+    final end = placement.timelineEndNs >= placement.timelineStartNs
+        ? placement.timelineEndNs
+        : placement.timelineStartNs;
+    return (startNs: placement.timelineStartNs, endNs: end);
+  }
+  return null;
 }
 
 ({double x, double y, double width, double height})? _firstBoxLocator(
@@ -370,33 +339,6 @@ List<StubVideoCommentBox> stageCommentBoxesFromComments({
       width: width.clamp(0.0, 1.0),
       height: height.clamp(0.0, 1.0),
     );
-  }
-  return null;
-}
-
-({int startNs, int endNs})? _commentClipRangeNs(
-  ScreenComment comment,
-  String clipId,
-) {
-  for (final placement in comment.placements) {
-    if (placement.clipId == clipId) {
-      final end = placement.timelineEndNs >= placement.timelineStartNs
-          ? placement.timelineEndNs
-          : placement.timelineStartNs;
-      return (startNs: placement.timelineStartNs, endNs: end);
-    }
-  }
-  for (final target in comment.targets) {
-    if (target.kind == ScreenCommentTargetKind.clipRange &&
-        target.clipId == clipId &&
-        target.startNs != null) {
-      final start = target.startNs!;
-      final rawEnd = target.endNs ?? start;
-      return (startNs: start, endNs: rawEnd >= start ? rawEnd : start);
-    }
-  }
-  if (comment.playClipId == clipId && comment.playheadNs != null) {
-    return (startNs: comment.playheadNs!, endNs: comment.playheadNs!);
   }
   return null;
 }

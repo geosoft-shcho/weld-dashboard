@@ -709,9 +709,6 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   void _beginEdit(TimelineBoardClip clip) {
-    if (isCommentTagClipId(clip.clipId)) {
-      return;
-    }
     setState(() {
       _edit = TimelineClipEdit(
         clipId: rangeIdOf(clip),
@@ -795,19 +792,6 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   void _selectClip(TimelineBoardClip clip) {
-    if (isCommentTagClipId(clip.clipId)) {
-      final commentId = commentIdFromTagClipId(clip.clipId);
-      if (commentId.isEmpty) {
-        return;
-      }
-      viewModel.didSelectCommentBoardMark(
-        CommentBoardMark(
-          commentId: commentId,
-          startSeconds: clip.startSeconds,
-        ),
-      );
-      return;
-    }
     if (viewModel.isRelationMode && clip.clipId.isNotEmpty) {
       _selectClipForRelation(clip);
       return;
@@ -820,9 +804,6 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   Future<void> _selectClipForRelation(TimelineBoardClip clip) async {
-    if (isCommentTagClipId(clip.clipId)) {
-      return;
-    }
     await viewModel.didTapClipForRelation(clip.clipId);
     viewModel.didSeekToSeconds(clip.startSeconds);
     final draft = viewModel.takePendingRelationDraft();
@@ -859,10 +840,6 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   bool _isClipSelected(TimelineBoardClip clip) {
-    if (isCommentTagClipId(clip.clipId)) {
-      return commentIdFromTagClipId(clip.clipId) ==
-          viewModel.selectedCommentId;
-    }
     if (clip.clipId.isNotEmpty) {
       return clip.clipId == viewModel.selectedClipId ||
           viewModel.relationSelectedClipIds.contains(clip.clipId);
