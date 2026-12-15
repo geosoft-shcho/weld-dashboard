@@ -15,6 +15,7 @@ import '../../navigation/app_coordinator.dart';
 import '../auth/auth_session_view_model.dart';
 import '../video_multimodal/screen_comment_list_view_model.dart';
 import 'comment_origin_badge.dart';
+import 'edit_screen_comment_dialog.dart';
 import 'text_screen_comment_dialog.dart';
 
 /// 내용·작성자·수정자·라벨·출처가 보이는 댓글 목록 + 코멘트 등록.
@@ -265,11 +266,15 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
   }
 
   Future<void> _didTapSave() async {
-    await context.read<ScreenCommentListViewModel>().updateBody(
+    final failure = await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: widget.comment.commentId,
       body: _bodyController.text,
     );
     if (!mounted) {
+      return;
+    }
+    if (failure != null) {
+      await showScreenCommentUpdateFailureDialog(context, failure);
       return;
     }
     setState(() {

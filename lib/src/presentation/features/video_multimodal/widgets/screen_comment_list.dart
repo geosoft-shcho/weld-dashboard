@@ -566,7 +566,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     if (edited == null || !mounted) {
       return;
     }
-    await context.read<ScreenCommentListViewModel>().updateBody(
+    final failure = await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: reply.commentId,
       body: edited.body,
       parentCommentId: widget.comment.commentId,
@@ -574,6 +574,12 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       authorAccountId: edited.authorAccountId,
       isAutoOrigin: reply.isAutoOrigin,
     );
+    if (failure != null && mounted) {
+      await showScreenCommentUpdateFailureDialog(
+        _fluentDialogContext(context),
+        failure,
+      );
+    }
   }
 
   Future<void> _didTapDeleteReply(ScreenComment reply) async {

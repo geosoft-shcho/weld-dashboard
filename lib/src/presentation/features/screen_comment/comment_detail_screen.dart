@@ -103,13 +103,16 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
     if (edited == null || !mounted) {
       return;
     }
-    await context.read<ScreenCommentListViewModel>().updateBody(
+    final failure = await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: parent.commentId,
       body: edited.body,
       labelValueId: edited.labelValueId,
       authorAccountId: edited.authorAccountId,
       isAutoOrigin: parent.isAutoOrigin,
     );
+    if (failure != null && mounted) {
+      await showScreenCommentUpdateFailureDialog(context, failure);
+    }
   }
 
   Future<void> _didTapDeleteParent(ScreenComment parent) async {
@@ -162,7 +165,7 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
     if (edited == null || !mounted) {
       return;
     }
-    await context.read<ScreenCommentListViewModel>().updateBody(
+    final failure = await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: reply.commentId,
       body: edited.body,
       parentCommentId: widget.commentId,
@@ -170,6 +173,9 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       authorAccountId: edited.authorAccountId,
       isAutoOrigin: reply.isAutoOrigin,
     );
+    if (failure != null && mounted) {
+      await showScreenCommentUpdateFailureDialog(context, failure);
+    }
   }
 
   Future<void> _didTapDeleteReply(ScreenComment reply) async {

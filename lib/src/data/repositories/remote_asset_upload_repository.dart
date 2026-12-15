@@ -657,6 +657,11 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       return _screenComment(response.comment);
     } on AssetUploadException {
       rethrow;
+    } on connect.ConnectException catch (error) {
+      final message = error.message.trim();
+      throw AssetUploadException(
+        message.isEmpty ? '코멘트를 고치지 못했습니다.' : message,
+      );
     } catch (error) {
       throw AssetUploadException(error.toString());
     }

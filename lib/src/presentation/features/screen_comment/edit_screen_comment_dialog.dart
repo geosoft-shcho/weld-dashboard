@@ -370,3 +370,23 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
     );
   }
 }
+
+/// UpdateComment 실패 시 서버 원인을 보여 준다.
+Future<void> showScreenCommentUpdateFailureDialog(
+  BuildContext context,
+  String message,
+) {
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => ContentDialog(
+      title: const Text('저장 실패'),
+      content: Text(message),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('확인'),
+        ),
+      ],
+    ),
+  );
+}

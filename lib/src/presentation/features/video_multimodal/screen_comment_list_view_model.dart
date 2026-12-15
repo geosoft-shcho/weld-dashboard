@@ -322,12 +322,12 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> updateLabel({
+  Future<String?> updateLabel({
     required String commentId,
     required String labelValueId,
   }) async {
     if (_isClosed || isBusy(commentId)) {
-      return;
+      return null;
     }
     busyCommentId = commentId;
     notifyListeners();
@@ -346,10 +346,17 @@ class ScreenCommentListViewModel extends ChangeNotifier {
           ...comments.sublist(index + 1),
         ];
       }
-    } on AssetUploadException {
-      failureByCommentId[commentId] = '라벨을 고치지 못했습니다.';
+      return null;
+    } on AssetUploadException catch (error) {
+      final message = error.message.trim().isEmpty
+          ? '라벨을 고치지 못했습니다.'
+          : error.message.trim();
+      failureByCommentId[commentId] = message;
+      return message;
     } catch (_) {
-      failureByCommentId[commentId] = '라벨을 고치지 못했습니다.';
+      const message = '라벨을 고치지 못했습니다.';
+      failureByCommentId[commentId] = message;
+      return message;
     } finally {
       if (busyCommentId == commentId) {
         busyCommentId = '';
@@ -360,7 +367,7 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> updateBody({
+  Future<String?> updateBody({
     required String commentId,
     required String body,
     String parentCommentId = '',
@@ -369,7 +376,7 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     bool isAutoOrigin = false,
   }) async {
     if (_isClosed || isBusy(commentId)) {
-      return;
+      return null;
     }
     busyCommentId = commentId;
     notifyListeners();
@@ -402,10 +409,17 @@ class ScreenCommentListViewModel extends ChangeNotifier {
           await loadComments();
         }
       }
-    } on AssetUploadException {
-      failureByCommentId[commentId] = '글을 고치지 못했습니다.';
+      return null;
+    } on AssetUploadException catch (error) {
+      final message = error.message.trim().isEmpty
+          ? '글을 고치지 못했습니다.'
+          : error.message.trim();
+      failureByCommentId[commentId] = message;
+      return message;
     } catch (_) {
-      failureByCommentId[commentId] = '글을 고치지 못했습니다.';
+      const message = '글을 고치지 못했습니다.';
+      failureByCommentId[commentId] = message;
+      return message;
     } finally {
       if (busyCommentId == commentId) {
         busyCommentId = '';

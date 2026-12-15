@@ -17,6 +17,7 @@ import '../../core/di/locator.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
 import '../auth/auth_session_view_model.dart';
+import 'edit_screen_comment_dialog.dart';
 import 'screen_comment_session.dart';
 
 Future<bool> showTextScreenCommentDialog(BuildContext context) {
@@ -194,14 +195,21 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         _isSaving = false;
         _errorText = error.message;
       });
+      if (_isLinkedToRecording) {
+        await showScreenCommentUpdateFailureDialog(context, error.message);
+      }
     } catch (error) {
       if (!mounted) {
         return;
       }
+      final message = error.toString();
       setState(() {
         _isSaving = false;
-        _errorText = error.toString();
+        _errorText = message;
       });
+      if (_isLinkedToRecording) {
+        await showScreenCommentUpdateFailureDialog(context, message);
+      }
     }
   }
 
