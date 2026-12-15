@@ -3068,6 +3068,7 @@ class Comment extends $pb.GeneratedMessage {
     $fixnum.Int64? runId,
     $core.String? externalId,
     $3.Author? author,
+    $core.double? confidence,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
@@ -3095,6 +3096,7 @@ class Comment extends $pb.GeneratedMessage {
     if (runId != null) result.runId = runId;
     if (externalId != null) result.externalId = externalId;
     if (author != null) result.author = author;
+    if (confidence != null) result.confidence = confidence;
     return result;
   }
 
@@ -3153,6 +3155,8 @@ class Comment extends $pb.GeneratedMessage {
     ..aOS(24, _omitFieldNames ? '' : 'externalId')
     ..aOM<$3.Author>(25, _omitFieldNames ? '' : 'author',
         subBuilder: $3.Author.create)
+    ..a<$core.double>(
+        26, _omitFieldNames ? '' : 'confidence', $pb.PbFieldType.OD)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3406,6 +3410,16 @@ class Comment extends $pb.GeneratedMessage {
   void clearAuthor() => $_clearField(25);
   @$pb.TagNumber(25)
   $3.Author ensureAuthor() => $_ensure(24);
+
+  /// 응답 전용 — 도구가 처음 낸 결과의 신뢰도 0~1(AUTO만, 도구가 안 주면 없음). 사람이 라벨 · 대상을 고쳐도 그대로라 고친 태그(updated_by)에는 뜻이 없다
+  @$pb.TagNumber(26)
+  $core.double get confidence => $_getN(25);
+  @$pb.TagNumber(26)
+  set confidence($core.double value) => $_setDouble(25, value);
+  @$pb.TagNumber(26)
+  $core.bool hasConfidence() => $_has(25);
+  @$pb.TagNumber(26)
+  void clearConfidence() => $_clearField(26);
 }
 
 /// notes 한 줄. t_ms가 없으면 전체에 대한 글(0은 "녹화 시작 때 쓴 글"이라 다름). end_ms는 stt 줄의 문장 끝.

@@ -232,11 +232,29 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
           if (columnIndex != 5) {
             return null;
           }
-          final label = comments[rowIndex].originDisplayLabel;
+          final comment = comments[rowIndex];
+          final label = comment.originDisplayLabel;
           if (label.isEmpty) {
             return null;
           }
-          return CommentOriginBadge(label: label);
+          if (!comment.showsConfidence) {
+            return CommentOriginBadge(label: label);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CommentOriginBadge(label: label),
+              const SizedBox(height: 2),
+              Text(
+                comment.confidenceDisplayLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppTheme.INK.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
+          );
         },
         rows: [
           for (final comment in comments)

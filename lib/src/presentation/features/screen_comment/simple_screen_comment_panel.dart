@@ -462,15 +462,25 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
               overflow: TextOverflow.ellipsis,
             ),
             if (originLabel.isNotEmpty ||
+                widget.comment.showsConfidence ||
                 (widget.comment.sttLabel.isNotEmpty &&
                     widget.comment.sttLabel != '없음')) ...[
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (originLabel.isNotEmpty)
                     CommentOriginBadge(label: originLabel),
+                  if (widget.comment.showsConfidence)
+                    Text(
+                      widget.comment.confidenceDisplayLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.INK.withValues(alpha: 0.7),
+                      ),
+                    ),
                   if (widget.comment.sttLabel.isNotEmpty &&
                       widget.comment.sttLabel != '없음')
                     _SttStatusBadge(label: widget.comment.sttLabel),

@@ -101,6 +101,47 @@ void main() {
     expect(comment.sttMessage, '인식된 말소리가 없어 STT 클립을 만들지 않았습니다');
   });
 
+  test('showsConfidence only for unedited AUTO with value', () {
+    const withValue = ScreenComment(
+      commentId: '1',
+      body: '',
+      sttLabel: '없음',
+      origin: ScreenCommentOrigin.auto,
+      confidence: 0.85,
+    );
+    expect(withValue.showsConfidence, isTrue);
+    expect(withValue.confidenceDisplayLabel, '신뢰도 85%');
+
+    const edited = ScreenComment(
+      commentId: '2',
+      body: '',
+      sttLabel: '없음',
+      origin: ScreenCommentOrigin.auto,
+      updatedByAccountId: 9,
+      confidence: 0.85,
+    );
+    expect(edited.showsConfidence, isFalse);
+    expect(edited.confidenceDisplayLabel, '');
+
+    const manual = ScreenComment(
+      commentId: '3',
+      body: '',
+      sttLabel: '없음',
+      origin: ScreenCommentOrigin.manual,
+      confidence: 0.85,
+    );
+    expect(manual.showsConfidence, isFalse);
+
+    const withoutValue = ScreenComment(
+      commentId: '4',
+      body: '',
+      sttLabel: '없음',
+      origin: ScreenCommentOrigin.auto,
+    );
+    expect(withoutValue.showsConfidence, isFalse);
+    expect(withoutValue.confidenceDisplayLabel, '');
+  });
+
   test('comment playback reads the selected clip and its time', () {
     final playback = screenCommentPlayback([
       {

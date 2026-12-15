@@ -725,6 +725,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       origin: _commentOrigin(comment.origin),
       runId: idText(comment.runId),
       externalId: comment.externalId.trim(),
+      confidence: comment.hasConfidence() ? comment.confidence : null,
       contextScreen: contextSummary.screen,
       contextMediaAssetId: contextSummary.mediaAssetId,
       chartKind: chart.kind,

@@ -489,6 +489,11 @@ class _ParentCommentSection extends StatelessWidget {
                             ],
                           ),
                         ),
+                      if (comment.showsConfidence)
+                        _MetaItem(
+                          label: '신뢰도',
+                          value: '${(comment.confidence! * 100).round()}%',
+                        ),
                       if (comment.startedAt != null)
                         _MetaItem(
                           label: '시작 시각',

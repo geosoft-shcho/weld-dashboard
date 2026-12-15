@@ -143,6 +143,7 @@ class ScreenComment {
     this.origin = ScreenCommentOrigin.unspecified,
     this.runId = '',
     this.externalId = '',
+    this.confidence,
     this.contextScreen = '',
     this.contextMediaAssetId = '',
     this.chartKind = '',
@@ -181,6 +182,8 @@ class ScreenComment {
   final ScreenCommentOrigin origin;
   final String runId;
   final String externalId;
+  /// 응답 전용. AUTO 도구가 처음 낸 신뢰도 0~1. 없으면 null.
+  final double? confidence;
   final String contextScreen;
   final String contextMediaAssetId;
   /// context view.chart.kind (예: timeseries).
@@ -205,6 +208,18 @@ class ScreenComment {
   bool get canPlay => playClipId.isNotEmpty || videoAssetId.isNotEmpty;
 
   bool get isAutoOrigin => origin == ScreenCommentOrigin.auto;
+
+  /// AUTO · 미수정(`updated_by` 없음) · 값 있을 때만 신뢰도를 보여 준다.
+  bool get showsConfidence =>
+      isAutoOrigin && updatedByAccountId == 0 && confidence != null;
+
+  /// `showsConfidence`일 때만 비지 않음. 예: `신뢰도 85%`.
+  String get confidenceDisplayLabel {
+    if (!showsConfidence) {
+      return '';
+    }
+    return '신뢰도 ${(confidence! * 100).round()}%';
+  }
 
   /// author 우선. accountId가 createdBy와 다르면 "이름 (입력: 입력자)".
   String get displayAuthorLabel {

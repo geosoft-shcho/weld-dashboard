@@ -1078,7 +1078,19 @@ const Comment$json = {
       '6': '.mediatag.auth.v1.Author',
       '10': 'author'
     },
+    {
+      '1': 'confidence',
+      '3': 26,
+      '4': 1,
+      '5': 1,
+      '9': 0,
+      '10': 'confidence',
+      '17': true
+    },
     {'1': 'label_value_id', '3': 21, '4': 1, '5': 3, '10': 'labelValueId'},
+  ],
+  '8': [
+    {'1': '_confidence'},
   ],
 };
 
@@ -1103,8 +1115,9 @@ final $typed_data.Uint8List commentDescriptor = $convert.base64Decode(
     'ZGlhdGFnLmFzc2V0LnYxLkNvbW1lbnRQbGFjZW1lbnRSCnBsYWNlbWVudHMSOAoGb3JpZ2luGB'
     'YgASgOMiAubWVkaWF0YWcuYXNzZXQudjEuQ29tbWVudE9yaWdpblIGb3JpZ2luEhUKBnJ1bl9p'
     'ZBgXIAEoA1IFcnVuSWQSHwoLZXh0ZXJuYWxfaWQYGCABKAlSCmV4dGVybmFsSWQSMAoGYXV0aG'
-    '9yGBkgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSBmF1dGhvchIkCg5sYWJlbF92YWx1'
-    'ZV9pZBgVIAEoA1IMbGFiZWxWYWx1ZUlk');
+    '9yGBkgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSBmF1dGhvchIjCgpjb25maWRlbmNl'
+    'GBogASgBSABSCmNvbmZpZGVuY2WIAQESJAoObGFiZWxfdmFsdWVfaWQYFSABKANSDGxhYmVsVm'
+    'FsdWVJZEINCgtfY29uZmlkZW5jZQ==');
 
 @$core.Deprecated('Use commentNoteDescriptor instead')
 const CommentNote$json = {
