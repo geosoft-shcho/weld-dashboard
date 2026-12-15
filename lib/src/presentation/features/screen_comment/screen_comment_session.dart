@@ -304,7 +304,8 @@ class ScreenCommentSession extends ChangeNotifier {
     if (completer != null && !completer.isCompleted) {
       completer.complete(didSave);
     }
-    notifyListeners();
+    // dispose/unmount(lockState) 중 동기 notify는 tree locked assertion을 낸다.
+    _notifyAfterBuild();
   }
 
   void closeCommentForRecording(String commentId) {

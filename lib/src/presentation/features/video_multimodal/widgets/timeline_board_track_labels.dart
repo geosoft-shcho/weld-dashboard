@@ -402,41 +402,18 @@ class TimelineBoardTrackLabels extends StatelessWidget {
     required String confirmLabel,
     String initialName = '',
     Key? fieldKey,
-  }) async {
-    final controller = TextEditingController(text: initialName);
-    final name = await showDialog<String>(
+  }) {
+    return showDialog<String>(
       context: context,
       builder: (dialogContext) {
-        return WaveformMaterialScope(
-          child: AlertDialog(
-            title: Text(title),
-            content: TextField(
-              key: fieldKey,
-              controller: controller,
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: '트랙 이름',
-                isDense: true,
-              ),
-              onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('취소'),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext, controller.text.trim()),
-                child: Text(confirmLabel),
-              ),
-            ],
-          ),
+        return _TrackNameDialog(
+          title: title,
+          confirmLabel: confirmLabel,
+          initialName: initialName,
+          fieldKey: fieldKey,
         );
       },
     );
-    controller.dispose();
-    return name;
   }
 
   Future<void> _confirmDeleteTrack(BuildContext context) async {
@@ -481,5 +458,68 @@ class TimelineBoardTrackLabels extends StatelessWidget {
     }
     return clip.attachmentId.isNotEmpty &&
         clip.attachmentId == (viewModel.selectedBar?.attachmentId ?? '');
+  }
+}
+
+/// 트랙 이름 입력. 컨트롤러는 라우트 dispose 시점에만 해제한다.
+class _TrackNameDialog extends StatefulWidget {
+  const _TrackNameDialog({
+    required this.title,
+    required this.confirmLabel,
+    required this.initialName,
+    this.fieldKey,
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String initialName;
+  final Key? fieldKey;
+
+  @override
+  State<_TrackNameDialog> createState() => _TrackNameDialogState();
+}
+
+class _TrackNameDialogState extends State<_TrackNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WaveformMaterialScope(
+      child: AlertDialog(
+        title: Text(widget.title),
+        content: TextField(
+          key: widget.fieldKey,
+          controller: _controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: '트랙 이름',
+            isDense: true,
+          ),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, _controller.text.trim()),
+            child: Text(widget.confirmLabel),
+          ),
+        ],
+      ),
+    );
   }
 }
