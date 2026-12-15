@@ -21,6 +21,8 @@ class ScreenCommentList extends StatelessWidget {
     this.assetId = '',
     this.commentId = '',
     this.listAll = false,
+    this.onTimeline = false,
+    this.includePlacements = false,
     this.selectedCommentId = '',
     this.labelRoots = const [],
     this.onPlay,
@@ -31,6 +33,8 @@ class ScreenCommentList extends StatelessWidget {
   final String assetId;
   final String commentId;
   final bool listAll;
+  final bool onTimeline;
+  final bool includePlacements;
   final int reloadCount;
   final String selectedCommentId;
   final List<LabelNode> labelRoots;
@@ -44,10 +48,13 @@ class ScreenCommentList extends StatelessWidget {
       assetId: assetId,
       commentId: commentId,
       listAll: listAll,
+      onTimeline: onTimeline,
+      includePlacements: includePlacements,
     );
     return ChangeNotifierProvider(
       key: ValueKey<String>(
-        '${args.listAll}|${args.jobId}|${args.assetId}|${args.commentId}',
+        '${args.listAll}|${args.jobId}|${args.assetId}|${args.commentId}|'
+        '${args.onTimeline}|${args.includePlacements}',
       ),
       create: (_) =>
           locator<ScreenCommentListViewModel>(param1: args)..loadComments(),
@@ -280,6 +287,16 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                   const SizedBox(width: 6),
                   CommentOriginBadge(
                     label: widget.comment.originDisplayLabel,
+                  ),
+                ],
+                if (widget.comment.showsConfidence) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    widget.comment.confidenceDisplayLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.INK.withValues(alpha: 0.7),
+                    ),
                   ),
                 ],
                 if (widget.comment.replyCount > 0)

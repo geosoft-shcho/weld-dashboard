@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 
+import '../../../../domain/entities/job_timeline.dart';
 import '../../../../domain/entities/tool_run.dart';
 import '../../../core/widgets/author_display.dart';
 import '../../../core/widgets/waveform_material_scope.dart';
@@ -26,10 +27,9 @@ Future<void> showMultimodalInferencePicker(
 ) {
   return showDialog<void>(
     context: context,
+    barrierDismissible: false,
     builder: (dialogContext) {
-      return WaveformMaterialScope(
-        child: _InferencePickerDialog(viewModel: viewModel),
-      );
+      return _InferencePickerDialog(viewModel: viewModel);
     },
   );
 }
@@ -294,13 +294,34 @@ class _InferencePickerDialog extends StatefulWidget {
 class _InferencePickerDialogState extends State<_InferencePickerDialog> {
   List<InferenceTool> _tools = const [];
   String _selectedToolId = '';
+  String _selectedClipId = '';
   bool _isLoading = true;
   String _message = '';
 
   @override
   void initState() {
     super.initState();
+    final selected = widget.viewModel.selectedClipId;
+    if (selected.isNotEmpty &&
+        widget.viewModel.selectedTimelineClip != null) {
+      _selectedClipId = selected;
+    }
     _loadTools();
+  }
+
+  InferenceTool? get _selectedTool {
+    for (final tool in _tools) {
+      if (tool.toolId == _selectedToolId) {
+        return tool;
+      }
+    }
+    return null;
+  }
+
+  bool get _audioOnly => _selectedTool?.isSpeechToText ?? false;
+
+  List<({String clipId, String label, TimelineClipKind kind})> get _clipTargets {
+    return widget.viewModel.inferenceClipTargets(audioOnly: _audioOnly);
   }
 
   Future<void> _loadTools() async {
@@ -313,6 +334,7 @@ class _InferencePickerDialogState extends State<_InferencePickerDialog> {
         _tools = tools;
         _isLoading = false;
         _message = tools.isEmpty ? '사용할 수 있는 도구가 없습니다.' : '';
+        _syncClipSelection();
       });
     } on ToolRunException catch (error) {
       if (!mounted) {
@@ -333,81 +355,178 @@ class _InferencePickerDialogState extends State<_InferencePickerDialog> {
     }
   }
 
-  void _select(InferenceTool tool) {
-    setState(() => _selectedToolId = tool.toolId);
+  void _syncClipSelection() {
+    final targets = _clipTargets;
+    if (targets.isEmpty) {
+      _selectedClipId = '';
+      return;
+    }
+    for (final target in targets) {
+      if (target.clipId == _selectedClipId) {
+        return;
+      }
+    }
+    _selectedClipId = '';
+  }
+
+  void _didSelectTool(String? toolId) {
+    setState(() {
+      _selectedToolId = toolId ?? '';
+      _syncClipSelection();
+    });
+  }
+
+  /// ComboBox PopupRoute를 먼저 걷운 뒤 다이얼로그를 닫는다.
+  void _closePickerAfterCombos({VoidCallback? afterClose}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final navigator = Navigator.of(context);
+    navigator.popUntil(
+      (route) => route is DialogRoute || route.isFirst,
+    );
+    afterClose?.call();
+    if (!mounted) {
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   void _startSelected() {
-    InferenceTool? selected;
-    for (final tool in _tools) {
-      if (tool.toolId == _selectedToolId) {
-        selected = tool;
-        break;
-      }
-    }
-    if (selected == null) {
+    final selected = _selectedTool;
+    if (selected == null || _selectedClipId.isEmpty) {
       return;
     }
+    final toolId = selected.toolId;
     final toolName = selected.name.isEmpty ? selected.toolId : selected.name;
-    widget.viewModel.didStartInference(
-      toolId: selected.toolId,
-      toolName: toolName,
-      isSpeechToText: selected.isSpeechToText,
+    final clipId = _selectedClipId;
+    final isSpeechToText = selected.isSpeechToText;
+    _closePickerAfterCombos(
+      afterClose: () {
+        widget.viewModel.didStartInference(
+          toolId: toolId,
+          toolName: toolName,
+          clipId: clipId,
+          isSpeechToText: isSpeechToText,
+        );
+      },
     );
-    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final clipTargets = _clipTargets;
+    final selected = _selectedTool;
+    final canStart =
+        _selectedToolId.isNotEmpty && _selectedClipId.isNotEmpty;
+    final emptyClipMessage = _audioOnly
+        ? '음성 클립이 없습니다. STT는 음성 클립을 대상으로 실행하세요.'
+        : '타임라인에 실행할 클립이 없습니다.';
+    final emptyTools = _tools.isEmpty;
     return fluent.ContentDialog(
       title: const Text('추론 모델/작업 도구 선택'),
-      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 640),
+      constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
       content: SizedBox(
-        width: 440,
+        width: 520,
         child: _isLoading
             ? const SizedBox(
                 height: 80,
                 child: Center(child: fluent.ProgressRing()),
               )
-            : ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 360),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_message.isNotEmpty)
-                        fluent.InfoBar(
-                          title: Text(
-                            _message == '사용할 수 있는 도구가 없습니다.' ? '안내' : '조회 실패',
-                          ),
-                          content: Text(_message),
-                          severity: _message == '사용할 수 있는 도구가 없습니다.'
-                              ? fluent.InfoBarSeverity.info
-                              : fluent.InfoBarSeverity.error,
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_message.isNotEmpty) ...[
+                      fluent.InfoBar(
+                        title: Text(
+                          _message == '사용할 수 있는 도구가 없습니다.'
+                              ? '안내'
+                              : '조회 실패',
                         ),
-                      for (final tool in _tools)
-                        fluent.ListTile.selectable(
-                          selected: tool.toolId == _selectedToolId,
-                          selectionMode: fluent.ListTileSelectionMode.single,
-                          title: Text(
-                            tool.name.isEmpty ? tool.toolId : tool.name,
-                          ),
-                          subtitle: _toolDetail(context, tool),
-                          onPressed: () => _select(tool),
-                        ),
+                        content: Text(_message),
+                        severity: _message == '사용할 수 있는 도구가 없습니다.'
+                            ? fluent.InfoBarSeverity.info
+                            : fluent.InfoBarSeverity.error,
+                      ),
+                      const SizedBox(height: 12),
                     ],
-                  ),
+                    const Text(
+                      '도구(모델)',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    fluent.ComboBox<String>(
+                      value: emptyTools || _selectedToolId.isEmpty
+                          ? null
+                          : _selectedToolId,
+                      isExpanded: true,
+                      placeholder: const Text('도구를 고르세요'),
+                      items: [
+                        for (final tool in _tools)
+                          fluent.ComboBoxItem<String>(
+                            value: tool.toolId,
+                            child: Text(
+                              tool.name.isEmpty ? tool.toolId : tool.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: emptyTools ? null : _didSelectTool,
+                    ),
+                    if (selected != null) ...[
+                      const SizedBox(height: 8),
+                      ?_toolDetail(context, selected),
+                    ],
+                    const SizedBox(height: 16),
+                    const Text(
+                      '클립 대상',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    if (clipTargets.isEmpty)
+                      Text(
+                        emptyClipMessage,
+                        style: TextStyle(
+                          color: fluent.FluentTheme.of(context)
+                              .resources
+                              .textFillColorSecondary,
+                        ),
+                      )
+                    else
+                      fluent.ComboBox<String>(
+                        key: ValueKey<String>(
+                          'inference-clip-$_selectedToolId',
+                        ),
+                        value: _selectedClipId.isEmpty
+                            ? null
+                            : _selectedClipId,
+                        isExpanded: true,
+                        placeholder: const Text('클립을 고르세요'),
+                        items: [
+                          for (final target in clipTargets)
+                            fluent.ComboBoxItem<String>(
+                              value: target.clipId,
+                              child: Text(
+                                target.label,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          setState(() => _selectedClipId = value ?? '');
+                        },
+                      ),
+                  ],
                 ),
               ),
       ),
       actions: [
         fluent.Button(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => _closePickerAfterCombos(),
           child: const Text('취소'),
         ),
         fluent.FilledButton(
-          onPressed: _selectedToolId.isEmpty ? null : _startSelected,
+          onPressed: canStart ? _startSelected : null,
           child: const Text('실행'),
         ),
       ],

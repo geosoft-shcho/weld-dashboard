@@ -310,6 +310,31 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     for (final track in _timeline.tracks) ...track.clips,
   ];
 
+  /// 추론 다이얼로그용 클립 대상. [audioOnly]면 음성 클립만.
+  List<({String clipId, String label, TimelineClipKind kind})>
+      inferenceClipTargets({bool audioOnly = false}) {
+    final items = <({String clipId, String label, TimelineClipKind kind})>[];
+    for (final track in _timeline.tracks) {
+      for (final clip in track.clips) {
+        if (clip.clipId.isEmpty) {
+          continue;
+        }
+        if (audioOnly && clip.kind != TimelineClipKind.audio) {
+          continue;
+        }
+        final fileName = clip.fileName.trim();
+        final name =
+            fileName.isNotEmpty ? fileName : timelineClipKindLabel(clip.kind);
+        items.add((
+          clipId: clip.clipId,
+          label: '${track.name} · $name · #${clip.clipId}',
+          kind: clip.kind,
+        ));
+      }
+    }
+    return items;
+  }
+
   List<TemporaryAttachmentBar> get visibleBars => [
     for (final bar in _bars)
       if (!_hiddenAttachmentIds.contains(bar.attachmentId)) bar,
@@ -3046,6 +3071,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   Future<void> didStartInference({
     required String toolId,
     required String toolName,
+    required String clipId,
     bool isSpeechToText = false,
   }) async {
     final epoch = ++_toolRunEpoch;
@@ -3055,15 +3081,30 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _inferenceProgressPercent = 0;
     _inferenceRemainingSeconds = 0;
     _isInferenceMinimized = false;
-    if (isSpeechToText && isDepthVideoFileName(_selectedTargetFileName())) {
+    if (clipId.isEmpty) {
       _inferencePhase = InferencePanelPhase.failed;
-      _inferenceMessage = '깊이 영상에는 소리가 없어 STT를 실행할 수 없습니다.';
+      _inferenceMessage = '클립 대상을 고르세요.';
       notifyListeners();
       return;
     }
-    if (isSpeechToText && !_ensureSpeechToTextClipSelected()) {
+    final clip = _timelineClip(clipId);
+    if (clip == null) {
       _inferencePhase = InferencePanelPhase.failed;
-      _inferenceMessage = 'STT는 음성 클립을 대상으로 실행하세요. 녹화 음성을 선택한 뒤 다시 실행하세요.';
+      _inferenceMessage = '클립 대상을 찾지 못했습니다.';
+      notifyListeners();
+      return;
+    }
+    _selectedClipId = clipId;
+    if (isSpeechToText && clip.kind != TimelineClipKind.audio) {
+      _inferencePhase = InferencePanelPhase.failed;
+      _inferenceMessage =
+          'STT는 음성 클립을 대상으로 실행하세요. 음성 클립을 고른 뒤 다시 실행하세요.';
+      notifyListeners();
+      return;
+    }
+    if (isSpeechToText && isDepthVideoFileName(clip.fileName)) {
+      _inferencePhase = InferencePanelPhase.failed;
+      _inferenceMessage = '깊이 영상에는 소리가 없어 STT를 실행할 수 없습니다.';
       notifyListeners();
       return;
     }
@@ -3073,8 +3114,8 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       final run = await _toolRunUseCase.start(
         toolId: toolId,
         jobId: jobId,
-        clipId: isSelectedServerClip ? _selectedClipId : '',
-        assetId: isSelectedServerClip ? '' : _selectedAttachmentId,
+        clipId: clipId,
+        assetId: '',
       );
       if (epoch != _toolRunEpoch || _isClosed) {
         return;
@@ -3435,34 +3476,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// STT는 음성 클립 대상. 영상/미선택이면 녹화 음성(또는 아무 음성) 클립으로 맞춘다.
-  bool _ensureSpeechToTextClipSelected() {
-    final selected = _timelineClip(_selectedClipId);
-    if (selected != null && selected.kind == TimelineClipKind.audio) {
-      return true;
-    }
-    for (final track in _timeline.tracks) {
-      if (!_isRecordingTrackName(track.name, isVideo: false)) {
-        continue;
-      }
-      for (final clip in track.clips) {
-        if (clip.kind == TimelineClipKind.audio && clip.clipId.isNotEmpty) {
-          _selectedClipId = clip.clipId;
-          return true;
-        }
-      }
-    }
-    for (final track in _timeline.tracks) {
-      for (final clip in track.clips) {
-        if (clip.kind == TimelineClipKind.audio && clip.clipId.isNotEmpty) {
-          _selectedClipId = clip.clipId;
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
   void didTapSelectTool() {
     _isRelationMode = false;
     _relationAnchorClipId = '';
@@ -3564,18 +3577,6 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     }
   }
 
-  String _selectedTargetFileName() {
-    if (isSelectedServerClip) {
-      return _timelineClip(_selectedClipId)?.fileName ?? '';
-    }
-    for (final attachment in _attachments) {
-      if (attachment.attachmentId == _selectedAttachmentId) {
-        return attachment.fileName;
-      }
-    }
-    return '';
-  }
-
   Future<void> _finishToolRun(ToolRunSnapshot run, int epoch) async {
     if (epoch != _toolRunEpoch || _isClosed) {
       return;
@@ -3586,6 +3587,11 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         _rememberOpenRun(run);
       case ToolRunStatus.succeeded:
         await _replaceTimelineFromServer(clearHint: true);
+        if (epoch != _toolRunEpoch || _isClosed) {
+          return;
+        }
+        _commentListReloadCount += 1;
+        await _loadCommentBoardMarks();
         if (epoch != _toolRunEpoch || _isClosed) {
           return;
         }

@@ -14,12 +14,16 @@ class ScreenCommentListArgs {
     this.assetId = '',
     this.commentId = '',
     this.listAll = false,
+    this.onTimeline = false,
+    this.includePlacements = false,
   });
 
   final String jobId;
   final String assetId;
   final String commentId;
   final bool listAll;
+  final bool onTimeline;
+  final bool includePlacements;
 }
 
 class ScreenCommentListViewModel extends ChangeNotifier {
@@ -49,7 +53,9 @@ class ScreenCommentListViewModel extends ChangeNotifier {
   ) : jobId = args.jobId,
       assetId = args.assetId,
       commentId = args.commentId,
-      listAll = args.listAll;
+      listAll = args.listAll,
+      onTimeline = args.onTimeline,
+      includePlacements = args.includePlacements;
 
   final GetScreenCommentUseCase? _getScreenCommentUseCase;
   final ListScreenCommentsUseCase _listScreenCommentsUseCase;
@@ -60,6 +66,8 @@ class ScreenCommentListViewModel extends ChangeNotifier {
   final String assetId;
   final String commentId;
   final bool listAll;
+  final bool onTimeline;
+  final bool includePlacements;
 
   List<ScreenComment> comments = const [];
   final Map<String, List<ScreenComment>> repliesByCommentId = {};
@@ -146,7 +154,11 @@ class ScreenCommentListViewModel extends ChangeNotifier {
         _nextPageToken = '';
         _totalCount = comments.length;
       } else if (jobId.isNotEmpty) {
-        comments = await _listScreenCommentsUseCase.execute(jobId: jobId);
+        comments = await _listScreenCommentsUseCase.execute(
+          jobId: jobId,
+          onTimeline: onTimeline,
+          includePlacements: includePlacements,
+        );
         _nextPageToken = '';
         _totalCount = comments.length;
       } else {

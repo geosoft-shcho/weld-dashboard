@@ -39,6 +39,8 @@ class _CommentsSideBodyState extends State<CommentsSideBody> {
       head: SidePanelHead(title: '코멘트', onClose: widget.onClose),
       body: ScreenCommentList(
         jobId: viewModel.jobId,
+        onTimeline: true,
+        includePlacements: true,
         reloadCount: viewModel.commentListReloadCount,
         selectedCommentId: viewModel.selectedCommentId,
         labelRoots: viewModel.labelRoots,

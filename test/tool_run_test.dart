@@ -204,6 +204,7 @@ void main() {
       ];
     final viewModel = _viewModel(tools);
     addTearDown(viewModel.dispose);
+    await viewModel.openTimeline();
 
     await tester.pumpWidget(
       fluent.FluentApp(
@@ -222,13 +223,24 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('pose'), findsOneWidget);
+    expect(find.text('도구를 고르세요'), findsOneWidget);
+    expect(find.text('클립을 고르세요'), findsOneWidget);
+    expect(find.text('도구(모델)'), findsOneWidget);
+    expect(find.text('클립 대상'), findsOneWidget);
+    expect(find.byType(fluent.ComboBox<String>), findsNWidgets(2));
+    expect(find.text('실행'), findsOneWidget);
+
+    final toolCombo = tester.widget<fluent.ComboBox<String>>(
+      find.byType(fluent.ComboBox<String>).first,
+    );
+    toolCombo.onChanged?.call('7');
+    await tester.pump();
+
     expect(find.text('id'), findsNothing);
     expect(find.text('pattern'), findsNothing);
     expect(find.text('input'), findsOneWidget);
     expect(find.text('video'), findsOneWidget);
     expect(find.text('pose-sample'), findsNothing);
-    expect(find.text('실행'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 150));
   });
 
@@ -240,6 +252,7 @@ void main() {
       ];
     final viewModel = _viewModel(tools);
     addTearDown(viewModel.dispose);
+    await viewModel.openTimeline();
 
     await tester.pumpWidget(
       fluent.FluentApp(
@@ -265,16 +278,28 @@ void main() {
     }
 
     expect(runButton().onPressed, isNull);
+    expect(find.byType(fluent.ComboBox<String>), findsNWidgets(2));
 
-    await tester.tap(find.text('bbox'));
+    final toolCombo = tester.widget<fluent.ComboBox<String>>(
+      find.byType(fluent.ComboBox<String>).at(0),
+    );
+    toolCombo.onChanged?.call('8');
     await tester.pump();
     expect(viewModel.inferenceModelName, isEmpty);
-    expect(find.text('추론 모델/작업 도구 선택'), findsOneWidget);
+    expect(runButton().onPressed, isNull);
+
+    final clipCombo = tester.widget<fluent.ComboBox<String>>(
+      find.byType(fluent.ComboBox<String>).at(1),
+    );
+    clipCombo.onChanged?.call('10');
+    await tester.pump();
+    expect(runButton().onPressed, isNotNull);
 
     await tester.tap(find.text('실행'));
     await tester.pump();
     expect(viewModel.inferenceModelName, 'bbox');
-    expect(tools.startedTargetId, '128');
+    expect(tools.startedKind, ToolRunTargetKind.clip);
+    expect(tools.startedTargetId, '10');
     expect(find.text('추론 모델/작업 도구 선택'), findsNothing);
     await tester.pump(const Duration(milliseconds: 150));
   });
@@ -306,49 +331,54 @@ void main() {
     addTearDown(viewModel.dispose);
 
     await viewModel.openTimeline();
-    viewModel.didSelectSampleClip('10');
-    await viewModel.didStartInference(toolId: '7', toolName: 'pose');
+    await viewModel.didStartInference(
+      toolId: '7',
+      toolName: 'pose',
+      clipId: '10',
+    );
 
     expect(tools.startedKind, ToolRunTargetKind.clip);
     expect(tools.startedTargetId, '10');
     expect(viewModel.inferencePhase, InferencePanelPhase.queued);
+    expect(viewModel.selectedClipId, '10');
   });
 
-  test('a selected file is the run target when no clip is selected', () async {
+  test('empty clipId does not start a run', () async {
     final tools = _ScriptedToolRuns();
-    final viewModel = _viewModel(
-      tools,
-      workDetail: _FileWorkDetailRepository(),
-    );
+    final viewModel = _viewModel(tools);
     addTearDown(viewModel.dispose);
 
     await viewModel.openTimeline();
-    viewModel.didTapBar('20');
-    await viewModel.didStartInference(toolId: '7', toolName: 'pose');
+    await viewModel.didStartInference(
+      toolId: '7',
+      toolName: 'pose',
+      clipId: '',
+    );
 
-    expect(tools.startedKind, ToolRunTargetKind.asset);
-    expect(tools.startedTargetId, '20');
+    expect(tools.startedTargetId, isEmpty);
+    expect(viewModel.inferencePhase, InferencePanelPhase.failed);
+    expect(viewModel.inferenceMessage, '클립 대상을 고르세요.');
   });
 
-  test('speech to text does not start on a depth video', () async {
+  test('speech to text does not start on a non-audio clip', () async {
     final tools = _ScriptedToolRuns();
-    final viewModel = _viewModel(
-      tools,
-      workDetail: _FileWorkDetailRepository(fileName: 'depth_front_view.mp4'),
-    );
+    final viewModel = _viewModel(tools);
     addTearDown(viewModel.dispose);
 
     await viewModel.openTimeline();
-    viewModel.didTapBar('20');
     await viewModel.didStartInference(
       toolId: '1',
       toolName: 'STT',
+      clipId: '10',
       isSpeechToText: true,
     );
 
     expect(tools.startedTargetId, isEmpty);
     expect(viewModel.inferencePhase, InferencePanelPhase.failed);
-    expect(viewModel.inferenceMessage, '깊이 영상에는 소리가 없어 STT를 실행할 수 없습니다.');
+    expect(
+      viewModel.inferenceMessage,
+      'STT는 음성 클립을 대상으로 실행하세요. 음성 클립을 고른 뒤 다시 실행하세요.',
+    );
   });
 
   test('StartRun stays queued until GetRun reports success', () async {
@@ -366,15 +396,20 @@ void main() {
     final viewModel = _viewModel(tools, timeline: timeline);
     addTearDown(viewModel.dispose);
 
-    await viewModel.didStartInference(toolId: '7', toolName: 'pose');
+    await viewModel.openTimeline();
+    await viewModel.didStartInference(
+      toolId: '7',
+      toolName: 'pose',
+      clipId: '10',
+    );
     await _flushTurns();
 
     expect(tools.getCount, greaterThan(0));
-    expect(tools.startedKind, ToolRunTargetKind.job);
-    expect(tools.startedTargetId, '128');
+    expect(tools.startedKind, ToolRunTargetKind.clip);
+    expect(tools.startedTargetId, '10');
     expect(viewModel.inferencePhase, InferencePanelPhase.queued);
     expect(viewModel.inferenceMessage, isEmpty);
-    expect(timeline.readCount, 0);
+    expect(timeline.readCount, 1);
   });
 
   test('GetRun success reloads the timeline', () async {
@@ -391,12 +426,19 @@ void main() {
     final viewModel = _viewModel(tools, timeline: timeline);
     addTearDown(viewModel.dispose);
 
-    await viewModel.didStartInference(toolId: '7', toolName: 'pose');
+    await viewModel.openTimeline();
+    final commentsBefore = viewModel.commentListReloadCount;
+    await viewModel.didStartInference(
+      toolId: '7',
+      toolName: 'pose',
+      clipId: '10',
+    );
     await _flushTurns();
 
     expect(viewModel.inferencePhase, InferencePanelPhase.hidden);
-    expect(timeline.readCount, 1);
+    expect(timeline.readCount, greaterThan(1));
     expect(viewModel.timelineTracks, isNotEmpty);
+    expect(viewModel.commentListReloadCount, greaterThan(commentsBefore));
   });
 
   test('cancel calls CancelRun and closes the panel', () async {
@@ -404,7 +446,12 @@ void main() {
     final viewModel = _viewModel(tools);
     addTearDown(viewModel.dispose);
 
-    await viewModel.didStartInference(toolId: '7', toolName: 'pose');
+    await viewModel.openTimeline();
+    await viewModel.didStartInference(
+      toolId: '7',
+      toolName: 'pose',
+      clipId: '10',
+    );
     await viewModel.didCancelInference();
 
     expect(tools.cancelCount, 1);
@@ -426,12 +473,18 @@ void main() {
     final viewModel = _viewModel(tools, timeline: timeline);
     addTearDown(viewModel.dispose);
 
-    await viewModel.didStartInference(toolId: '7', toolName: 'pose');
+    await viewModel.openTimeline();
+    await viewModel.didStartInference(
+      toolId: '7',
+      toolName: 'pose',
+      clipId: '10',
+    );
     await _flushTurns();
 
     expect(viewModel.inferencePhase, InferencePanelPhase.failed);
     expect(viewModel.inferenceMessage, '모델 오류');
-    expect(timeline.readCount, 0);
+    expect(timeline.readCount, 1);
+    expect(viewModel.commentListReloadCount, 0);
   });
 }
 
@@ -622,36 +675,6 @@ class _EmptyWorkDetailRepository implements WorkDetailRepository {
   @override
   Future<List<WorkAttachment>> listAttachments({String jobId = ''}) async {
     return const [];
-  }
-}
-
-class _FileWorkDetailRepository implements WorkDetailRepository {
-  _FileWorkDetailRepository({this.fileName = 'take.mp4'});
-
-  final String fileName;
-
-  @override
-  Future<String> loadProjectId({required String jobId}) async {
-    return '';
-  }
-
-  @override
-  Future<WorkDetailCatalog> loadCatalog({String jobId = ''}) async {
-    return const WorkDetailCatalog(items: [], attachments: []);
-  }
-
-  @override
-  Future<List<WorkAttachment>> listAttachments({String jobId = ''}) async {
-    return [
-      WorkAttachment(
-        attachmentId: '20',
-        jobId: '128',
-        fileType: WorkAttachmentType.video,
-        fileName: fileName,
-        note: '',
-        content: '',
-      ),
-    ];
   }
 }
 
