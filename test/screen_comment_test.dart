@@ -191,21 +191,42 @@ void main() {
         playClipId: '18664',
         playheadNs: 5000000000,
         createdByDisplayName: 'admin',
+        origin: ScreenCommentOrigin.manual,
       ),
       ScreenComment(
         commentId: '11',
         body: '범위 없음',
         sttLabel: '없음',
       ),
+      ScreenComment(
+        commentId: '12',
+        body: 'AI',
+        sttLabel: '없음',
+        playClipId: '18664',
+        playheadNs: 6000000000,
+        origin: ScreenCommentOrigin.auto,
+      ),
+      ScreenComment(
+        commentId: '13',
+        body: 'AI 수정',
+        sttLabel: '없음',
+        playClipId: '18664',
+        playheadNs: 7000000000,
+        origin: ScreenCommentOrigin.auto,
+        updatedByAccountId: 9,
+      ),
     ]);
-    expect(marks, hasLength(1));
-    expect(marks.single.commentId, '10');
-    expect(marks.single.clipId, '18664');
-    expect(marks.single.startSeconds, 5);
+    expect(marks, hasLength(3));
+    expect(marks[0].commentId, '10');
+    expect(marks[0].clipId, '18664');
+    expect(marks[0].startSeconds, 5);
+    expect(marks[0].originDisplayLabel, '사람');
     expect(
-      marks.single.tooltipText,
+      marks[0].tooltipText,
       '점\n시각 00:00:05\n클립 18664\n작성자 admin',
     );
+    expect(marks[1].originDisplayLabel, 'AI');
+    expect(marks[2].originDisplayLabel, 'AI · 사람 수정');
   });
 
   test('comment board mark tooltip uses empty body and omits empty clip author', () {

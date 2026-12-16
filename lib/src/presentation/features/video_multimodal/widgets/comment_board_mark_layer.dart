@@ -2,11 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/themes/app_theme.dart';
 import '../comment_board_marks.dart';
 import 'multimodal_studio_palette.dart';
 import 'timeline_board_helpers.dart';
 
 const Duration _COMMENT_MARK_TOOLTIP_WAIT = Duration(milliseconds: 400);
+
+/// CommentOriginBadge와 동일. unspecified·빈 라벨은 기존 COMMENT_MARK.
+Color _commentMarkColor(String originDisplayLabel) {
+  return switch (originDisplayLabel.trim()) {
+    '사람' => AppTheme.ACCENT_STEEL,
+    'AI' => AppTheme.CHART_ROBOT,
+    'AI · 사람 수정' => AppTheme.STATUS_WARN,
+    _ => MultimodalStudioPalette.COMMENT_MARK,
+  };
+}
 
 /// 보드에 없는(또는 빈) clipId 코멘트 점을 눈금자 깃발로 그린다.
 /// 탭은 [onSelectMark] → ViewModel `didSelectCommentBoardMark` 공통.
@@ -15,7 +26,6 @@ List<Widget> buildCommentBoardMarkWidgets({
   required Set<String> boardClipIds,
   required double pixelsPerSecond,
   required double rulerHeight,
-  required String selectedCommentId,
   required void Function(CommentBoardMark mark) onSelectMark,
 }) {
   final widgets = <Widget>[];
@@ -23,7 +33,6 @@ List<Widget> buildCommentBoardMarkWidgets({
     if (mark.clipId.isNotEmpty && boardClipIds.contains(mark.clipId)) {
       continue;
     }
-    final selected = mark.commentId == selectedCommentId;
     final left = mark.startSeconds * pixelsPerSecond - 7;
     widgets.add(
       Positioned(
@@ -38,9 +47,7 @@ List<Widget> buildCommentBoardMarkWidgets({
             child: Icon(
               Icons.flag,
               size: 14,
-              color: selected
-                  ? MultimodalStudioPalette.COMMENT_MARK_SELECTED
-                  : MultimodalStudioPalette.COMMENT_MARK,
+              color: _commentMarkColor(mark.originDisplayLabel),
             ),
           ),
         ),
@@ -56,7 +63,6 @@ List<Widget> buildCommentClipDiamondWidgets({
   required TimelineBoardClip clip,
   required List<CommentBoardMark> marks,
   required double pixelsPerSecond,
-  required String selectedCommentId,
   required void Function(CommentBoardMark mark) onSelectMark,
 }) {
   if (clip.clipId.isEmpty) {
@@ -72,7 +78,6 @@ List<Widget> buildCommentClipDiamondWidgets({
     final clamped = span <= 0
         ? clip.startSeconds
         : mark.startSeconds.clamp(clip.startSeconds, clip.endSeconds);
-    final selected = mark.commentId == selectedCommentId;
     final left = clamped * pixelsPerSecond - 6;
     widgets.add(
       Positioned(
@@ -89,9 +94,7 @@ List<Widget> buildCommentClipDiamondWidgets({
               child: Icon(
                 Icons.square,
                 size: 8,
-                color: selected
-                    ? MultimodalStudioPalette.COMMENT_MARK_SELECTED
-                    : MultimodalStudioPalette.COMMENT_MARK,
+                color: _commentMarkColor(mark.originDisplayLabel),
               ),
             ),
           ),

@@ -8,6 +8,7 @@ class CommentBoardMark {
     required this.startSeconds,
     this.clipId = '',
     this.tooltipText = '',
+    this.originDisplayLabel = '',
     this.chartKind = '',
     this.chartChannel = '',
     this.chartUnit = '',
@@ -17,6 +18,8 @@ class CommentBoardMark {
   final double startSeconds;
   final String clipId;
   final String tooltipText;
+  /// ScreenComment.originDisplayLabel (사람 / AI / AI · 사람 수정).
+  final String originDisplayLabel;
   final String chartKind;
   final String chartChannel;
   final String chartUnit;
@@ -84,6 +87,7 @@ List<CommentBoardMark> commentBoardMarksFromComments(
         commentId: comment.commentId,
         startSeconds: startSeconds,
         clipId: clipId,
+        originDisplayLabel: comment.originDisplayLabel,
         chartKind: comment.chartKind,
         chartChannel: comment.chartChannel,
         chartUnit: comment.chartUnit,
