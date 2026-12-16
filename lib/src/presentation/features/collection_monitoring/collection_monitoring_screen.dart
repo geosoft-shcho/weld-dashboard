@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../domain/entities/collection_board.dart';
 import '../../core/di/locator.dart';
 import '../../core/themes/app_theme.dart';
+import '../../core/widgets/catalog_lookup_table.dart';
 import '../../core/widgets/query_failure_pane.dart';
 import 'collection_monitoring_view_model.dart';
 import 'pipeline_trace_view_model.dart';
-import 'widgets/collection_command_bar.dart';
+import 'widgets/collection_filters.dart';
 import 'widgets/collection_kpi_cards.dart';
 import 'widgets/collection_timeline_host.dart';
 import 'widgets/pipeline_trace_tab_body.dart';
@@ -135,6 +136,30 @@ class _CollectionMonitoringBody extends StatelessWidget {
         content: Text('아직 조회되지 않았습니다.'),
       );
     }
+    return _CollectionBoardPane(viewModel: viewModel, board: board);
+  }
+}
+
+class _CollectionBoardPane extends StatefulWidget {
+  const _CollectionBoardPane({
+    required this.viewModel,
+    required this.board,
+  });
+
+  final CollectionMonitoringViewModel viewModel;
+  final CollectionBoard board;
+
+  @override
+  State<_CollectionBoardPane> createState() => _CollectionBoardPaneState();
+}
+
+class _CollectionBoardPaneState extends State<_CollectionBoardPane> {
+  bool _doesShowAdvanced = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = widget.viewModel;
+    final board = widget.board;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -160,12 +185,37 @@ class _CollectionMonitoringBody extends StatelessWidget {
               severity: InfoBarSeverity.error,
             ),
           ),
-        CollectionCommandBar(viewModel: viewModel, board: board),
-        const SizedBox(height: 16),
-        CollectionKpiCards(viewModel: viewModel, kpi: board.kpi),
-        const SizedBox(height: 16),
         Expanded(
-          child: _MonitoringTabView(viewModel: viewModel, board: board),
+          child: CatalogLookupFrame(
+            filters: [
+              CollectionFilters(
+                viewModel: viewModel,
+                doesShowAdvanced: _doesShowAdvanced,
+              ),
+            ],
+            filterActions: CollectionFilterActions(
+              viewModel: viewModel,
+              doesShowAdvanced: _doesShowAdvanced,
+              onToggleAdvanced: () {
+                setState(() {
+                  _doesShowAdvanced = !_doesShowAdvanced;
+                });
+              },
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CollectionKpiCards(viewModel: viewModel, kpi: board.kpi),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _MonitoringTabView(
+                    viewModel: viewModel,
+                    board: board,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );

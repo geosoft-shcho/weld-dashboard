@@ -15,7 +15,7 @@ class CatalogLookupFrame extends StatelessWidget {
   final Widget body;
   final Widget? tableHeader;
 
-  /// 조회·초기화 등. [CollectionCommandBar]처럼 필터 왼쪽·버튼 오른쪽에 둔다.
+  /// 조회·초기화 등. 필터 왼쪽·버튼 오른쪽에 둔다.
   final Widget? filterActions;
 
   static const double _gap = 8;

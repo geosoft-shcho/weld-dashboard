@@ -8,50 +8,31 @@ import '../../../core/formatters/dashboard_formatters.dart';
 import '../collection_monitoring_view_model.dart';
 import '../pipeline_trace_view_model.dart';
 
-class CollectionCommandBar extends StatefulWidget {
-  const CollectionCommandBar({
+/// 수집 모니터링 [CatalogLookupFrame]용 필터 칸.
+class CollectionFilters extends StatelessWidget {
+  const CollectionFilters({
     super.key,
     required this.viewModel,
-    required this.board,
+    required this.doesShowAdvanced,
   });
 
   final CollectionMonitoringViewModel viewModel;
-  final CollectionBoard? board;
+  final bool doesShowAdvanced;
 
-  @override
-  State<CollectionCommandBar> createState() => _CollectionCommandBarState();
-}
-
-class _CollectionCommandBarState extends State<CollectionCommandBar> {
   static const double _gap = 8;
-
-  bool _doesShowAdvanced = false;
 
   @override
   Widget build(BuildContext context) {
-    final query = widget.viewModel.query;
-    return CommandBarCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _wrapFields(_timeFields(query))),
-              const SizedBox(width: _gap),
-              Padding(
-                padding: const EdgeInsets.only(top: 24),
-                child: _buildActionButtons(context),
-              ),
-            ],
-          ),
-          if (_doesShowAdvanced) ...[
-            const SizedBox(height: _gap),
-            _wrapFields(_advancedFields()),
-          ],
+    final query = viewModel.query;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _wrapFields(_timeFields(query)),
+        if (doesShowAdvanced) ...[
+          const SizedBox(height: _gap),
+          _wrapFields(_advancedFields()),
         ],
-      ),
+      ],
     );
   }
 
@@ -65,7 +46,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
           child: TimePicker(
             hourFormat: HourFormat.HH,
             selected: _clock(query.selectedDate, query.startMinutes),
-            onChanged: widget.viewModel.didSelectStartTime,
+            onChanged: viewModel.didSelectStartTime,
           ),
         ),
       ),
@@ -79,7 +60,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
               query.selectedDate,
               query.endMinutes >= 1440 ? 23 * 60 + 59 : query.endMinutes,
             ),
-            onChanged: widget.viewModel.didSelectEndTime,
+            onChanged: viewModel.didSelectEndTime,
           ),
         ),
       ),
@@ -98,7 +79,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
             ],
             onChanged: (value) {
               if (value != null) {
-                widget.viewModel.didSelectRefreshInterval(value);
+                viewModel.didSelectRefreshInterval(value);
               }
             },
           ),
@@ -142,77 +123,10 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
     return Wrap(
       spacing: _gap,
       runSpacing: _gap,
-      crossAxisAlignment: WrapCrossAlignment.start,
+      crossAxisAlignment: WrapCrossAlignment.end,
       children: [
         for (final field in fields)
           SizedBox(width: field.width, child: field.child),
-      ],
-    );
-  }
-
-  Widget _buildActionButtons(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Button(
-          onPressed: () {
-            setState(() {
-              _doesShowAdvanced = !_doesShowAdvanced;
-            });
-          },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('고급 필터'),
-              const SizedBox(width: 6),
-              Icon(
-                _doesShowAdvanced
-                    ? FluentIcons.chevron_up
-                    : FluentIcons.chevron_down,
-                size: 12,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: _gap),
-        FilledButton(
-          onPressed: widget.viewModel.didTapQuery,
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FluentIcons.search, size: 14),
-              SizedBox(width: 6),
-              Text('조회'),
-            ],
-          ),
-        ),
-        const SizedBox(width: _gap),
-        Button(
-          onPressed: widget.viewModel.didTapReset,
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FluentIcons.clear_filter, size: 14),
-              SizedBox(width: 6),
-              Text('초기화'),
-            ],
-          ),
-        ),
-        const SizedBox(width: _gap),
-        Button(
-          onPressed: () {
-            widget.viewModel.didTapReload();
-            context.read<PipelineTraceViewModel>().refresh();
-          },
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FluentIcons.refresh, size: 14),
-              SizedBox(width: 6),
-              Text('새로고침'),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -238,14 +152,14 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
               width: 28,
               child: IconButton(
                 icon: const Icon(FluentIcons.chevron_left, size: 12),
-                onPressed: widget.viewModel.didTapPreviousDate,
+                onPressed: viewModel.didTapPreviousDate,
               ),
             ),
             const SizedBox(width: 4),
             Expanded(
               child: DatePicker(
                 selected: query.selectedDate,
-                onChanged: widget.viewModel.didSelectDate,
+                onChanged: viewModel.didSelectDate,
                 startDate: DateTime(2025, 1, 1),
                 endDate: DateTime(2027, 12, 31),
               ),
@@ -255,7 +169,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
               width: 28,
               child: IconButton(
                 icon: const Icon(FluentIcons.chevron_right, size: 12),
-                onPressed: widget.viewModel.didTapNextDate,
+                onPressed: viewModel.didTapNextDate,
               ),
             ),
           ],
@@ -267,7 +181,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
   Widget _buildBasisComboBox() {
     return ComboBox<CollectedTimeBasis>(
       isExpanded: true,
-      value: widget.viewModel.timeBasis,
+      value: viewModel.timeBasis,
       items: const [
         ComboBoxItem(value: CollectedTimeBasis.work, child: Text('작업 구간')),
         ComboBoxItem(
@@ -277,17 +191,17 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
       ],
       onChanged: (value) {
         if (value != null) {
-          widget.viewModel.didSelectTimeBasis(value);
+          viewModel.didSelectTimeBasis(value);
         }
       },
     );
   }
 
   Widget _buildSegmentUnitComboBox() {
-    final isWorkBasis = widget.viewModel.timeBasis == CollectedTimeBasis.work;
+    final isWorkBasis = viewModel.timeBasis == CollectedTimeBasis.work;
     return ComboBox<CollectedSegmentUnit>(
       isExpanded: true,
-      value: widget.viewModel.segmentUnit,
+      value: viewModel.segmentUnit,
       items: const [
         ComboBoxItem(value: CollectedSegmentUnit.job, child: Text('작업')),
         ComboBoxItem(value: CollectedSegmentUnit.pass, child: Text('패스')),
@@ -295,7 +209,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
       onChanged: isWorkBasis
           ? (value) {
               if (value != null) {
-                widget.viewModel.didSelectSegmentUnit(value);
+                viewModel.didSelectSegmentUnit(value);
               }
             }
           : null,
@@ -303,8 +217,8 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
   }
 
   Widget _buildLevelComboBox(CollectedNodeLevel level) {
-    final nodes = widget.viewModel.nodesForLevel(level);
-    final selected = widget.viewModel.ancestorAt(level);
+    final nodes = viewModel.nodesForLevel(level);
+    final selected = viewModel.ancestorAt(level);
     final selectedKey = selected == null ? 'all' : selected.nodeKey;
     final hasSelected = nodes.any((node) => node.nodeKey == selectedKey);
     return ComboBox<String>(
@@ -322,11 +236,91 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
         if (value == null) {
           return;
         }
-        widget.viewModel.didSelectLevelNode(
+        viewModel.didSelectLevelNode(
           level,
           value == 'all' ? null : value,
         );
       },
+    );
+  }
+}
+
+/// 수집 모니터링 고급 필터·조회·초기화·새로고침.
+class CollectionFilterActions extends StatelessWidget {
+  const CollectionFilterActions({
+    super.key,
+    required this.viewModel,
+    required this.doesShowAdvanced,
+    required this.onToggleAdvanced,
+  });
+
+  final CollectionMonitoringViewModel viewModel;
+  final bool doesShowAdvanced;
+  final VoidCallback onToggleAdvanced;
+
+  static const double _gap = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Button(
+          onPressed: onToggleAdvanced,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('고급 필터'),
+              const SizedBox(width: 6),
+              Icon(
+                doesShowAdvanced
+                    ? FluentIcons.chevron_up
+                    : FluentIcons.chevron_down,
+                size: 12,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: _gap),
+        FilledButton(
+          onPressed: viewModel.didTapQuery,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(FluentIcons.search, size: 14),
+              SizedBox(width: 6),
+              Text('조회'),
+            ],
+          ),
+        ),
+        const SizedBox(width: _gap),
+        Button(
+          onPressed: viewModel.didTapReset,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(FluentIcons.clear_filter, size: 14),
+              SizedBox(width: 6),
+              Text('초기화'),
+            ],
+          ),
+        ),
+        const SizedBox(width: _gap),
+        Button(
+          onPressed: () {
+            viewModel.didTapReload();
+            context.read<PipelineTraceViewModel>().refresh();
+          },
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(FluentIcons.refresh, size: 14),
+              SizedBox(width: 6),
+              Text('새로고침'),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
