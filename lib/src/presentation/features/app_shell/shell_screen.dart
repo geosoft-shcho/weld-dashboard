@@ -691,11 +691,7 @@ class _ShellRecordButton extends StatelessWidget {
             ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(FluentIcons.video, size: 16),
-          SizedBox(width: 8),
-          Text('녹화'),
-        ],
+        children: [Icon(FluentIcons.video, size: 16)],
       ),
     );
   }
@@ -714,11 +710,7 @@ class _ShellTextCommentButton extends StatelessWidget {
       },
       child: const Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(FluentIcons.comment, size: 16),
-          SizedBox(width: 8),
-          Text('코멘트'),
-        ],
+        children: [Icon(FluentIcons.comment, size: 16)],
       ),
     );
   }
