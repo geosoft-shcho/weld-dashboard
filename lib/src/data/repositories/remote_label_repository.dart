@@ -1,6 +1,7 @@
 import 'package:connectrpc/connect.dart';
 
 import '../../domain/entities/label_vocab.dart';
+import '../../domain/entities/lookup_page.dart';
 import '../../domain/repositories/label_repository.dart';
 import '../datasources/remote/media_tag_data_source.dart';
 import 'label_requests.dart';
@@ -21,6 +22,43 @@ class RemoteLabelRepository implements LabelRepository {
         return labelNodesFrom(
           response.labels,
           includeDeprecated: includeDeprecated,
+        );
+      },
+    );
+  }
+
+  @override
+  Future<LookupPage<LabelNode>> listLabelsPage({
+    bool includeDeprecated = false,
+    String query = '',
+    int pageSize = 50,
+    String pageToken = '',
+  }) {
+    return _call(
+      emptyMessage: '라벨 목록을 불러오지 못했습니다.',
+      call: () async {
+        final response = await _mediaTag.labelService.listLabels(
+          buildListLabelsRequest(
+            includeDeprecated: includeDeprecated,
+            query: query,
+            pageSize: pageSize,
+            pageToken: pageToken,
+          ),
+        );
+        final items = <LabelNode>[];
+        for (final value in response.labels) {
+          final node = labelNodeFrom(
+            value,
+            includeDeprecated: includeDeprecated,
+          );
+          if (node != null) {
+            items.add(node);
+          }
+        }
+        return LookupPage<LabelNode>(
+          items: items,
+          nextPageToken: response.nextPageToken,
+          totalCount: response.totalCount,
         );
       },
     );

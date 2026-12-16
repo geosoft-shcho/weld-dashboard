@@ -403,14 +403,22 @@ message LabelValue {
   string unit = 8;
   mediatag.auth.v1.Author created_by = 9; // 응답 전용 — 만든 사람(비면 사람이 아닌 일). 보내도 무시한다
   mediatag.auth.v1.Author updated_by = 10; // 응답 전용 — 마지막으로 고친 사람
+  // 응답 전용, ListLabels에만 — 맨 위 분류부터 이 라벨까지 이름(Comment.label_path와 같음). 평면 목록에서 상위를 보이려고
+  repeated string path = 11;
 }
 
+// page_size를 비우면 전체를 value_id 순으로 준다(라벨 고르기 · 트리용, 예전 그대로). 주면 평면 목록 — 경로(path) 순으로 페이지를 나눈다.
 message ListLabelsRequest {
   bool include_deprecated = 1;
+  string query = 2;    // 부분 일치(대소문자 무시): 이름 · code · 경로(상위 이름). 비면 전체
+  int32 page_size = 3; // 0 = 전체(value_id 순). 주면 최대 200, 경로 순
+  string page_token = 4;
 }
 
 message ListLabelsResponse {
-  repeated LabelValue labels = 1; // value_id 순
+  repeated LabelValue labels = 1; // page_size가 없으면 value_id 순, 있으면 경로 순
+  string next_page_token = 2;
+  int32 total_count = 3;          // 거른 결과 전체 건수
 }
 
 message CreateLabelValueRequest {

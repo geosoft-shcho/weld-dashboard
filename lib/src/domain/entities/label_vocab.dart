@@ -10,6 +10,7 @@ class LabelNode {
     this.children = const [],
     this.createdByDisplayName = '',
     this.updatedByDisplayName = '',
+    this.path = const [],
   });
 
   final String valueId;
@@ -22,6 +23,16 @@ class LabelNode {
   final List<LabelNode> children;
   final String createdByDisplayName;
   final String updatedByDisplayName;
+  /// ListLabels 응답 전용. 맨 위부터 이 라벨까지 이름.
+  final List<String> path;
+
+  /// path 앞부분(상위만)을 ` > `로. 루트면 ''.
+  String get pathParentDisplay {
+    if (path.length < 2) {
+      return '';
+    }
+    return path.sublist(0, path.length - 1).join(' > ');
+  }
 }
 
 class LabelException implements Exception {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../../domain/entities/label_vocab.dart';
@@ -6,77 +8,62 @@ import '../../../domain/use_cases/label_use_case.dart';
 class LabelsAdminViewModel extends ChangeNotifier {
   LabelsAdminViewModel(this._labelUseCase);
 
+  static const int _pageSize = 50;
+
   final LabelUseCase _labelUseCase;
 
-  List<LabelNode> _tree = const [];
-  List<({LabelNode node, String path})> _rows = const [];
-  final Set<String> _selectedIds = {};
+  List<LabelNode> _items = const [];
   bool _includeDeprecated = true;
+  String _queryText = '';
+  String _nextPageToken = '';
+  int _totalCount = 0;
   bool _isLoading = false;
+  bool _isLoadingMore = false;
   bool _isBusy = false;
   String _errorMessage = '';
   bool _isDisposed = false;
+  int _loadVersion = 0;
+  Timer? _queryDebounce;
 
-  List<LabelNode> get tree => _tree;
-  List<({LabelNode node, String path})> get rows => _rows;
-  Set<String> get selectedIds => _selectedIds;
+  List<LabelNode> get items => _items;
   bool get includeDeprecated => _includeDeprecated;
+  String get queryText => _queryText;
+  int get totalCount => _totalCount;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
   bool get isBusy => _isBusy;
   String get errorMessage => _errorMessage;
 
-  bool get areAllSelected =>
-      _rows.isNotEmpty &&
-      _rows.every((row) => _selectedIds.contains(row.node.valueId));
+  Future<void> load() => _reload(reset: true);
 
-  LabelNode? get singleSelectedNode {
-    if (_selectedIds.length != 1) {
-      return null;
-    }
-    final id = _selectedIds.first;
-    for (final row in _rows) {
-      if (row.node.valueId == id) {
-        return row.node;
-      }
-    }
-    return null;
-  }
-
-  bool get hasSelectedActive => _rows.any(
-    (row) => _selectedIds.contains(row.node.valueId) && !row.node.deprecated,
-  );
-
-  String parentLabelName(String parentValueId) {
-    if (parentValueId.isEmpty) {
-      return '—';
-    }
-    final name = labelPathFrom(_tree, parentValueId);
-    return name.isEmpty ? '#$parentValueId' : name;
-  }
-
-  Future<void> load() async {
-    if (_isLoading) {
+  Future<void> didScrollNearEnd() async {
+    if (_isLoading || _isLoadingMore || _nextPageToken.isEmpty) {
       return;
     }
-    _isLoading = true;
-    _errorMessage = '';
-    _notify();
-    try {
-      final loaded = await _labelUseCase.listLabels(
-        includeDeprecated: _includeDeprecated,
-      );
-      _tree = loaded;
-      _rows = flattenLabelNodes(loaded);
-      final validIds = {for (final row in _rows) row.node.valueId};
-      _selectedIds.removeWhere((id) => !validIds.contains(id));
-    } on LabelException catch (error) {
-      _errorMessage = error.message;
-    } catch (error) {
-      _errorMessage = error.toString();
-    } finally {
-      _isLoading = false;
-      _notify();
+    await _reload(reset: false);
+  }
+
+  void didChangeQueryText(String value) {
+    if (_queryText == value) {
+      return;
     }
+    _queryText = value;
+    _notify();
+    _queryDebounce?.cancel();
+    _queryDebounce = Timer(const Duration(milliseconds: 400), () {
+      _reload(reset: true);
+    });
+  }
+
+  void didTapQuery() {
+    _queryDebounce?.cancel();
+    _reload(reset: true);
+  }
+
+  void didTapReset() {
+    _queryDebounce?.cancel();
+    _queryText = '';
+    _reload(reset: true);
   }
 
   Future<void> toggleIncludeDeprecated(bool value) async {
@@ -84,27 +71,18 @@ class LabelsAdminViewModel extends ChangeNotifier {
       return;
     }
     _includeDeprecated = value;
-    await load();
+    await _reload(reset: true);
   }
 
-  void toggleSelect(String valueId) {
-    if (_selectedIds.contains(valueId)) {
-      _selectedIds.remove(valueId);
-    } else {
-      _selectedIds.add(valueId);
-    }
-    _notify();
-  }
-
-  void toggleSelectAll() {
-    if (areAllSelected) {
-      _selectedIds.clear();
-    } else {
-      _selectedIds
-        ..clear()
-        ..addAll([for (final row in _rows) row.node.valueId]);
-    }
-    _notify();
+  /// 생성 다이얼로그 부모 선택용. pageSize 없이 전체 트리.
+  Future<List<({LabelNode node, String path})>> loadParentOptions() async {
+    final roots = await _labelUseCase.listLabels(
+      includeDeprecated: false,
+    );
+    return [
+      for (final row in flattenLabelNodes(roots))
+        if (!row.node.deprecated) row,
+    ];
   }
 
   Future<String?> createLabel({
@@ -130,7 +108,7 @@ class LabelsAdminViewModel extends ChangeNotifier {
       );
       _isBusy = false;
       _notify();
-      await load();
+      await _reload(reset: true);
       return null;
     } on LabelException catch (error) {
       _isBusy = false;
@@ -168,7 +146,7 @@ class LabelsAdminViewModel extends ChangeNotifier {
       );
       _isBusy = false;
       _notify();
-      await load();
+      await _reload(reset: true);
       return null;
     } on LabelException catch (error) {
       _isBusy = false;
@@ -181,26 +159,15 @@ class LabelsAdminViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> deprecateSelected() async {
-    if (_isBusy) {
-      return;
-    }
-    final targetIds = [
-      for (final row in _rows)
-        if (_selectedIds.contains(row.node.valueId) && !row.node.deprecated)
-          row.node.valueId,
-    ];
-    if (targetIds.isEmpty) {
+  Future<void> deprecateLabel({required String valueId}) async {
+    if (_isBusy || valueId.isEmpty) {
       return;
     }
     _isBusy = true;
     _errorMessage = '';
     _notify();
     try {
-      for (final id in targetIds) {
-        await _labelUseCase.deprecateValue(valueId: id);
-      }
-      _selectedIds.clear();
+      await _labelUseCase.deprecateValue(valueId: valueId);
     } on LabelException catch (error) {
       _errorMessage = error.message;
     } catch (error) {
@@ -209,7 +176,60 @@ class LabelsAdminViewModel extends ChangeNotifier {
       _isBusy = false;
       _notify();
     }
-    await load();
+    await _reload(reset: true);
+  }
+
+  Future<void> _reload({required bool reset}) async {
+    final version = reset ? ++_loadVersion : _loadVersion;
+    if (reset) {
+      _isLoading = true;
+      _isLoadingMore = false;
+      _errorMessage = '';
+      _notify();
+    } else {
+      _isLoadingMore = true;
+      _notify();
+    }
+    try {
+      final page = await _labelUseCase.listLabelsPage(
+        includeDeprecated: _includeDeprecated,
+        query: _queryText,
+        pageSize: _pageSize,
+        pageToken: reset ? '' : _nextPageToken,
+      );
+      if (version != _loadVersion || _isDisposed) {
+        return;
+      }
+      _items = reset ? page.items : [..._items, ...page.items];
+      _nextPageToken = page.nextPageToken;
+      _totalCount = page.totalCount;
+    } on LabelException catch (error) {
+      if (version != _loadVersion || _isDisposed) {
+        return;
+      }
+      _errorMessage = error.message;
+      if (reset) {
+        _items = const [];
+        _nextPageToken = '';
+        _totalCount = 0;
+      }
+    } catch (error) {
+      if (version != _loadVersion || _isDisposed) {
+        return;
+      }
+      _errorMessage = error.toString();
+      if (reset) {
+        _items = const [];
+        _nextPageToken = '';
+        _totalCount = 0;
+      }
+    } finally {
+      if (version == _loadVersion && !_isDisposed) {
+        _isLoading = false;
+        _isLoadingMore = false;
+        _notify();
+      }
+    }
   }
 
   void _notify() {
@@ -220,6 +240,7 @@ class LabelsAdminViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _queryDebounce?.cancel();
     _isDisposed = true;
     super.dispose();
   }

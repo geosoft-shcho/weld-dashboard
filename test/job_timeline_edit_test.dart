@@ -2664,6 +2664,15 @@ class _IdleLabelRepository implements LabelRepository {
       const [];
 
   @override
+  Future<LookupPage<LabelNode>> listLabelsPage({
+    bool includeDeprecated = false,
+    String query = '',
+    int pageSize = 50,
+    String pageToken = '',
+  }) async =>
+      const LookupPage<LabelNode>(items: [], nextPageToken: '');
+
+  @override
   Future<LabelNode> createValue({
     required String name,
     String parentValueId = '',

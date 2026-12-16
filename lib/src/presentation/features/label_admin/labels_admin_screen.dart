@@ -5,9 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../../domain/entities/label_vocab.dart';
 import '../../core/di/locator.dart';
-import '../../core/themes/app_theme.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/catalog_lookup_table.dart';
+import '../../core/widgets/lookup_search_field.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../screen_comment/screen_comment_binder.dart';
 import 'labels_admin_view_model.dart';
@@ -37,10 +37,15 @@ class _LabelsAdminBody extends StatelessWidget {
     BuildContext context,
     LabelsAdminViewModel viewModel,
   ) async {
-    final activeParents = [
-      for (final row in viewModel.rows)
-        if (!row.node.deprecated) row,
-    ];
+    List<({LabelNode node, String path})> activeParents = const [];
+    try {
+      activeParents = await viewModel.loadParentOptions();
+    } catch (_) {
+      // 부모 목록 실패 시에도 루트 라벨 추가는 가능.
+    }
+    if (!context.mounted) {
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (_) => _LabelEditDialog(
@@ -98,14 +103,15 @@ class _LabelsAdminBody extends StatelessWidget {
     );
   }
 
-  Future<void> _didTapDeprecateSelected(
+  Future<void> _didTapDeprecate(
     BuildContext context,
     LabelsAdminViewModel viewModel,
+    LabelNode target,
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => ContentDialog(
-        title: const Text('선택한 라벨을 숨길까요?'),
+        title: Text('「${target.name}」을(를) 숨길까요?'),
         content: const Text('지우지 않고 숨김(deprecated) 상태로 바꿉니다.'),
         actions: [
           Button(
@@ -120,133 +126,135 @@ class _LabelsAdminBody extends StatelessWidget {
       ),
     );
     if (confirmed == true) {
-      await viewModel.deprecateSelected();
+      await viewModel.deprecateLabel(valueId: target.valueId);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<LabelsAdminViewModel>();
-    final singleTarget = viewModel.singleSelectedNode;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Button(
-                onPressed: viewModel.isLoading || viewModel.isBusy
-                    ? null
-                    : viewModel.load,
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(FluentIcons.refresh, size: 14),
-                    SizedBox(width: 6),
-                    Text('새로고침'),
-                  ],
-                ),
-              ),
-              FilledButton(
-                onPressed: viewModel.isBusy
-                    ? null
-                    : () => _didTapCreate(context, viewModel),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(FluentIcons.add, size: 14),
-                    SizedBox(width: 6),
-                    Text('라벨 추가'),
-                  ],
-                ),
-              ),
-              Button(
-                onPressed: viewModel.isBusy || singleTarget == null
-                    ? null
-                    : () => _didTapEdit(context, viewModel, singleTarget),
-                child: const Text('선택 수정'),
-              ),
-              Button(
-                onPressed: viewModel.isBusy || !viewModel.hasSelectedActive
-                    ? null
-                    : () => _didTapDeprecateSelected(context, viewModel),
-                child: const Text('선택 숨김'),
-              ),
-              const SizedBox(width: 8),
-              Checkbox(
-                checked: viewModel.includeDeprecated,
-                onChanged: viewModel.isLoading || viewModel.isBusy
-                    ? null
-                    : (value) =>
-                          viewModel.toggleIncludeDeprecated(value == true),
-                content: const Text('숨김 포함'),
-              ),
-              Text(
-                '총 ${viewModel.rows.length}건'
-                '${viewModel.selectedIds.isNotEmpty ? ' · 선택 ${viewModel.selectedIds.length}건' : ''}',
-                style: const TextStyle(fontSize: 12, color: AppTheme.STATUS_OFF),
-              ),
-            ],
-          ),
           if (viewModel.errorMessage.isNotEmpty) ...[
-            const SizedBox(height: 10),
             InfoBar(
               title: const Text('오류'),
               content: Text(viewModel.errorMessage),
               severity: InfoBarSeverity.error,
             ),
+            const SizedBox(height: 10),
           ],
-          const SizedBox(height: 12),
           Expanded(
-            child: viewModel.isLoading && viewModel.rows.isEmpty
-                ? const Center(child: ProgressRing())
-                : CatalogLookupTable(
-                    headers: const [
-                      'ID',
-                      '이름',
-                      '상위 라벨',
-                      '코드',
-                      '단위',
-                      '설명',
-                      '상태',
-                      '작성자 / 수정자',
-                    ],
-                    columnFlexes: const [1, 3, 2, 2, 1, 3, 1, 2],
-                    emptyTitle: '라벨이 없습니다.',
-                    leadingHeader: Checkbox(
-                      checked: viewModel.areAllSelected,
-                      onChanged: viewModel.rows.isEmpty
-                          ? null
-                          : (_) => viewModel.toggleSelectAll(),
+            child: CatalogLookupFrame(
+              filters: [
+                InfoLabel(
+                  label: '검색',
+                  child: SizedBox(
+                    width: 260,
+                    child: LookupSearchField(
+                      value: viewModel.queryText,
+                      hintText: '이름 · code · 경로',
+                      onChanged: viewModel.didChangeQueryText,
                     ),
-                    leadingBuilder: (context, index) {
-                      final node = viewModel.rows[index].node;
-                      return Checkbox(
-                        checked: viewModel.selectedIds.contains(node.valueId),
-                        onChanged: (_) => viewModel.toggleSelect(node.valueId),
-                      );
-                    },
-                    rows: [
-                      for (final row in viewModel.rows)
-                        [
-                          row.node.valueId,
-                          row.path,
-                          viewModel.parentLabelName(row.node.parentValueId),
-                          row.node.code.isEmpty ? '—' : row.node.code,
-                          row.node.unit.isEmpty ? '—' : row.node.unit,
-                          row.node.description.isEmpty
-                              ? '—'
-                              : row.node.description,
-                          row.node.deprecated ? '숨김' : '사용',
-                          '${authorDisplayLabel(row.node.createdByDisplayName)} / '
-                              '${authorDisplayLabel(row.node.updatedByDisplayName)}',
-                        ],
-                    ],
                   ),
+                ),
+                Checkbox(
+                  checked: viewModel.includeDeprecated,
+                  onChanged: viewModel.isLoading || viewModel.isBusy
+                      ? null
+                      : (value) =>
+                            viewModel.toggleIncludeDeprecated(value == true),
+                  content: const Text('숨김 포함'),
+                ),
+                CatalogLookupFilterActions(
+                  onQuery: viewModel.didTapQuery,
+                  onReset: viewModel.didTapReset,
+                ),
+              ],
+              tableHeader: LookupTableHeader(
+                label: '라벨',
+                count: viewModel.totalCount,
+                actionText: '+ 라벨 추가',
+                onAction: viewModel.isBusy
+                    ? null
+                    : () => _didTapCreate(context, viewModel),
+              ),
+              body: viewModel.isLoading && viewModel.items.isEmpty
+                  ? const Center(child: ProgressRing())
+                  : CatalogLookupTable(
+                      headers: const [
+                        'ID',
+                        '경로',
+                        '이름',
+                        '코드',
+                        '단위',
+                        '상태',
+                        '작성자 / 수정자',
+                      ],
+                      columnFlexes: const [1, 3, 2, 2, 1, 1, 2],
+                      emptyTitle: '라벨이 없습니다.',
+                      isLoadingMore: viewModel.isLoadingMore,
+                      onNearEnd: viewModel.didScrollNearEnd,
+                      actionsHeader: '동작',
+                      actionsBuilder: (context, index) {
+                        final node = viewModel.items[index];
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Button(
+                              onPressed: viewModel.isBusy
+                                  ? null
+                                  : () =>
+                                        _didTapEdit(context, viewModel, node),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(FluentIcons.edit, size: 12),
+                                  SizedBox(width: 6),
+                                  Text('수정'),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Button(
+                              onPressed: viewModel.isBusy || node.deprecated
+                                  ? null
+                                  : () => _didTapDeprecate(
+                                        context,
+                                        viewModel,
+                                        node,
+                                      ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(FluentIcons.hide, size: 12),
+                                  SizedBox(width: 6),
+                                  Text('숨김'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                      rows: [
+                        for (final node in viewModel.items)
+                          [
+                            node.valueId,
+                            node.pathParentDisplay.isEmpty
+                                ? '—'
+                                : node.pathParentDisplay,
+                            node.name,
+                            node.code.isEmpty ? '—' : node.code,
+                            node.unit.isEmpty ? '—' : node.unit,
+                            node.deprecated ? '숨김' : '사용',
+                            '${authorDisplayLabel(node.createdByDisplayName)} / '
+                                '${authorDisplayLabel(node.updatedByDisplayName)}',
+                          ],
+                      ],
+                    ),
+            ),
           ),
         ],
       ),

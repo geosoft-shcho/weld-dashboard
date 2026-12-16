@@ -8,6 +8,7 @@ import 'package:weld_dashboard/src/data/repositories/label_requests.dart';
 import 'package:weld_dashboard/src/data/repositories/remote_job_timeline_repository.dart';
 import 'package:weld_dashboard/src/domain/entities/job_timeline.dart';
 import 'package:weld_dashboard/src/domain/entities/label_vocab.dart';
+import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/tool_run.dart';
 import 'package:weld_dashboard/src/domain/entities/work_attachment.dart';
 import 'package:weld_dashboard/src/domain/entities/work_detail_catalog.dart';
@@ -64,6 +65,39 @@ void main() {
     expect(judgmentLabelRootValueIds(roots), ['554', '555', '556', '557']);
     expect(isJudgmentLabelRoot(roots.first), isTrue);
     expect(isJudgmentLabelRoot(roots.last), isFalse);
+  });
+
+  test('list request sets query pageSize pageToken only when non-empty', () {
+    final empty = buildListLabelsRequest();
+    expect(empty.hasIncludeDeprecated(), isFalse);
+    expect(empty.hasQuery(), isFalse);
+    expect(empty.hasPageSize(), isFalse);
+    expect(empty.hasPageToken(), isFalse);
+
+    final paged = buildListLabelsRequest(
+      includeDeprecated: true,
+      query: ' 상황 ',
+      pageSize: 50,
+      pageToken: 'tok',
+    );
+    expect(paged.includeDeprecated, isTrue);
+    expect(paged.query, '상황');
+    expect(paged.pageSize, 50);
+    expect(paged.pageToken, 'tok');
+  });
+
+  test('labelNodeFrom keeps ListLabels path segments', () {
+    final node = labelNodeFrom(
+      LabelValue(
+        valueId: Int64(10),
+        name: '특이사항 없음',
+        path: ['상황', '이상 유형', '특이사항 없음'],
+      ),
+      includeDeprecated: true,
+    );
+    expect(node, isNotNull);
+    expect(node!.path, ['상황', '이상 유형', '특이사항 없음']);
+    expect(node.pathParentDisplay, '상황 > 이상 유형');
   });
 
   test('list request omits include_deprecated and builds the label tree', () {
@@ -383,6 +417,21 @@ class _ScriptedLabels implements LabelRepository {
   Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) async {
     listCount += 1;
     return roots;
+  }
+
+  @override
+  Future<LookupPage<LabelNode>> listLabelsPage({
+    bool includeDeprecated = false,
+    String query = '',
+    int pageSize = 50,
+    String pageToken = '',
+  }) async {
+    listCount += 1;
+    return LookupPage<LabelNode>(
+      items: roots,
+      nextPageToken: '',
+      totalCount: roots.length,
+    );
   }
 
   @override

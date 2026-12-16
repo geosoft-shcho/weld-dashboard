@@ -1020,6 +1020,7 @@ const LabelValue$json = {
       '6': '.mediatag.auth.v1.Author',
       '10': 'updatedBy'
     },
+    {'1': 'path', '3': 11, '4': 3, '5': 9, '10': 'path'},
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -1034,8 +1035,8 @@ final $typed_data.Uint8List labelValueDescriptor = $convert.base64Decode(
     'CVILZGVzY3JpcHRpb24SJgoPcGFyZW50X3ZhbHVlX2lkGAYgASgDUg1wYXJlbnRWYWx1ZUlkEh'
     'IKBGNvZGUYByABKAlSBGNvZGUSEgoEdW5pdBgIIAEoCVIEdW5pdBI3CgpjcmVhdGVkX2J5GAkg'
     'ASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZWF0ZWRCeRI3Cgp1cGRhdGVkX2J5GA'
-    'ogASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCXVwZGF0ZWRCeUoECAIQA1IJdm9jYWJf'
-    'a2V5');
+    'ogASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCXVwZGF0ZWRCeRISCgRwYXRoGAsgAygJ'
+    'UgRwYXRoSgQIAhADUgl2b2NhYl9rZXk=');
 
 @$core.Deprecated('Use listLabelsRequestDescriptor instead')
 const ListLabelsRequest$json = {
@@ -1048,13 +1049,17 @@ const ListLabelsRequest$json = {
       '5': 8,
       '10': 'includeDeprecated'
     },
+    {'1': 'query', '3': 2, '4': 1, '5': 9, '10': 'query'},
+    {'1': 'page_size', '3': 3, '4': 1, '5': 5, '10': 'pageSize'},
+    {'1': 'page_token', '3': 4, '4': 1, '5': 9, '10': 'pageToken'},
   ],
 };
 
 /// Descriptor for `ListLabelsRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List listLabelsRequestDescriptor = $convert.base64Decode(
     'ChFMaXN0TGFiZWxzUmVxdWVzdBItChJpbmNsdWRlX2RlcHJlY2F0ZWQYASABKAhSEWluY2x1ZG'
-    'VEZXByZWNhdGVk');
+    'VEZXByZWNhdGVkEhQKBXF1ZXJ5GAIgASgJUgVxdWVyeRIbCglwYWdlX3NpemUYAyABKAVSCHBh'
+    'Z2VTaXplEh0KCnBhZ2VfdG9rZW4YBCABKAlSCXBhZ2VUb2tlbg==');
 
 @$core.Deprecated('Use listLabelsResponseDescriptor instead')
 const ListLabelsResponse$json = {
@@ -1068,13 +1073,16 @@ const ListLabelsResponse$json = {
       '6': '.mediatag.compose.v1.LabelValue',
       '10': 'labels'
     },
+    {'1': 'next_page_token', '3': 2, '4': 1, '5': 9, '10': 'nextPageToken'},
+    {'1': 'total_count', '3': 3, '4': 1, '5': 5, '10': 'totalCount'},
   ],
 };
 
 /// Descriptor for `ListLabelsResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List listLabelsResponseDescriptor = $convert.base64Decode(
     'ChJMaXN0TGFiZWxzUmVzcG9uc2USNwoGbGFiZWxzGAEgAygLMh8ubWVkaWF0YWcuY29tcG9zZS'
-    '52MS5MYWJlbFZhbHVlUgZsYWJlbHM=');
+    '52MS5MYWJlbFZhbHVlUgZsYWJlbHMSJgoPbmV4dF9wYWdlX3Rva2VuGAIgASgJUg1uZXh0UGFn'
+    'ZVRva2VuEh8KC3RvdGFsX2NvdW50GAMgASgFUgp0b3RhbENvdW50');
 
 @$core.Deprecated('Use createLabelValueRequestDescriptor instead')
 const CreateLabelValueRequest$json = {

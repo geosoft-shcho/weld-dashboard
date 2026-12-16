@@ -1,4 +1,5 @@
 import '../entities/label_vocab.dart';
+import '../entities/lookup_page.dart';
 import '../repositories/label_repository.dart';
 
 class LabelUseCase {
@@ -10,6 +11,20 @@ class LabelUseCase {
 
   Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) {
     return _repository.listLabels(includeDeprecated: includeDeprecated);
+  }
+
+  Future<LookupPage<LabelNode>> listLabelsPage({
+    bool includeDeprecated = false,
+    String query = '',
+    int pageSize = 50,
+    String pageToken = '',
+  }) {
+    return _repository.listLabelsPage(
+      includeDeprecated: includeDeprecated,
+      query: query,
+      pageSize: pageSize,
+      pageToken: pageToken,
+    );
   }
 
   Future<LabelNode> createValue({

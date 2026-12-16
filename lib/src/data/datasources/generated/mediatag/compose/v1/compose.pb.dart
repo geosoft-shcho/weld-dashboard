@@ -2597,6 +2597,7 @@ class LabelValue extends $pb.GeneratedMessage {
     $core.String? unit,
     $1.Author? createdBy,
     $1.Author? updatedBy,
+    $core.Iterable<$core.String>? path,
   }) {
     final result = create();
     if (valueId != null) result.valueId = valueId;
@@ -2608,6 +2609,7 @@ class LabelValue extends $pb.GeneratedMessage {
     if (unit != null) result.unit = unit;
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
+    if (path != null) result.path.addAll(path);
     return result;
   }
 
@@ -2636,6 +2638,7 @@ class LabelValue extends $pb.GeneratedMessage {
         subBuilder: $1.Author.create)
     ..aOM<$1.Author>(10, _omitFieldNames ? '' : 'updatedBy',
         subBuilder: $1.Author.create)
+    ..pPS(11, _omitFieldNames ? '' : 'path')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2744,14 +2747,25 @@ class LabelValue extends $pb.GeneratedMessage {
   void clearUpdatedBy() => $_clearField(10);
   @$pb.TagNumber(10)
   $1.Author ensureUpdatedBy() => $_ensure(8);
+
+  /// 응답 전용, ListLabels에만 — 맨 위 분류부터 이 라벨까지 이름(Comment.label_path와 같음). 평면 목록에서 상위를 보이려고
+  @$pb.TagNumber(11)
+  $pb.PbList<$core.String> get path => $_getList(9);
 }
 
+/// page_size를 비우면 전체를 value_id 순으로 준다(라벨 고르기 · 트리용, 예전 그대로). 주면 평면 목록 — 경로(path) 순으로 페이지를 나눈다.
 class ListLabelsRequest extends $pb.GeneratedMessage {
   factory ListLabelsRequest({
     $core.bool? includeDeprecated,
+    $core.String? query,
+    $core.int? pageSize,
+    $core.String? pageToken,
   }) {
     final result = create();
     if (includeDeprecated != null) result.includeDeprecated = includeDeprecated;
+    if (query != null) result.query = query;
+    if (pageSize != null) result.pageSize = pageSize;
+    if (pageToken != null) result.pageToken = pageToken;
     return result;
   }
 
@@ -2770,6 +2784,9 @@ class ListLabelsRequest extends $pb.GeneratedMessage {
           const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.compose.v1'),
       createEmptyInstance: create)
     ..aOB(1, _omitFieldNames ? '' : 'includeDeprecated')
+    ..aOS(2, _omitFieldNames ? '' : 'query')
+    ..a<$core.int>(3, _omitFieldNames ? '' : 'pageSize', $pb.PbFieldType.O3)
+    ..aOS(4, _omitFieldNames ? '' : 'pageToken')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2801,14 +2818,45 @@ class ListLabelsRequest extends $pb.GeneratedMessage {
   $core.bool hasIncludeDeprecated() => $_has(0);
   @$pb.TagNumber(1)
   void clearIncludeDeprecated() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get query => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set query($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasQuery() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearQuery() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get pageSize => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set pageSize($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPageSize() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPageSize() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get pageToken => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set pageToken($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPageToken() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPageToken() => $_clearField(4);
 }
 
 class ListLabelsResponse extends $pb.GeneratedMessage {
   factory ListLabelsResponse({
     $core.Iterable<LabelValue>? labels,
+    $core.String? nextPageToken,
+    $core.int? totalCount,
   }) {
     final result = create();
     if (labels != null) result.labels.addAll(labels);
+    if (nextPageToken != null) result.nextPageToken = nextPageToken;
+    if (totalCount != null) result.totalCount = totalCount;
     return result;
   }
 
@@ -2828,6 +2876,8 @@ class ListLabelsResponse extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..pc<LabelValue>(1, _omitFieldNames ? '' : 'labels', $pb.PbFieldType.PM,
         subBuilder: LabelValue.create)
+    ..aOS(2, _omitFieldNames ? '' : 'nextPageToken')
+    ..a<$core.int>(3, _omitFieldNames ? '' : 'totalCount', $pb.PbFieldType.O3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2853,6 +2903,24 @@ class ListLabelsResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(1)
   $pb.PbList<LabelValue> get labels => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.String get nextPageToken => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set nextPageToken($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNextPageToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNextPageToken() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get totalCount => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set totalCount($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTotalCount() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTotalCount() => $_clearField(3);
 }
 
 class CreateLabelValueRequest extends $pb.GeneratedMessage {

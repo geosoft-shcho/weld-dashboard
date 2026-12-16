@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:weld_dashboard/src/domain/entities/job_timeline.dart';
 import 'package:weld_dashboard/src/domain/entities/label_vocab.dart';
+import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/work_attachment.dart';
 import 'package:weld_dashboard/src/domain/entities/work_attachment_type.dart';
 import 'package:weld_dashboard/src/domain/entities/work_detail_catalog.dart';
@@ -291,6 +292,15 @@ class _IdleLabelRepository implements LabelRepository {
   @override
   Future<List<LabelNode>> listLabels({bool includeDeprecated = false}) async =>
       const [];
+
+  @override
+  Future<LookupPage<LabelNode>> listLabelsPage({
+    bool includeDeprecated = false,
+    String query = '',
+    int pageSize = 50,
+    String pageToken = '',
+  }) async =>
+      const LookupPage<LabelNode>(items: [], nextPageToken: '');
 
   @override
   Future<LabelNode> createValue({

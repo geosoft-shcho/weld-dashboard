@@ -6,11 +6,26 @@ import 'proto_id.dart';
 
 compose_pb.ListLabelsRequest buildListLabelsRequest({
   bool includeDeprecated = false,
+  String query = '',
+  int pageSize = 0,
+  String pageToken = '',
 }) {
-  if (!includeDeprecated) {
-    return compose_pb.ListLabelsRequest();
+  final request = compose_pb.ListLabelsRequest();
+  if (includeDeprecated) {
+    request.includeDeprecated = true;
   }
-  return compose_pb.ListLabelsRequest(includeDeprecated: true);
+  final trimmedQuery = query.trim();
+  if (trimmedQuery.isNotEmpty) {
+    request.query = trimmedQuery;
+  }
+  if (pageSize > 0) {
+    request.pageSize = pageSize;
+  }
+  final trimmedToken = pageToken.trim();
+  if (trimmedToken.isNotEmpty) {
+    request.pageToken = trimmedToken;
+  }
+  return request;
 }
 
 List<LabelNode> labelNodesFrom(
@@ -62,6 +77,10 @@ LabelNode? labelNodeFrom(
         value.hasCreatedBy() ? value.createdBy.displayName : '',
     updatedByDisplayName:
         value.hasUpdatedBy() ? value.updatedBy.displayName : '',
+    path: [
+      for (final segment in value.path)
+        if (segment.trim().isNotEmpty) segment.trim(),
+    ],
   );
 }
 
@@ -80,6 +99,7 @@ LabelNode _withChildren(
     deprecated: node.deprecated,
     createdByDisplayName: node.createdByDisplayName,
     updatedByDisplayName: node.updatedByDisplayName,
+    path: node.path,
     children: [
       for (final child in children) _withChildren(child, childrenByParent),
     ],
