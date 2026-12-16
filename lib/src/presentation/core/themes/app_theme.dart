@@ -24,6 +24,25 @@ class AppTheme {
   static const Color CHART_CURSOR = Color(0xFF8FA4C4);
   static const Color CHART_PLOT = Color(0xFF1C1F24);
 
+  /// Comment.origin 표시(사람).
+  static const Color ORIGIN_MANUAL = Color(0xFFE67E22);
+
+  /// Comment.origin 표시(AI).
+  static const Color ORIGIN_AUTO = Color(0xFF8FA4C4);
+
+  /// Comment.origin 표시(AI · 사람 수정).
+  static const Color ORIGIN_AUTO_EDITED = Color(0xFFE0A14A);
+
+  /// `originDisplayLabel` → 출처색. 빈·미지 라벨은 null.
+  static Color? commentOriginColor(String label) {
+    return switch (label.trim()) {
+      '사람' => ORIGIN_MANUAL,
+      'AI' => ORIGIN_AUTO,
+      'AI · 사람 수정' => ORIGIN_AUTO_EDITED,
+      _ => null,
+    };
+  }
+
   /// 선택 > hover > 짝수 행 스트라이프 > 투명.
   static Color tableRowColor({
     required int index,

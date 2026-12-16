@@ -11,12 +11,8 @@ const Duration _COMMENT_MARK_TOOLTIP_WAIT = Duration(milliseconds: 400);
 
 /// CommentOriginBadge와 동일. unspecified·빈 라벨은 기존 COMMENT_MARK.
 Color _commentMarkColor(String originDisplayLabel) {
-  return switch (originDisplayLabel.trim()) {
-    '사람' => AppTheme.ACCENT_STEEL,
-    'AI' => AppTheme.CHART_ROBOT,
-    'AI · 사람 수정' => AppTheme.STATUS_WARN,
-    _ => MultimodalStudioPalette.COMMENT_MARK,
-  };
+  return AppTheme.commentOriginColor(originDisplayLabel) ??
+      MultimodalStudioPalette.COMMENT_MARK;
 }
 
 /// 보드에 없는(또는 빈) clipId 코멘트 점을 눈금자 깃발로 그린다.

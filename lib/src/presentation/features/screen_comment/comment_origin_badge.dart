@@ -14,12 +14,8 @@ class CommentOriginBadge extends StatelessWidget {
     if (trimmed.isEmpty) {
       return const SizedBox.shrink();
     }
-    final color = switch (trimmed) {
-      '사람' => AppTheme.ACCENT_STEEL,
-      'AI' => AppTheme.CHART_ROBOT,
-      'AI · 사람 수정' => AppTheme.STATUS_WARN,
-      _ => AppTheme.STATUS_OFF,
-    };
+    final color =
+        AppTheme.commentOriginColor(trimmed) ?? AppTheme.STATUS_OFF;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.16),
