@@ -17,11 +17,31 @@ class ShellTitleLeading extends StatelessWidget {
     final pageTitle = context.select<AppCoordinator, String>(
       (coordinator) => coordinator.pageTitle,
     );
+    final view = NavigationView.dataOf(context);
+    final paneItemHeight =
+        (kPaneItemMinHeight + theme.visualDensity.baseSizeAdjustment.dy)
+            .clamp(0.0, double.infinity);
+    final toggleWidth =
+        view.pane?.size?.compactWidth ?? kCompactNavigationPaneWidth;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        PaneToggleButton(onPressed: onTogglePane),
+        Container(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
+          constraints: BoxConstraints(
+            minWidth: toggleWidth,
+            maxWidth: toggleWidth,
+            maxHeight: paneItemHeight,
+          ),
+          child: Tooltip(
+            message: '메뉴 보기',
+            child: IconButton(
+              icon: const Icon(WindowsIcons.global_nav_button),
+              onPressed: onTogglePane,
+            ),
+          ),
+        ),
         const SizedBox(width: 8),
         Text(
           pageTitle,
