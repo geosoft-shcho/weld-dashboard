@@ -528,6 +528,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
     int pageSize = 20,
     String pageToken = '',
   }) async {
@@ -551,11 +554,13 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       if (assetEndNs != null) {
         request.assetEndNs = Int64(assetEndNs);
       }
-      if (labelValueIds.isNotEmpty) {
-        request.labelValueIds.addAll([
-          for (final id in labelValueIds) protoId(id),
-        ]);
-      }
+      _applyListCommentFilters(
+        request,
+        labelValueIds: labelValueIds,
+        origin: origin,
+        bodyQuery: bodyQuery,
+        authorQuery: authorQuery,
+      );
       final response = await _mediaTag.assetService.listComments(request);
       return LookupPage<ScreenComment>(
         items: [for (final comment in response.comments) _screenComment(comment)],
@@ -581,6 +586,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
   }) async {
     try {
       final request = asset_pb.ListCommentsRequest(
@@ -601,11 +609,13 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       if (assetEndNs != null) {
         request.assetEndNs = Int64(assetEndNs);
       }
-      if (labelValueIds.isNotEmpty) {
-        request.labelValueIds.addAll([
-          for (final id in labelValueIds) protoId(id),
-        ]);
-      }
+      _applyListCommentFilters(
+        request,
+        labelValueIds: labelValueIds,
+        origin: origin,
+        bodyQuery: bodyQuery,
+        authorQuery: authorQuery,
+      );
       final response = await _mediaTag.assetService.listComments(request);
       return [for (final comment in response.comments) _screenComment(comment)];
     } catch (error) {
@@ -916,6 +926,33 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       return const {};
     }
     return Map<String, Object?>.from(raw);
+  }
+
+  void _applyListCommentFilters(
+    asset_pb.ListCommentsRequest request, {
+    List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
+  }) {
+    if (labelValueIds.isNotEmpty) {
+      request.labelValueIds.addAll([
+        for (final id in labelValueIds) protoId(id),
+      ]);
+    }
+    if (origin == ScreenCommentOrigin.manual) {
+      request.origin = asset_pb.CommentOrigin.COMMENT_ORIGIN_MANUAL;
+    } else if (origin == ScreenCommentOrigin.auto) {
+      request.origin = asset_pb.CommentOrigin.COMMENT_ORIGIN_AUTO;
+    }
+    final body = bodyQuery.trim();
+    if (body.isNotEmpty) {
+      request.bodyQuery = body;
+    }
+    final author = authorQuery.trim();
+    if (author.isNotEmpty) {
+      request.authorQuery = author;
+    }
   }
 
   ScreenCommentOrigin _commentOrigin(asset_pb.CommentOrigin origin) {

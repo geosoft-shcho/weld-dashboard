@@ -20,6 +20,9 @@ class ListScreenCommentsUseCase {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
     int pageSize = 20,
     String pageToken = '',
   }) {
@@ -36,6 +39,9 @@ class ListScreenCommentsUseCase {
       assetStartNs: assetStartNs,
       assetEndNs: assetEndNs,
       labelValueIds: labelValueIds,
+      origin: origin,
+      bodyQuery: bodyQuery,
+      authorQuery: authorQuery,
       pageSize: pageSize,
       pageToken: pageToken,
     );
@@ -55,6 +61,9 @@ class ListScreenCommentsUseCase {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
   }) {
     return _repository.listScreenComments(
       jobId: jobId,
@@ -69,6 +78,9 @@ class ListScreenCommentsUseCase {
       assetStartNs: assetStartNs,
       assetEndNs: assetEndNs,
       labelValueIds: labelValueIds,
+      origin: origin,
+      bodyQuery: bodyQuery,
+      authorQuery: authorQuery,
     );
   }
 }

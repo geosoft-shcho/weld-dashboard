@@ -108,6 +108,9 @@ abstract class AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
     int pageSize = 20,
     String pageToken = '',
   });
@@ -125,6 +128,9 @@ abstract class AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
   });
 
   Future<ScreenComment> updateScreenComment({

@@ -77,12 +77,40 @@ class ScreenCommentListViewModel extends ChangeNotifier {
   bool isLoadingMore = false;
   String _nextPageToken = '';
   int _totalCount = 0;
+  ScreenCommentOrigin? _filterOrigin;
+  String _filterBodyQuery = '';
+  String _filterAuthorQuery = '';
+  List<String> _filterLabelValueIds = const [];
   Future<void>? _inFlightLoadComments;
   final Map<String, Future<void>> _inFlightRepliesByCommentId = {};
   bool _isClosed = false;
 
   int get totalCount => _totalCount > 0 ? _totalCount : comments.length;
   bool get hasMore => _nextPageToken.isNotEmpty;
+
+  Future<void> applyListFilters({
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
+    List<String> labelValueIds = const [],
+  }) {
+    _filterOrigin = origin;
+    _filterBodyQuery = bodyQuery.trim();
+    _filterAuthorQuery = authorQuery.trim();
+    _filterLabelValueIds = [
+      for (final id in labelValueIds)
+        if (id.trim().isNotEmpty) id.trim(),
+    ];
+    return loadComments();
+  }
+
+  Future<void> clearListFilters() {
+    _filterOrigin = null;
+    _filterBodyQuery = '';
+    _filterAuthorQuery = '';
+    _filterLabelValueIds = const [];
+    return loadComments();
+  }
 
   String failureText(String commentId) => failureByCommentId[commentId] ?? '';
 
@@ -139,7 +167,12 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       if (listAll) {
-        final page = await _listScreenCommentsUseCase.executePage();
+        final page = await _listScreenCommentsUseCase.executePage(
+          origin: _filterOrigin,
+          bodyQuery: _filterBodyQuery,
+          authorQuery: _filterAuthorQuery,
+          labelValueIds: _filterLabelValueIds,
+        );
         comments = page.items;
         _nextPageToken = page.nextPageToken;
         _totalCount = page.totalCount;
@@ -189,6 +222,10 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final page = await _listScreenCommentsUseCase.executePage(
+        origin: _filterOrigin,
+        bodyQuery: _filterBodyQuery,
+        authorQuery: _filterAuthorQuery,
+        labelValueIds: _filterLabelValueIds,
         pageToken: _nextPageToken,
       );
       if (_isClosed) {

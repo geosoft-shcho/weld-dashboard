@@ -41,6 +41,9 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
     int pageSize = 50,
     String pageToken = '',
   }) async => const LookupPage<ScreenComment>(items: [], nextPageToken: '');
@@ -59,6 +62,9 @@ class _IdleAssetUploadRepository implements AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
   }) async {
     return const [];
   }

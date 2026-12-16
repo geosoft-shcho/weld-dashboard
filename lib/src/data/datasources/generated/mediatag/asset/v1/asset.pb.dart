@@ -4711,6 +4711,9 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     $core.bool? includePending,
     $core.bool? relationsOnly,
     $core.Iterable<$fixnum.Int64>? labelValueIds,
+    CommentOrigin? origin,
+    $core.String? bodyQuery,
+    $core.String? authorQuery,
   }) {
     final result = create();
     if (jobId != null) result.jobId = jobId;
@@ -4728,6 +4731,9 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     if (includePending != null) result.includePending = includePending;
     if (relationsOnly != null) result.relationsOnly = relationsOnly;
     if (labelValueIds != null) result.labelValueIds.addAll(labelValueIds);
+    if (origin != null) result.origin = origin;
+    if (bodyQuery != null) result.bodyQuery = bodyQuery;
+    if (authorQuery != null) result.authorQuery = authorQuery;
     return result;
   }
 
@@ -4762,6 +4768,12 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
     ..aOB(14, _omitFieldNames ? '' : 'relationsOnly')
     ..p<$fixnum.Int64>(
         15, _omitFieldNames ? '' : 'labelValueIds', $pb.PbFieldType.K6)
+    ..e<CommentOrigin>(16, _omitFieldNames ? '' : 'origin', $pb.PbFieldType.OE,
+        defaultOrMaker: CommentOrigin.COMMENT_ORIGIN_UNSPECIFIED,
+        valueOf: CommentOrigin.valueOf,
+        enumValues: CommentOrigin.values)
+    ..aOS(17, _omitFieldNames ? '' : 'bodyQuery')
+    ..aOS(18, _omitFieldNames ? '' : 'authorQuery')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4918,6 +4930,33 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   /// 이 라벨들이나 그 아래 라벨이 달린 것만(태그 트랙 = 판단 묶음 context · reasoning · action · result의 맨 위 id들). 비면 거르지 않음
   @$pb.TagNumber(15)
   $pb.PbList<$fixnum.Int64> get labelValueIds => $_getList(14);
+
+  @$pb.TagNumber(16)
+  CommentOrigin get origin => $_getN(15);
+  @$pb.TagNumber(16)
+  set origin(CommentOrigin value) => $_setField(16, value);
+  @$pb.TagNumber(16)
+  $core.bool hasOrigin() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearOrigin() => $_clearField(16);
+
+  @$pb.TagNumber(17)
+  $core.String get bodyQuery => $_getSZ(16);
+  @$pb.TagNumber(17)
+  set bodyQuery($core.String value) => $_setString(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasBodyQuery() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearBodyQuery() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $core.String get authorQuery => $_getSZ(17);
+  @$pb.TagNumber(18)
+  set authorQuery($core.String value) => $_setString(17, value);
+  @$pb.TagNumber(18)
+  $core.bool hasAuthorQuery() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearAuthorQuery() => $_clearField(18);
 }
 
 class ListCommentsResponse extends $pb.GeneratedMessage {

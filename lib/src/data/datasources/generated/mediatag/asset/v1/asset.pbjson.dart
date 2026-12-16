@@ -1552,6 +1552,16 @@ const ListCommentsRequest$json = {
     {'1': 'include_pending', '3': 13, '4': 1, '5': 8, '10': 'includePending'},
     {'1': 'relations_only', '3': 14, '4': 1, '5': 8, '10': 'relationsOnly'},
     {'1': 'label_value_ids', '3': 15, '4': 3, '5': 3, '10': 'labelValueIds'},
+    {
+      '1': 'origin',
+      '3': 16,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.asset.v1.CommentOrigin',
+      '10': 'origin'
+    },
+    {'1': 'body_query', '3': 17, '4': 1, '5': 9, '10': 'bodyQuery'},
+    {'1': 'author_query', '3': 18, '4': 1, '5': 9, '10': 'authorQuery'},
   ],
   '8': [
     {'1': '_asset_start_ns'},
@@ -1571,7 +1581,9 @@ final $typed_data.Uint8List listCommentsRequestDescriptor = $convert.base64Decod
     'VsaW5lEi0KEmluY2x1ZGVfcGxhY2VtZW50cxgMIAEoCFIRaW5jbHVkZVBsYWNlbWVudHMSJwoP'
     'aW5jbHVkZV9wZW5kaW5nGA0gASgIUg5pbmNsdWRlUGVuZGluZxIlCg5yZWxhdGlvbnNfb25seR'
     'gOIAEoCFINcmVsYXRpb25zT25seRImCg9sYWJlbF92YWx1ZV9pZHMYDyADKANSDWxhYmVsVmFs'
-    'dWVJZHNCEQoPX2Fzc2V0X3N0YXJ0X25zQg8KDV9hc3NldF9lbmRfbnM=');
+    'dWVJZHMSOAoGb3JpZ2luGBAgASgOMiAubWVkaWF0YWcuYXNzZXQudjEuQ29tbWVudE9yaWdpbl'
+    'IGb3JpZ2luEh0KCmJvZHlfcXVlcnkYESABKAlSCWJvZHlRdWVyeRIhCgxhdXRob3JfcXVlcnkY'
+    'EiABKAlSC2F1dGhvclF1ZXJ5QhEKD19hc3NldF9zdGFydF9uc0IPCg1fYXNzZXRfZW5kX25z');
 
 @$core.Deprecated('Use listCommentsResponseDescriptor instead')
 const ListCommentsResponse$json = {

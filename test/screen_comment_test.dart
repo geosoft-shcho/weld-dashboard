@@ -994,6 +994,9 @@ class _CommentUpload implements AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
     int pageSize = 50,
     String pageToken = '',
   }) async {
@@ -1037,6 +1040,9 @@ class _CommentUpload implements AssetUploadRepository {
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
+    ScreenCommentOrigin? origin,
+    String bodyQuery = '',
+    String authorQuery = '',
   }) async {
     if (jobId.isEmpty &&
         assetId.isEmpty &&
