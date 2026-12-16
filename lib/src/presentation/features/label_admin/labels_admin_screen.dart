@@ -51,22 +51,23 @@ class _LabelsAdminBody extends StatelessWidget {
       builder: (_) => _LabelEditDialog(
         title: '라벨 추가',
         parentOptions: activeParents,
-        onSubmit: ({
-          required name,
-          required parentValueId,
-          required description,
-          required code,
-          required unit,
-          required deprecated,
-        }) {
-          return viewModel.createLabel(
-            name: name,
-            parentValueId: parentValueId,
-            description: description,
-            code: code,
-            unit: unit,
-          );
-        },
+        onSubmit:
+            ({
+              required name,
+              required parentValueId,
+              required description,
+              required code,
+              required unit,
+              required deprecated,
+            }) {
+              return viewModel.createLabel(
+                name: name,
+                parentValueId: parentValueId,
+                description: description,
+                code: code,
+                unit: unit,
+              );
+            },
       ),
     );
   }
@@ -82,23 +83,24 @@ class _LabelsAdminBody extends StatelessWidget {
         title: '라벨 수정 (#${target.valueId})',
         initial: target,
         parentOptions: const [],
-        onSubmit: ({
-          required name,
-          required parentValueId,
-          required description,
-          required code,
-          required unit,
-          required deprecated,
-        }) {
-          return viewModel.updateLabel(
-            valueId: target.valueId,
-            name: name,
-            description: description,
-            code: target.code.isEmpty ? code : null,
-            unit: unit != target.unit ? unit : null,
-            deprecated: deprecated,
-          );
-        },
+        onSubmit:
+            ({
+              required name,
+              required parentValueId,
+              required description,
+              required code,
+              required unit,
+              required deprecated,
+            }) {
+              return viewModel.updateLabel(
+                valueId: target.valueId,
+                name: name,
+                description: description,
+                code: target.code.isEmpty ? code : null,
+                unit: unit != target.unit ? unit : null,
+                deprecated: deprecated,
+              );
+            },
       ),
     );
   }
@@ -190,13 +192,12 @@ class _LabelsAdminBody extends StatelessWidget {
                       headers: const [
                         'ID',
                         '경로',
-                        '이름',
                         '코드',
                         '단위',
                         '상태',
                         '작성자 / 수정자',
                       ],
-                      columnFlexes: const [1, 3, 2, 2, 1, 1, 2],
+                      columnFlexes: const [1, 5, 2, 1, 1, 2],
                       emptyTitle: '라벨이 없습니다.',
                       isLoadingMore: viewModel.isLoadingMore,
                       onNearEnd: viewModel.didScrollNearEnd,
@@ -209,8 +210,7 @@ class _LabelsAdminBody extends StatelessWidget {
                             Button(
                               onPressed: viewModel.isBusy
                                   ? null
-                                  : () =>
-                                        _didTapEdit(context, viewModel, node),
+                                  : () => _didTapEdit(context, viewModel, node),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -225,10 +225,10 @@ class _LabelsAdminBody extends StatelessWidget {
                               onPressed: viewModel.isBusy || node.deprecated
                                   ? null
                                   : () => _didTapDeprecate(
-                                        context,
-                                        viewModel,
-                                        node,
-                                      ),
+                                      context,
+                                      viewModel,
+                                      node,
+                                    ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -245,10 +245,9 @@ class _LabelsAdminBody extends StatelessWidget {
                         for (final node in viewModel.items)
                           [
                             node.valueId,
-                            node.pathParentDisplay.isEmpty
-                                ? '—'
-                                : node.pathParentDisplay,
-                            node.name,
+                            node.path.isEmpty
+                                ? node.name
+                                : node.path.join(' > '),
                             node.code.isEmpty ? '—' : node.code,
                             node.unit.isEmpty ? '—' : node.unit,
                             node.deprecated ? '숨김' : '사용',
@@ -283,7 +282,8 @@ class _LabelEditDialog extends StatefulWidget {
     required String code,
     required String unit,
     required bool deprecated,
-  }) onSubmit;
+  })
+  onSubmit;
 
   @override
   State<_LabelEditDialog> createState() => _LabelEditDialogState();
@@ -408,9 +408,7 @@ class _LabelEditDialogState extends State<_LabelEditDialog> {
             children: [
               Expanded(
                 child: InfoLabel(
-                  label: codeLocked
-                      ? '코드 (변경 불가)'
-                      : '코드 (영문·숫자·_, 선택)',
+                  label: codeLocked ? '코드 (변경 불가)' : '코드 (영문·숫자·_, 선택)',
                   child: WaveformMaterialScope(
                     child: TextField(
                       controller: _codeController,
