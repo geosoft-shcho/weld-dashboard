@@ -268,11 +268,6 @@ class WorkHistoryViewModel extends ChangeNotifier {
     loadBoard();
   }
 
-  void didSelectRow(String jobId) {
-    _query = _query.copyWith(selectedJobId: jobId);
-    _rebuildBoard();
-  }
-
   Future<void> didScrollNearEnd() async {
     final loadedQuery = _loadedQuery;
     final board = _board;
@@ -325,13 +320,12 @@ class WorkHistoryViewModel extends ChangeNotifier {
   }
 
   /// 만든 작업이 목록에 보이게 필터를 그 작업으로 맞추고 다시 조회한다.
-  Future<void> didCreateJob(JobDraft draft, String jobId) async {
+  Future<void> didCreateJob(JobDraft draft) async {
     _query = WorkHistoryQuery.initial().copyWith(
       projectNo: draft.projectNo,
       unitNo: draft.unitNo,
       itemCode: draft.itemCode,
       jointNo: draft.jointNo,
-      selectedJobId: jobId,
     );
     await loadBoard();
   }
@@ -348,7 +342,7 @@ class WorkHistoryViewModel extends ChangeNotifier {
     }
     final filterQuery = _loadedQuery ?? _query;
     _board = WorkHistoryBoard(
-      query: filterQuery.copyWith(selectedJobId: _query.selectedJobId),
+      query: filterQuery,
       visibleRows: _loadedItems,
       totalCount: _totalCount,
       nextPageToken: _nextPageToken,

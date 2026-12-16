@@ -202,8 +202,8 @@ class _WorkJobCreateDialogState extends State<_WorkJobCreateDialog> {
       _error = '';
     });
     try {
-      final jobId = await _viewModel.createJob(draft);
-      await _viewModel.didCreateJob(draft, jobId);
+      await _viewModel.createJob(draft);
+      await _viewModel.didCreateJob(draft);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (mounted) {

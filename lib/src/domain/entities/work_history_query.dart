@@ -11,7 +11,6 @@ class WorkHistoryQuery {
     this.assetId = '',
     required this.fromDate,
     required this.toDate,
-    required this.selectedJobId,
     required this.visibleCount,
   });
 
@@ -28,7 +27,6 @@ class WorkHistoryQuery {
       assetId: '',
       fromDate: null,
       toDate: null,
-      selectedJobId: '',
       visibleCount: BATCH_SIZE,
     );
   }
@@ -44,9 +42,6 @@ class WorkHistoryQuery {
   final String assetId;
   final DateTime? fromDate;
   final DateTime? toDate;
-
-  /// 선택한 작업. 값은 `job_id`다.
-  final String selectedJobId;
 
   /// 로컬 카탈로그 슬라이스용. 서버 페이지는 page_token 을 쓴다.
   final int visibleCount;
@@ -112,7 +107,6 @@ class WorkHistoryQuery {
     bool clearFromDate = false,
     DateTime? toDate,
     bool clearToDate = false,
-    String? selectedJobId,
     int? visibleCount,
   }) {
     return WorkHistoryQuery(
@@ -127,7 +121,6 @@ class WorkHistoryQuery {
       assetId: assetId ?? this.assetId,
       fromDate: clearFromDate ? null : (fromDate ?? this.fromDate),
       toDate: clearToDate ? null : (toDate ?? this.toDate),
-      selectedJobId: selectedJobId ?? this.selectedJobId,
       visibleCount: visibleCount ?? this.visibleCount,
     );
   }

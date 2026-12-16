@@ -24,13 +24,4 @@ class WorkHistoryBoard {
   final List<Equipment> equipments;
 
   bool get doesHaveMore => nextPageToken.isNotEmpty;
-
-  WorkHistoryItem? get selectedItem {
-    for (final item in visibleRows) {
-      if (item.jobId == query.selectedJobId) {
-        return item;
-      }
-    }
-    return null;
-  }
 }
