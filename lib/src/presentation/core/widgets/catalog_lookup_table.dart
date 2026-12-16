@@ -8,27 +8,55 @@ class CatalogLookupFrame extends StatelessWidget {
     required this.filters,
     required this.body,
     this.tableHeader,
+    this.filterActions,
   });
 
   final List<Widget> filters;
   final Widget body;
   final Widget? tableHeader;
 
+  /// 조회·초기화 등. [CollectionCommandBar]처럼 필터 왼쪽·버튼 오른쪽에 둔다.
+  final Widget? filterActions;
+
+  static const double _gap = 8;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: filters,
-        ),
+        _filtersBar(),
         if (tableHeader != null) ...[const SizedBox(height: 12), tableHeader!],
         const SizedBox(height: 12),
         Expanded(child: body),
       ],
+    );
+  }
+
+  Widget _filtersBar() {
+    final filtersWrap = Wrap(
+      spacing: _gap,
+      runSpacing: _gap,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: filters,
+    );
+    final actions = filterActions;
+    final content = actions == null
+        ? filtersWrap
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: filtersWrap),
+              const SizedBox(width: _gap),
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: actions,
+              ),
+            ],
+          );
+    return CommandBarCard(
+      padding: const EdgeInsets.all(12),
+      child: content,
     );
   }
 }
@@ -46,36 +74,33 @@ class CatalogLookupFilterActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FilledButton(
-            onPressed: onQuery,
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(FluentIcons.search, size: 14),
-                SizedBox(width: 6),
-                Text('조회'),
-              ],
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FilledButton(
+          onPressed: onQuery,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(FluentIcons.search, size: 14),
+              SizedBox(width: 6),
+              Text('조회'),
+            ],
           ),
-          const SizedBox(width: 8),
-          Button(
-            onPressed: onReset,
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(FluentIcons.clear_filter, size: 14),
-                SizedBox(width: 6),
-                Text('초기화'),
-              ],
-            ),
+        ),
+        const SizedBox(width: 8),
+        Button(
+          onPressed: onReset,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(FluentIcons.clear_filter, size: 14),
+              SizedBox(width: 6),
+              Text('초기화'),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -225,8 +250,7 @@ class _CatalogLookupTableState extends State<CatalogLookupTable> {
           leading: _hasLeading ? widget.leadingHeader : null,
           actionsHeader: _hasActions ? widget.actionsHeader : null,
           actions: _hasActions && widget.rows.isNotEmpty
-              ? (widget.actionsBuilder!(context, 0) ??
-                    const SizedBox.shrink())
+              ? (widget.actionsBuilder!(context, 0) ?? const SizedBox.shrink())
               : null,
         ),
         if (widget.rows.isEmpty)
@@ -383,10 +407,7 @@ class _LookupRow extends StatelessWidget {
   Widget _cellAt(int index) {
     final custom = isHeader ? null : cellBuilder?.call(index);
     if (custom != null) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: custom,
-      );
+      return Align(alignment: Alignment.centerLeft, child: custom);
     }
     return Text(
       cells[index].isEmpty ? '—' : cells[index],
@@ -414,24 +435,16 @@ class _LookupRow extends StatelessWidget {
     );
     final sample = actions;
     if (sample == null) {
-      return Padding(
-        padding: const EdgeInsets.only(left: 8),
-        child: label,
-      );
+      return Padding(padding: const EdgeInsets.only(left: 8), child: label);
     }
 
     return Padding(
       padding: const EdgeInsets.only(left: 8),
       child: Stack(
         children: [
-          IgnorePointer(
-            child: Opacity(opacity: 0, child: sample),
-          ),
+          IgnorePointer(child: Opacity(opacity: 0, child: sample)),
           Positioned.fill(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: label,
-            ),
+            child: Align(alignment: Alignment.centerLeft, child: label),
           ),
         ],
       ),

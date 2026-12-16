@@ -99,11 +99,11 @@ class _WorkerLookupBody extends StatelessWidget {
             },
           ),
         ),
-        CatalogLookupFilterActions(
-          onQuery: viewModel.didTapQuery,
-          onReset: viewModel.didTapReset,
-        ),
       ],
+      filterActions: CatalogLookupFilterActions(
+        onQuery: viewModel.didTapQuery,
+        onReset: viewModel.didTapReset,
+      ),
       body: CatalogLookupTable(
         headers: const ['이름', '사번', '종류', '작업'],
         columnFlexes: const [16, 12, 10, 8],

@@ -160,19 +160,22 @@ class _LabelsAdminBody extends StatelessWidget {
                     ),
                   ),
                 ),
-                Checkbox(
-                  checked: viewModel.includeDeprecated,
-                  onChanged: viewModel.isLoading || viewModel.isBusy
-                      ? null
-                      : (value) =>
-                            viewModel.toggleIncludeDeprecated(value == true),
-                  content: const Text('숨김 포함'),
-                ),
-                CatalogLookupFilterActions(
-                  onQuery: viewModel.didTapQuery,
-                  onReset: viewModel.didTapReset,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Checkbox(
+                    checked: viewModel.includeDeprecated,
+                    onChanged: viewModel.isLoading || viewModel.isBusy
+                        ? null
+                        : (value) =>
+                              viewModel.toggleIncludeDeprecated(value == true),
+                    content: const Text('숨김 포함'),
+                  ),
                 ),
               ],
+              filterActions: CatalogLookupFilterActions(
+                onQuery: viewModel.didTapQuery,
+                onReset: viewModel.didTapReset,
+              ),
               tableHeader: LookupTableHeader(
                 label: '라벨',
                 count: viewModel.totalCount,

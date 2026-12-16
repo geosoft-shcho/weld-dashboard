@@ -81,11 +81,11 @@ class _ProjectLookupBody extends StatelessWidget {
             },
           ),
         ),
-        CatalogLookupFilterActions(
-          onQuery: viewModel.didTapQuery,
-          onReset: viewModel.didTapReset,
-        ),
       ],
+      filterActions: CatalogLookupFilterActions(
+        onQuery: viewModel.didTapQuery,
+        onReset: viewModel.didTapReset,
+      ),
       body: CatalogLookupTable(
         headers: const ['공사 번호', '이름', '현장 · 발주처', '호기 · 품목', '작업'],
         columnFlexes: const [12, 28, 16, 18, 8],

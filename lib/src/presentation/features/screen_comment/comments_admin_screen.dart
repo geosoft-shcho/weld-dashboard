@@ -327,11 +327,11 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
             ),
           ),
         ),
-        CatalogLookupFilterActions(
-          onQuery: _didTapQuery,
-          onReset: _didTapReset,
-        ),
       ],
+      filterActions: CatalogLookupFilterActions(
+        onQuery: _didTapQuery,
+        onReset: _didTapReset,
+      ),
       tableHeader: Row(
         children: [
           Text(

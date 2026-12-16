@@ -80,11 +80,11 @@ class _EquipmentLookupBody extends StatelessWidget {
             },
           ),
         ),
-        CatalogLookupFilterActions(
-          onQuery: viewModel.didTapQuery,
-          onReset: viewModel.didTapReset,
-        ),
       ],
+      filterActions: CatalogLookupFilterActions(
+        onQuery: viewModel.didTapQuery,
+        onReset: viewModel.didTapReset,
+      ),
       body: CatalogLookupTable(
         headers: const ['장비 코드', '이름', '쓰인 작업', '첨부된 파일'],
         columnFlexes: const [16, 18, 10, 10],

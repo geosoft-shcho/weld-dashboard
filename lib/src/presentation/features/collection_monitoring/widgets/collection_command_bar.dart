@@ -31,6 +31,7 @@ class _CollectionCommandBarState extends State<CollectionCommandBar> {
   Widget build(BuildContext context) {
     final query = widget.viewModel.query;
     return CommandBarCard(
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

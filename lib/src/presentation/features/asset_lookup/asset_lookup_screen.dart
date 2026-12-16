@@ -81,6 +81,10 @@ class _AssetLookupBody extends StatelessWidget {
             : null,
       ),
       filters: const [AssetLookupFilters()],
+      filterActions: CatalogLookupFilterActions(
+        onQuery: viewModel.didTapQuery,
+        onReset: viewModel.didTapReset,
+      ),
       body: CatalogLookupTable(
         headers: const ['번호', '종류', '파일', '장비', '업로드', '크기', '길이', '상태'],
         columnFlexes: const [6, 9, 18, 10, 10, 8, 7, 8],
