@@ -139,21 +139,33 @@ class _ShellScreenState extends State<ShellScreen> {
             isBackButtonVisible: false,
             height: 48,
             leftHeader: ShellTitleLeading(onTogglePane: _didTapTogglePane),
-            endHeader: const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ShellUploadSummaryButton(),
-                  SizedBox(width: 8),
-                  _ShellRecordButton(),
-                  SizedBox(width: 8),
-                  _ShellTextCommentButton(),
-                  SizedBox(width: 12),
-                  _AuthSessionActions(),
-                  SizedBox(width: 12),
-                  _LastDataUpdatedLabel(),
-                ],
+            endHeader: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxWidth = constraints.maxWidth;
+                  return SizedBox(
+                    width: maxWidth.isFinite ? maxWidth : null,
+                    child: const SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ShellUploadSummaryButton(),
+                          SizedBox(width: 8),
+                          _ShellRecordButton(),
+                          SizedBox(width: 8),
+                          _ShellTextCommentButton(),
+                          SizedBox(width: 12),
+                          _AuthSessionActions(),
+                          SizedBox(width: 12),
+                          _LastDataUpdatedLabel(),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
