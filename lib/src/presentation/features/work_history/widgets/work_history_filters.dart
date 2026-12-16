@@ -253,7 +253,7 @@ class WorkHistoryFilters extends StatelessWidget {
   }
 }
 
-/// 작업 관리 조회·초기화. 미적용 필터가 있으면 조회 문구에 표시한다.
+/// 작업 관리 조회·초기화.
 class WorkHistoryFilterActions extends StatelessWidget {
   const WorkHistoryFilterActions({super.key, required this.viewModel});
 
@@ -266,12 +266,12 @@ class WorkHistoryFilterActions extends StatelessWidget {
       children: [
         FilledButton(
           onPressed: viewModel.didTapQuery,
-          child: Row(
+          child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(FluentIcons.search, size: 14),
-              const SizedBox(width: 6),
-              Text(viewModel.doesHavePendingFilters ? '조회 · 미적용' : '조회'),
+              Icon(FluentIcons.search, size: 14),
+              SizedBox(width: 6),
+              Text('조회'),
             ],
           ),
         ),

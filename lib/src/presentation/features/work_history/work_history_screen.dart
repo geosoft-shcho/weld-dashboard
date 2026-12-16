@@ -88,95 +88,79 @@ class _WorkHistoryBody extends StatelessWidget {
         content: Text('아직 조회되지 않았습니다.'),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (viewModel.doesHavePendingFilters)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: InfoBar(
-              title: Text('필터 미적용'),
-              content: Text('필터가 변경되었습니다. 조회를 눌러 반영하세요.'),
-              severity: InfoBarSeverity.warning,
-            ),
-          ),
-        Expanded(
-          child: CatalogLookupFrame(
-            filters: [
-              WorkHistoryFilters(viewModel: viewModel, board: board),
-            ],
-            filterActions: WorkHistoryFilterActions(viewModel: viewModel),
-            tableHeader: WorkHistoryFilterChips(
-              viewModel: viewModel,
-              board: board,
-            ),
-            body: board.query.doesHaveInvalidDateRange
-                ? const Align(
-                    alignment: Alignment.topCenter,
-                    child: InfoBar(
-                      title: Text('기간 오류'),
-                      content: Text('시작일이 종료일보다 늦습니다.'),
-                      severity: InfoBarSeverity.error,
-                    ),
-                  )
-                : CatalogLookupTable(
-                    headers: const [
-                      '공통키',
-                      '품목',
-                      '이음부',
-                      '작업자',
-                      '작업일시',
-                      '패스',
-                      '첨부',
-                      '성적서',
-                    ],
-                    columnFlexes: const [13, 13, 11, 8, 11, 5, 5, 6],
-                    emptyTitle: '조건에 맞는 작업이 없습니다',
-                    isLoadingMore: viewModel.isLoadingMore,
-                    onNearEnd: viewModel.didScrollNearEnd,
-                    actionsHeader: '바로가기',
-                    actionsBuilder: (context, index) {
-                      return _WorkHistoryRowActions(
-                        item: board.visibleRows[index],
-                      );
-                    },
-                    cellBuilder: (context, rowIndex, columnIndex) {
-                      if (columnIndex != 1) {
-                        return null;
-                      }
-                      return Text(
-                        _itemCell(board.visibleRows[rowIndex]),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
-                      );
-                    },
-                    rows: [
-                      for (final item in board.visibleRows)
-                        [
-                          item.commonKey,
-                          _itemCell(item),
-                          item.jointNo,
-                          item.workerName,
-                          DashboardFormatters.dateTime(item.workedAt),
-                          '${item.passCount}',
-                          item.doesHaveAttachments
-                              ? '${item.attachmentCount}건'
-                              : '—',
-                          item.hasReport ? '있음' : '—',
-                        ],
-                    ],
-                    onRowTap: (index) {
-                      final item = board.visibleRows[index];
-                      context.read<AppCoordinator>().didTapOpenWorkDetail(
-                        context,
-                        jobId: item.jobId,
-                      );
-                    },
-                  ),
-          ),
-        ),
+    return CatalogLookupFrame(
+      filters: [
+        WorkHistoryFilters(viewModel: viewModel, board: board),
       ],
+      filterActions: WorkHistoryFilterActions(viewModel: viewModel),
+      tableHeader: WorkHistoryFilterChips(
+        viewModel: viewModel,
+        board: board,
+      ),
+      body: board.query.doesHaveInvalidDateRange
+          ? const Align(
+              alignment: Alignment.topCenter,
+              child: InfoBar(
+                title: Text('기간 오류'),
+                content: Text('시작일이 종료일보다 늦습니다.'),
+                severity: InfoBarSeverity.error,
+              ),
+            )
+          : CatalogLookupTable(
+              headers: const [
+                '공통키',
+                '품목',
+                '이음부',
+                '작업자',
+                '작업일시',
+                '패스',
+                '첨부',
+                '성적서',
+              ],
+              columnFlexes: const [13, 13, 11, 8, 11, 5, 5, 6],
+              emptyTitle: '조건에 맞는 작업이 없습니다',
+              isLoadingMore: viewModel.isLoadingMore,
+              onNearEnd: viewModel.didScrollNearEnd,
+              actionsHeader: '바로가기',
+              actionsBuilder: (context, index) {
+                return _WorkHistoryRowActions(
+                  item: board.visibleRows[index],
+                );
+              },
+              cellBuilder: (context, rowIndex, columnIndex) {
+                if (columnIndex != 1) {
+                  return null;
+                }
+                return Text(
+                  _itemCell(board.visibleRows[rowIndex]),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                );
+              },
+              rows: [
+                for (final item in board.visibleRows)
+                  [
+                    item.commonKey,
+                    _itemCell(item),
+                    item.jointNo,
+                    item.workerName,
+                    DashboardFormatters.dateTime(item.workedAt),
+                    '${item.passCount}',
+                    item.doesHaveAttachments
+                        ? '${item.attachmentCount}건'
+                        : '—',
+                    item.hasReport ? '있음' : '—',
+                  ],
+              ],
+              onRowTap: (index) {
+                final item = board.visibleRows[index];
+                context.read<AppCoordinator>().didTapOpenWorkDetail(
+                  context,
+                  jobId: item.jobId,
+                );
+              },
+            ),
     );
   }
 }

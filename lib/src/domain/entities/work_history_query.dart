@@ -69,30 +69,6 @@ class WorkHistoryQuery {
         toDate != null;
   }
 
-  bool matchesDeferredFilters(WorkHistoryQuery other) {
-    return commonKey.trim() == other.commonKey.trim() &&
-        projectNo == other.projectNo &&
-        unitNo == other.unitNo &&
-        itemCode == other.itemCode &&
-        jointNo == other.jointNo &&
-        passNo == other.passNo &&
-        workerId == other.workerId &&
-        equipmentId == other.equipmentId &&
-        assetId == other.assetId &&
-        _sameDay(fromDate, other.fromDate) &&
-        _sameDay(toDate, other.toDate);
-  }
-
-  static bool _sameDay(DateTime? a, DateTime? b) {
-    if (a == null && b == null) {
-      return true;
-    }
-    if (a == null || b == null) {
-      return false;
-    }
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
-
   WorkHistoryQuery copyWith({
     String? commonKey,
     String? projectNo,

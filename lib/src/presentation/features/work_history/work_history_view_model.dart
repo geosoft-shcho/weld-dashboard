@@ -43,14 +43,6 @@ class WorkHistoryViewModel extends ChangeNotifier {
   String get errorMessage => _errorMessage;
   bool get doesHaveInvalidDateRange => _query.doesHaveInvalidDateRange;
 
-  bool get doesHavePendingFilters {
-    final loaded = _loadedQuery;
-    if (loaded == null) {
-      return false;
-    }
-    return !_query.matchesDeferredFilters(loaded);
-  }
-
   List<WorkHistoryUnitFilter> get unitOptions {
     final projectNo = _query.projectNo;
     if (projectNo.isEmpty) {
