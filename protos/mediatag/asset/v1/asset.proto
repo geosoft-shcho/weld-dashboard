@@ -440,6 +440,8 @@ message Comment {
   // 응답 전용 — 도구가 처음 낸 결과의 신뢰도 0~1(AUTO만, 도구가 안 주면 없음). 사람이 라벨 · 대상을 고쳐도 그대로라 고친 태그(updated_by)에는 뜻이 없다
   optional double confidence = 26;
   int64 label_value_id = 21;         // 코멘트 라벨. 0 = 없음. 어느 라벨이든(묶음 이름 포함) · 대상 몇 개든 · 답글에도 받는다(12-11). 없는 라벨만 InvalidArgument
+  // 응답 전용 — label_value_id 라벨의 이름을 맨 위 분류부터 차례로(예: ["용접 판정", "NORMAL"]). 라벨이 없으면 빔. 목록에서 ListLabels 없이 보이려고
+  repeated string label_path = 27;
 }
 
 // 코멘트를 누가 만들었나(Comment.origin). 만든 뒤 바뀌지 않는다.

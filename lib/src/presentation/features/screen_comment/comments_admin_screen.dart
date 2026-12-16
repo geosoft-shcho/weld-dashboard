@@ -395,10 +395,13 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
                   .read<AppCoordinator>()
                   .didTapOpenCommentDetail(comments[index].commentId),
               cellBuilder: (context, rowIndex, columnIndex) {
+                final comment = comments[rowIndex];
+                if (columnIndex == 2) {
+                  return _labelPathCell(comment);
+                }
                 if (columnIndex != 6) {
                   return null;
                 }
-                final comment = comments[rowIndex];
                 final label = comment.originDisplayLabel;
                 if (label.isEmpty) {
                   return null;
@@ -427,9 +430,7 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
                   [
                     comment.commentId.isEmpty ? '—' : comment.commentId,
                     comment.displayBody,
-                    comment.labelValueId.isEmpty
-                        ? '—'
-                        : comment.labelValueId,
+                    '',
                     '${comment.replyCount}',
                     comment.contextScreen.isEmpty
                         ? '—'
@@ -444,4 +445,29 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
             ),
     );
   }
+}
+
+Widget _labelPathCell(ScreenComment comment) {
+  final full = comment.labelPathDisplay;
+  if (full.isNotEmpty) {
+    final leaf = comment.labelPathLeaf;
+    return Tooltip(
+      message: full,
+      child: Text(
+        leaf,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 13),
+      ),
+    );
+  }
+  if (comment.labelValueId.isNotEmpty) {
+    return Text(
+      '#${comment.labelValueId}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 13),
+    );
+  }
+  return const Text('—', style: TextStyle(fontSize: 13));
 }

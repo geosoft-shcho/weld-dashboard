@@ -1088,6 +1088,7 @@ const Comment$json = {
       '17': true
     },
     {'1': 'label_value_id', '3': 21, '4': 1, '5': 3, '10': 'labelValueId'},
+    {'1': 'label_path', '3': 27, '4': 3, '5': 9, '10': 'labelPath'},
   ],
   '8': [
     {'1': '_confidence'},
@@ -1117,7 +1118,7 @@ final $typed_data.Uint8List commentDescriptor = $convert.base64Decode(
     'ZBgXIAEoA1IFcnVuSWQSHwoLZXh0ZXJuYWxfaWQYGCABKAlSCmV4dGVybmFsSWQSMAoGYXV0aG'
     '9yGBkgASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSBmF1dGhvchIjCgpjb25maWRlbmNl'
     'GBogASgBSABSCmNvbmZpZGVuY2WIAQESJAoObGFiZWxfdmFsdWVfaWQYFSABKANSDGxhYmVsVm'
-    'FsdWVJZEINCgtfY29uZmlkZW5jZQ==');
+    'FsdWVJZBIdCgpsYWJlbF9wYXRoGBsgAygJUglsYWJlbFBhdGhCDQoLX2NvbmZpZGVuY2U=');
 
 @$core.Deprecated('Use commentNoteDescriptor instead')
 const CommentNote$json = {

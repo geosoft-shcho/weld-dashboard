@@ -764,6 +764,10 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           ? comment.deletedAt.toDateTime().toLocal()
           : null,
       labelValueId: idText(comment.labelValueId),
+      labelPath: [
+        for (final segment in comment.labelPath)
+          if (segment.trim().isNotEmpty) segment.trim(),
+      ],
     );
   }
 

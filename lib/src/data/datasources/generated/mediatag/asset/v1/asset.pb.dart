@@ -3069,6 +3069,7 @@ class Comment extends $pb.GeneratedMessage {
     $core.String? externalId,
     $3.Author? author,
     $core.double? confidence,
+    $core.Iterable<$core.String>? labelPath,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
@@ -3097,6 +3098,7 @@ class Comment extends $pb.GeneratedMessage {
     if (externalId != null) result.externalId = externalId;
     if (author != null) result.author = author;
     if (confidence != null) result.confidence = confidence;
+    if (labelPath != null) result.labelPath.addAll(labelPath);
     return result;
   }
 
@@ -3157,6 +3159,7 @@ class Comment extends $pb.GeneratedMessage {
         subBuilder: $3.Author.create)
     ..a<$core.double>(
         26, _omitFieldNames ? '' : 'confidence', $pb.PbFieldType.OD)
+    ..pPS(27, _omitFieldNames ? '' : 'labelPath')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3420,6 +3423,10 @@ class Comment extends $pb.GeneratedMessage {
   $core.bool hasConfidence() => $_has(25);
   @$pb.TagNumber(26)
   void clearConfidence() => $_clearField(26);
+
+  /// 응답 전용 — label_value_id 라벨의 이름을 맨 위 분류부터 차례로(예: ["용접 판정", "NORMAL"]). 라벨이 없으면 빔. 목록에서 ListLabels 없이 보이려고
+  @$pb.TagNumber(27)
+  $pb.PbList<$core.String> get labelPath => $_getList(26);
 }
 
 /// notes 한 줄. t_ms가 없으면 전체에 대한 글(0은 "녹화 시작 때 쓴 글"이라 다름). end_ms는 stt 줄의 문장 끝.

@@ -159,6 +159,7 @@ class ScreenComment {
     this.replyCount = 0,
     this.deletedAt,
     this.labelValueId = '',
+    this.labelPath = const [],
   });
 
   final String commentId;
@@ -202,8 +203,26 @@ class ScreenComment {
   final int replyCount;
   final DateTime? deletedAt;
   final String labelValueId;
+  /// 응답 전용. labelValueId 라벨 이름을 맨 위부터. 없으면 빈 목록.
+  final List<String> labelPath;
 
   bool get isDeleted => deletedAt != null;
+
+  /// `labelPath`를 ` > `로 이은 표시 문자열. 비면 ''.
+  String get labelPathDisplay {
+    if (labelPath.isEmpty) {
+      return '';
+    }
+    return labelPath.join(' > ');
+  }
+
+  /// 표 좁은 칸용. path 마지막 구간. 없으면 ''.
+  String get labelPathLeaf {
+    if (labelPath.isEmpty) {
+      return '';
+    }
+    return labelPath.last;
+  }
 
   bool get canPlay => playClipId.isNotEmpty || videoAssetId.isNotEmpty;
 

@@ -142,6 +142,25 @@ void main() {
     expect(withoutValue.confidenceDisplayLabel, '');
   });
 
+  test('labelPathDisplay joins segments and leaf is last', () {
+    const comment = ScreenComment(
+      commentId: '1',
+      body: '',
+      sttLabel: '없음',
+      labelValueId: '197',
+      labelPath: ['상황', '이상 유형', '특이사항 없음'],
+    );
+    expect(comment.labelPathDisplay, '상황 > 이상 유형 > 특이사항 없음');
+    expect(comment.labelPathLeaf, '특이사항 없음');
+    const empty = ScreenComment(
+      commentId: '2',
+      body: '',
+      sttLabel: '없음',
+    );
+    expect(empty.labelPathDisplay, '');
+    expect(empty.labelPathLeaf, '');
+  });
+
   test('comment playback reads the selected clip and its time', () {
     final playback = screenCommentPlayback([
       {
