@@ -209,24 +209,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     final canPlay = widget.onPlay != null && hasTargetClip;
     final replies = viewModel.repliesFor(widget.comment.commentId);
     final commentLabelName = _commentLabelName();
-    final playClipId = widget.comment.playClipId;
-    final locationParts = <String>[
-      if (widget.comment.contextScreen.isNotEmpty)
-        '화면 ${widget.comment.contextScreen}',
-      if (playClipId.isNotEmpty) '클립 $playClipId',
-      for (final target in widget.comment.targets)
-        if (target.clipId.isNotEmpty && target.clipId != playClipId)
-          '클립 ${target.clipId}',
-      if (widget.comment.playheadNs != null)
-        '시각 ${_playheadClock(widget.comment.playheadNs!)}',
-      if (widget.comment.chartChannel.isNotEmpty)
-        widget.comment.chartUnit.isEmpty
-            ? '차트 ${widget.comment.chartChannel}'
-            : '차트 ${widget.comment.chartChannel} (${widget.comment.chartUnit})',
-      if (widget.comment.contextMediaAssetId.isNotEmpty)
-        '에셋 ${widget.comment.contextMediaAssetId}',
-      if (widget.comment.replyCount > 0) '답글 ${widget.comment.replyCount}',
-    ];
+    final locationParts = _locationParts(widget.comment);
     final tile = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -607,6 +590,76 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       commentId: reply.commentId,
       parentCommentId: widget.comment.commentId,
     );
+  }
+
+  /// 타일 location 줄에 쓸 항목. 빈 값은 넣지 않는다.
+  List<String> _locationParts(ScreenComment comment) {
+    final playClipId = comment.playClipId;
+    final parts = <String>[];
+    if (comment.contextScreen.isNotEmpty) {
+      parts.add('화면 ${comment.contextScreen}');
+    }
+    if (playClipId.isNotEmpty) {
+      parts.add('클립 $playClipId');
+    }
+    for (final target in comment.targets) {
+      final clipId = target.clipId;
+      if (clipId.isEmpty || clipId == playClipId) {
+        continue;
+      }
+      parts.add('클립 $clipId');
+    }
+    final rangeLabel = _placementRangeLabel(comment.placements);
+    if (rangeLabel != null) {
+      parts.add(rangeLabel);
+    }
+    final chartLabel = _chartLocationLabel(comment);
+    if (chartLabel != null) {
+      parts.add(chartLabel);
+    }
+    if (comment.contextMediaAssetId.isNotEmpty) {
+      parts.add('에셋 ${comment.contextMediaAssetId}');
+    }
+    if (comment.replyCount > 0) {
+      parts.add('답글 ${comment.replyCount}');
+    }
+    return parts;
+  }
+
+  String? _chartLocationLabel(ScreenComment comment) {
+    final channel = comment.chartChannel;
+    if (channel.isEmpty) {
+      return null;
+    }
+    final unit = comment.chartUnit;
+    if (unit.isEmpty) {
+      return '차트 $channel';
+    }
+    return '차트 $channel ($unit)';
+  }
+
+  /// 첫 placement 기준. 구간이면 `구간 a ~ b`, 시점이면 `시각 a`. 없으면 null.
+  String? _placementRangeLabel(List<ScreenCommentPlacement> placements) {
+    if (placements.isEmpty) {
+      return null;
+    }
+    final placement = placements.first;
+    final startNs = placement.timelineStartNs;
+    final endNs = placement.timelineEndNs >= startNs
+        ? placement.timelineEndNs
+        : startNs;
+    final startClock = _playheadClock(startNs);
+    if (startClock.isEmpty) {
+      return null;
+    }
+    if (endNs <= startNs) {
+      return '시각 $startClock';
+    }
+    final endClock = _playheadClock(endNs);
+    if (endClock.isEmpty) {
+      return '시각 $startClock';
+    }
+    return '구간 $startClock ~ $endClock';
   }
 
   String _playheadClock(int playheadNs) {
