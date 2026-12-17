@@ -44,8 +44,12 @@ class TimelineBoardToolbar extends StatelessWidget {
             TimelineBoardToolButton(
               '클립 선택',
               icon: Icons.near_me,
-              selected: !viewModel.isRelationMode,
-              onPressed: viewModel.didTapSelectTool,
+              selected: !viewModel.isRelationMode &&
+                  viewModel.hasTimelineToolSelection,
+              onPressed: (viewModel.isRelationMode ||
+                      viewModel.hasTimelineToolSelection)
+                  ? viewModel.didTapSelectTool
+                  : null,
             ),
             TimelineBoardToolButton(
               '클립 관계',

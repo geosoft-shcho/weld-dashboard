@@ -567,6 +567,8 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   bool get isLoadingLabels => _isLoadingLabels;
   String get labelMessage => _labelMessage;
   bool get canDeleteSelection => _selectedClipId.isNotEmpty;
+  bool get hasTimelineToolSelection =>
+      _selectedClipId.isNotEmpty || _selectedAttachmentId.isNotEmpty;
   bool get isSelectedServerClip => _timelineClip(_selectedClipId) != null;
   bool get isRelationMode => _isRelationMode;
 
@@ -3477,8 +3479,20 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   void didTapSelectTool() {
-    _isRelationMode = false;
-    _relationAnchorClipId = '';
+    if (_isRelationMode) {
+      _isRelationMode = false;
+      _relationAnchorClipId = '';
+      _clearNotice();
+      notifyListeners();
+      return;
+    }
+    if (_selectedClipId.isEmpty && _selectedAttachmentId.isEmpty) {
+      return;
+    }
+    _selectedClipId = '';
+    _selectedAttachmentId = '';
+    _relationSelectedClipIds = const {};
+    _dropClipDetail();
     _clearNotice();
     notifyListeners();
   }
