@@ -1,28 +1,171 @@
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
 
-/// ListComments context.range를 눈금자 깃발·클립 마름모로 그릴 점 마커.
+/// 타임라인 코멘트 툴팁 한 줄(항목 · 값).
+class CommentBoardTooltipRow {
+  const CommentBoardTooltipRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+}
+
+/// ListComments placements·targets로 눈금자 깃발·클립 마름모(·구간 밴드)를 그릴 마커.
 class CommentBoardMark {
   const CommentBoardMark({
     required this.commentId,
     required this.startSeconds,
+    double? endSeconds,
     this.clipId = '',
+    this.labelText = '',
+    this.tooltipRows = const [],
     this.tooltipText = '',
     this.originDisplayLabel = '',
     this.chartKind = '',
     this.chartChannel = '',
     this.chartUnit = '',
-  });
+  }) : endSeconds = endSeconds ?? startSeconds;
 
   final String commentId;
   final double startSeconds;
+  /// 구간이면 start보다 큼. 시점이면 start와 같음.
+  final double endSeconds;
   final String clipId;
+  /// labelPath 또는 labelValueId 표시.
+  final String labelText;
+  final List<CommentBoardTooltipRow> tooltipRows;
+  /// 테스트·폴백용 평문(행을 `\n`으로 이은 것).
   final String tooltipText;
   /// ScreenComment.originDisplayLabel (사람 / AI / AI · 사람 수정).
   final String originDisplayLabel;
   final String chartKind;
   final String chartChannel;
   final String chartUnit;
+
+  bool get hasRange => endSeconds > startSeconds;
+}
+
+/// 같은 클립·같은 구간(초) 마크를 그려 묶을 때 쓰는 그룹.
+class CommentBoardMarkGroup {
+  const CommentBoardMarkGroup({
+    required this.primary,
+    required this.marks,
+    required this.commentIds,
+    required this.count,
+  });
+
+  final CommentBoardMark primary;
+  final List<CommentBoardMark> marks;
+  final List<String> commentIds;
+  final int count;
+
+  bool containsCommentId(String commentId) {
+    if (commentId.isEmpty) {
+      return false;
+    }
+    return commentIds.contains(commentId);
+  }
+
+  /// 선택 id가 있으면 그 마크, 없으면 primary.
+  CommentBoardMark markForSelection(String selectedCommentId) {
+    if (selectedCommentId.isEmpty) {
+      return primary;
+    }
+    for (final mark in marks) {
+      if (mark.commentId == selectedCommentId) {
+        return mark;
+      }
+    }
+    return primary;
+  }
+
+  List<CommentBoardTooltipRow> tooltipRowsForSelection(String selectedCommentId) {
+    return markForSelection(selectedCommentId).tooltipRows;
+  }
+}
+
+/// 동일 구간 코멘트를 세로로 펼칠 때 한 칸 높이(px).
+const double COMMENT_BOARD_MARK_STACK_STEP = 12;
+
+/// [clipId]에 해당하는 마크를 start/end가 같으면 한 그룹으로 묶는다.
+List<CommentBoardMarkGroup> groupCommentBoardMarksForClip({
+  required String clipId,
+  required List<CommentBoardMark> marks,
+}) {
+  if (clipId.isEmpty) {
+    return const [];
+  }
+  final byRange = <String, List<CommentBoardMark>>{};
+  for (final mark in marks) {
+    if (mark.clipId != clipId) {
+      continue;
+    }
+    final key =
+        '${mark.startSeconds.toStringAsFixed(3)}|${mark.endSeconds.toStringAsFixed(3)}';
+    byRange.putIfAbsent(key, () => []).add(mark);
+  }
+  final groups = <CommentBoardMarkGroup>[];
+  for (final entry in byRange.entries) {
+    final uniqueByCommentId = <String, CommentBoardMark>{};
+    for (final mark in entry.value) {
+      uniqueByCommentId.putIfAbsent(mark.commentId, () => mark);
+    }
+    final list = uniqueByCommentId.values.toList(growable: false);
+    groups.add(
+      CommentBoardMarkGroup(
+        primary: list.first,
+        marks: list,
+        commentIds: [for (final mark in list) mark.commentId],
+        count: list.length,
+      ),
+    );
+  }
+  groups.sort(
+    (a, b) => a.primary.startSeconds.compareTo(b.primary.startSeconds),
+  );
+  return groups;
+}
+
+/// 클립의 동일 구간 그룹 중 가장 큰 건수. 없으면 0.
+int maxIdenticalRangeCommentCountForClip({
+  required String clipId,
+  required List<CommentBoardMark> marks,
+}) {
+  final groups = groupCommentBoardMarksForClip(clipId: clipId, marks: marks);
+  var maxCount = 0;
+  for (final group in groups) {
+    if (group.count > maxCount) {
+      maxCount = group.count;
+    }
+  }
+  return maxCount;
+}
+
+/// 레인별 코멘트 세로 펼침에 필요한 추가 높이(px). 길이 = [laneCount].
+List<double> commentBoardLaneExtras({
+  required int laneCount,
+  required Map<String, int> clipLaneById,
+  required List<CommentBoardMark> marks,
+}) {
+  final count = laneCount < 1 ? 1 : laneCount;
+  final extras = List<double>.filled(count, 0);
+  for (final entry in clipLaneById.entries) {
+    final stack = maxIdenticalRangeCommentCountForClip(
+      clipId: entry.key,
+      marks: marks,
+    );
+    if (stack <= 1) {
+      continue;
+    }
+    final lane = entry.value;
+    if (lane < 0 || lane >= extras.length) {
+      continue;
+    }
+    final extra = (stack - 1) * COMMENT_BOARD_MARK_STACK_STEP;
+    if (extra > extras[lane]) {
+      extras[lane] = extra;
+    }
+  }
+  return extras;
 }
 
 /// 관계 코멘트(targets 2개: clipId → clipId)를 타임라인 연결선으로 그리기 위한 모델.
@@ -66,15 +209,61 @@ List<CommentRelationLink> commentRelationLinksFromComments(
   return links;
 }
 
-/// placements·timeline targets 우선, 없으면 context 재생 위치로 보드 마커를 만든다.
+/// placements가 있으면 각 placement로 마크. 없으면 targets/playhead 시점 폴백.
+/// 같은 코멘트·클립·구간의 placement는 마크 하나로 둔다.
 List<CommentBoardMark> commentBoardMarksFromComments(
   List<ScreenComment> comments,
 ) {
   final marks = <CommentBoardMark>[];
+  final seenPlacementKeys = <String>{};
   for (final comment in comments) {
+    final labelText = _commentLabelText(comment);
+    if (comment.placements.isNotEmpty) {
+      for (final placement in comment.placements) {
+        final startNs = placement.timelineStartNs;
+        final rawEnd = placement.timelineEndNs;
+        final endNs = rawEnd >= startNs ? rawEnd : startNs;
+        final clipId = placement.clipId;
+        final placementKey =
+            '${comment.commentId}|$clipId|$startNs|$endNs';
+        if (!seenPlacementKeys.add(placementKey)) {
+          continue;
+        }
+        final startSeconds = secondsFromNanoseconds('$startNs');
+        final endSeconds = secondsFromNanoseconds('$endNs');
+        final rows = commentBoardMarkTooltipRows(
+          commentId: comment.commentId,
+          labelText: labelText,
+          body: comment.displayBody,
+          startSeconds: startSeconds,
+          endSeconds: endSeconds,
+          clipId: clipId,
+          authorDisplayName: comment.displayAuthorLabel,
+          originDisplayLabel: comment.originDisplayLabel,
+          chartChannel: comment.chartChannel,
+          chartUnit: comment.chartUnit,
+        );
+        marks.add(
+          CommentBoardMark(
+            commentId: comment.commentId,
+            startSeconds: startSeconds,
+            endSeconds: endSeconds,
+            clipId: clipId,
+            labelText: labelText,
+            tooltipRows: rows,
+            tooltipText: commentBoardMarkTooltipPlainText(rows),
+            originDisplayLabel: comment.originDisplayLabel,
+            chartKind: comment.chartKind,
+            chartChannel: comment.chartChannel,
+            chartUnit: comment.chartUnit,
+          ),
+        );
+      }
+      continue;
+    }
     final fromTargets = screenCommentPlaybackFromTargets(
       targets: comment.targets,
-      placements: comment.placements,
+      placements: const [],
     );
     final clipId = fromTargets?.clipId ?? comment.playClipId;
     final playheadNs = fromTargets?.playheadNs ?? comment.playheadNs;
@@ -82,49 +271,127 @@ List<CommentBoardMark> commentBoardMarksFromComments(
       continue;
     }
     final startSeconds = secondsFromNanoseconds('$playheadNs');
+    final rows = commentBoardMarkTooltipRows(
+      commentId: comment.commentId,
+      labelText: labelText,
+      body: comment.displayBody,
+      startSeconds: startSeconds,
+      clipId: clipId,
+      authorDisplayName: comment.displayAuthorLabel,
+      originDisplayLabel: comment.originDisplayLabel,
+      chartChannel: comment.chartChannel,
+      chartUnit: comment.chartUnit,
+    );
     marks.add(
       CommentBoardMark(
         commentId: comment.commentId,
         startSeconds: startSeconds,
+        endSeconds: startSeconds,
         clipId: clipId,
+        labelText: labelText,
+        tooltipRows: rows,
+        tooltipText: commentBoardMarkTooltipPlainText(rows),
         originDisplayLabel: comment.originDisplayLabel,
         chartKind: comment.chartKind,
         chartChannel: comment.chartChannel,
         chartUnit: comment.chartUnit,
-        tooltipText: commentBoardMarkTooltipText(
-          body: comment.displayBody,
-          startSeconds: startSeconds,
-          clipId: clipId,
-          authorDisplayName: comment.displayAuthorLabel,
-          chartChannel: comment.chartChannel,
-          chartUnit: comment.chartUnit,
-        ),
       ),
     );
   }
   return marks;
 }
 
+String _commentLabelText(ScreenComment comment) {
+  final path = comment.labelPath
+      .map((part) => part.trim())
+      .where((part) => part.isNotEmpty)
+      .join(' › ');
+  if (path.isNotEmpty) {
+    return path;
+  }
+  if (comment.labelValueId.trim().isNotEmpty) {
+    return '#${comment.labelValueId.trim()}';
+  }
+  return '';
+}
+
+List<CommentBoardTooltipRow> commentBoardMarkTooltipRows({
+  required String commentId,
+  required double startSeconds,
+  String labelText = '',
+  String body = '',
+  double? endSeconds,
+  String clipId = '',
+  String authorDisplayName = '',
+  String originDisplayLabel = '',
+  String chartChannel = '',
+  String chartUnit = '',
+}) {
+  final end = endSeconds ?? startSeconds;
+  final timeValue = end > startSeconds
+      ? '${_clockFromSeconds(startSeconds)} ~ ${_clockFromSeconds(end)}'
+      : _clockFromSeconds(startSeconds);
+  final chartLabel = chartChannel.isEmpty
+      ? ''
+      : (chartUnit.isEmpty ? chartChannel : '$chartChannel ($chartUnit)');
+  final bodyText = body.trim();
+  return [
+    CommentBoardTooltipRow(
+      label: '라벨',
+      value: labelText.trim().isEmpty ? '라벨 없음' : labelText.trim(),
+    ),
+    CommentBoardTooltipRow(label: '코멘트', value: commentId),
+    CommentBoardTooltipRow(
+      label: end > startSeconds ? '구간' : '시각',
+      value: timeValue,
+    ),
+    if (clipId.isNotEmpty) CommentBoardTooltipRow(label: '클립', value: clipId),
+    if (chartLabel.isNotEmpty)
+      CommentBoardTooltipRow(label: '차트', value: chartLabel),
+    if (bodyText.isNotEmpty && bodyText != '삭제된 코멘트')
+      CommentBoardTooltipRow(label: '내용', value: bodyText),
+    if (bodyText == '삭제된 코멘트')
+      const CommentBoardTooltipRow(label: '내용', value: '삭제된 코멘트'),
+    if (authorDisplayName.trim().isNotEmpty)
+      CommentBoardTooltipRow(label: '작성자', value: authorDisplayName.trim()),
+    if (originDisplayLabel.trim().isNotEmpty)
+      CommentBoardTooltipRow(label: '출처', value: originDisplayLabel.trim()),
+  ];
+}
+
+String commentBoardMarkTooltipPlainText(List<CommentBoardTooltipRow> rows) {
+  return [
+    for (final row in rows) '${row.label} ${row.value}',
+  ].join('\n');
+}
+
+/// 테스트·구버전 호환. 구조화 행을 만든 뒤 평문으로 돌린다.
 String commentBoardMarkTooltipText({
   required String body,
   required double startSeconds,
+  double? endSeconds,
   String clipId = '',
   String authorDisplayName = '',
   String chartChannel = '',
   String chartUnit = '',
+  String commentId = '',
+  String labelText = '',
+  String originDisplayLabel = '',
 }) {
-  final chartLabel = chartChannel.isEmpty
-      ? ''
-      : (chartUnit.isEmpty ? '차트 $chartChannel' : '차트 $chartChannel ($chartUnit)');
-  final lines = <String>[
-    body.trim().isEmpty ? '코멘트 없음' : body.trim(),
-    '시각 ${_clockFromSeconds(startSeconds)}',
-    if (clipId.isNotEmpty) '클립 $clipId',
-    if (chartLabel.isNotEmpty) chartLabel,
-    if (authorDisplayName.trim().isNotEmpty)
-      '작성자 ${authorDisplayName.trim()}',
-  ];
-  return lines.join('\n');
+  return commentBoardMarkTooltipPlainText(
+    commentBoardMarkTooltipRows(
+      commentId: commentId,
+      labelText: labelText,
+      body: body,
+      startSeconds: startSeconds,
+      endSeconds: endSeconds,
+      clipId: clipId,
+      authorDisplayName: authorDisplayName,
+      originDisplayLabel: originDisplayLabel,
+      chartChannel: chartChannel,
+      chartUnit: chartUnit,
+    ),
+  );
 }
 
 String _clockFromSeconds(double seconds) {

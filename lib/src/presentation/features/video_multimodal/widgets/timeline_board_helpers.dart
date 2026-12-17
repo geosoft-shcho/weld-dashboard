@@ -4,6 +4,7 @@ import '../../../../domain/clip_file_position.dart';
 import '../../../../domain/entities/job_timeline.dart';
 import '../../../../domain/timeline_time.dart';
 import '../clip_chart_kind.dart';
+import '../comment_board_marks.dart';
 import '../pose_board_marks.dart';
 import '../video_multimodal_view_model.dart';
 import 'multimodal_studio_palette.dart';
@@ -18,6 +19,34 @@ export '../pose_board_marks.dart' show PoseBoardMark;
 
 const double TIMELINE_TRACK_LANE_HEIGHT = 28;
 
+/// [laneIndex] 레인 상단 Y. 이전 레인의 코멘트 펼침 높이를 누적한다.
+double timelineLaneTop(int laneIndex, List<double> commentLaneExtras) {
+  var top = 0.0;
+  for (var i = 0; i < laneIndex; i++) {
+    top += TIMELINE_TRACK_LANE_HEIGHT;
+    if (i < commentLaneExtras.length) {
+      top += commentLaneExtras[i];
+    }
+  }
+  return top;
+}
+
+double timelineLaneHeight(int laneIndex, List<double> commentLaneExtras) {
+  final extra = laneIndex >= 0 && laneIndex < commentLaneExtras.length
+      ? commentLaneExtras[laneIndex]
+      : 0.0;
+  return TIMELINE_TRACK_LANE_HEIGHT + extra;
+}
+
+double timelineTrackContentHeight(int laneCount, List<double> commentLaneExtras) {
+  final count = laneCount < 1 ? 1 : laneCount;
+  var height = 0.0;
+  for (var i = 0; i < count; i++) {
+    height += timelineLaneHeight(i, commentLaneExtras);
+  }
+  return height;
+}
+
 class TimelineBoardRow {
   const TimelineBoardRow({
     required this.trackId,
@@ -26,6 +55,7 @@ class TimelineBoardRow {
     required this.showsAiBadge,
     required this.clips,
     required this.laneCount,
+    this.commentLaneExtras = const [],
     this.isEnabled = true,
     this.isChartExpanded = false,
     this.expandedChartHeight = TIMELINE_TIMESERIES_CHART_HEIGHT,
@@ -39,6 +69,8 @@ class TimelineBoardRow {
   final bool showsAiBadge;
   final List<TimelineBoardClip> clips;
   final int laneCount;
+  /// 레인별 동일구간 코멘트 세로 펼침 추가 높이(px).
+  final List<double> commentLaneExtras;
   /// Tracks 체크와 동일. false면 행은 남고 dim/비활성 UI만 적용.
   final bool isEnabled;
   final bool isChartExpanded;
@@ -48,7 +80,10 @@ class TimelineBoardRow {
 
   double get height => isChartExpanded
       ? expandedChartHeight
-      : TIMELINE_TRACK_LANE_HEIGHT * laneCount;
+      : timelineTrackContentHeight(laneCount, commentLaneExtras);
+
+  double laneTop(int laneIndex) =>
+      timelineLaneTop(laneIndex, commentLaneExtras);
 }
 
 class TimelineBoardClip {
@@ -205,6 +240,12 @@ List<TimelineBoardRow> buildTimelineBoardRows(
   for (final track in viewModel.timelineTracks) {
     final clips = track.clips;
     final lanes = assignClipLanes(clips);
+    final laneCount = _laneCount(lanes);
+    final commentLaneExtras = commentBoardLaneExtras(
+      laneCount: laneCount,
+      clipLaneById: lanes,
+      marks: viewModel.commentBoardMarks,
+    );
     final expandedClipId = viewModel.chartExpandedClipId;
     TimelineClip? expandedClip;
     for (final clip in clips) {
@@ -219,7 +260,8 @@ List<TimelineBoardRow> buildTimelineBoardRows(
         label: track.name.trim().isEmpty ? '트랙' : track.name.trim(),
         labelColor: MultimodalStudioPalette.SAND_700,
         showsAiBadge: clips.any((clip) => clip.showsToolMark),
-        laneCount: _laneCount(lanes),
+        laneCount: laneCount,
+        commentLaneExtras: commentLaneExtras,
         isEnabled: viewModel.isTrackVisible(track.trackId),
         isChartExpanded: expandedClip != null,
         expandedChartHeight:

@@ -548,6 +548,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
                       pixelsPerSecond: viewModel.pixelsPerSecond,
                       rulerHeight: _RULER_HEIGHT,
                       onSelectMark: viewModel.didSelectCommentBoardMark,
+                      selectedCommentId: viewModel.selectedCommentId,
                     ),
                   ],
                 ),
@@ -654,6 +655,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
               clip: clip,
               pixelsPerSecond: viewModel.pixelsPerSecond,
               seekHandler: viewModel.didSeekToSeconds,
+              commentLaneExtras: row.commentLaneExtras,
             ),
         for (final clip in row.clips)
           ...buildCommentClipDiamondWidgets(
@@ -661,6 +663,8 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
             marks: viewModel.commentBoardMarks,
             pixelsPerSecond: viewModel.pixelsPerSecond,
             onSelectMark: viewModel.didSelectCommentBoardMark,
+            selectedCommentId: viewModel.selectedCommentId,
+            commentLaneExtras: row.commentLaneExtras,
           ),
       ],
     );
@@ -918,7 +922,9 @@ class _TimelineRelationLinksPainter extends CustomPainter {
             ((clip.startSeconds + clip.endSeconds) * 0.5) * pixelsPerSecond;
         final centerY = row.isChartExpanded
             ? rowTop + row.height * 0.5
-            : rowTop + (clip.laneIndex + 0.5) * TIMELINE_TRACK_LANE_HEIGHT;
+            : rowTop +
+                row.laneTop(clip.laneIndex) +
+                timelineLaneHeight(clip.laneIndex, row.commentLaneExtras) * 0.5;
         centers[clip.clipId] = Offset(centerX, centerY);
       }
       rowTop += row.height;

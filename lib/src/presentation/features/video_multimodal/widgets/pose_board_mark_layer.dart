@@ -8,8 +8,9 @@ List<Widget> buildPoseBoardMarkWidgets({
   required TimelineBoardClip clip,
   required double pixelsPerSecond,
   required void Function(double seconds) seekHandler,
+  List<double> commentLaneExtras = const [],
 }) {
-  final top = 8.0 + clip.laneIndex * TIMELINE_TRACK_LANE_HEIGHT;
+  final top = 8.0 + timelineLaneTop(clip.laneIndex, commentLaneExtras);
   final marks = <Widget>[];
   for (final mark in clip.poseMarks) {
     final left = mark.startSeconds * pixelsPerSecond;

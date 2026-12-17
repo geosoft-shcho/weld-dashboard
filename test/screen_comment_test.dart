@@ -239,20 +239,209 @@ void main() {
     expect(marks[0].commentId, '10');
     expect(marks[0].clipId, '18664');
     expect(marks[0].startSeconds, 5);
+    expect(marks[0].endSeconds, 5);
+    expect(marks[0].hasRange, isFalse);
     expect(marks[0].originDisplayLabel, '사람');
-    expect(
-      marks[0].tooltipText,
-      '점\n시각 00:00:05\n클립 18664\n작성자 admin',
-    );
+    expect(marks[0].tooltipText, contains('코멘트 10'));
+    expect(marks[0].tooltipText, contains('클립 18664'));
+    expect(marks[0].tooltipText, contains('작성자 admin'));
     expect(marks[1].originDisplayLabel, 'AI');
     expect(marks[2].originDisplayLabel, 'AI · 사람 수정');
   });
 
+  test('comment board marks emit one mark per placement with range', () {
+    final marks = commentBoardMarksFromComments(const [
+      ScreenComment(
+        commentId: '318',
+        body: '',
+        sttLabel: '없음',
+        origin: ScreenCommentOrigin.auto,
+        labelValueId: '528',
+        labelPath: ['상황', '이상 유형', '특이사항 없음'],
+        placements: [
+          ScreenCommentPlacement(
+            clipId: '19290',
+            trackId: '5974',
+            timelineStartNs: 82162000000,
+            timelineEndNs: 92433000000,
+          ),
+          ScreenCommentPlacement(
+            clipId: '19300',
+            trackId: '5975',
+            timelineStartNs: 82162000000,
+            timelineEndNs: 82162000000,
+          ),
+        ],
+      ),
+    ]);
+    expect(marks, hasLength(2));
+    expect(marks[0].commentId, '318');
+    expect(marks[0].clipId, '19290');
+    expect(marks[0].labelText, '상황 › 이상 유형 › 특이사항 없음');
+    expect(marks[0].startSeconds, closeTo(82.162, 0.001));
+    expect(marks[0].endSeconds, closeTo(92.433, 0.001));
+    expect(marks[0].hasRange, isTrue);
+    expect(marks[0].tooltipText, contains('라벨 상황 › 이상 유형 › 특이사항 없음'));
+    expect(marks[0].tooltipText, contains('코멘트 318'));
+    expect(marks[0].tooltipText, contains('구간'));
+    expect(marks[0].tooltipText, contains('클립 19290'));
+    expect(marks[1].clipId, '19300');
+    expect(marks[1].hasRange, isFalse);
+  });
+
+  test('comment board marks drop duplicate placements for same comment range', () {
+    final marks = commentBoardMarksFromComments(const [
+      ScreenComment(
+        commentId: '318',
+        body: '',
+        sttLabel: '없음',
+        placements: [
+          ScreenCommentPlacement(
+            clipId: '19290',
+            trackId: '5974',
+            timelineStartNs: 82162000000,
+            timelineEndNs: 92433000000,
+          ),
+          ScreenCommentPlacement(
+            clipId: '19290',
+            trackId: '5974',
+            timelineStartNs: 82162000000,
+            timelineEndNs: 92433000000,
+          ),
+        ],
+      ),
+    ]);
+    expect(marks, hasLength(1));
+    expect(marks.single.commentId, '318');
+    expect(marks.single.clipId, '19290');
+  });
+
   test('comment board mark tooltip uses empty body and omits empty clip author', () {
     expect(
-      commentBoardMarkTooltipText(body: '  ', startSeconds: 65),
-      '코멘트 없음\n시각 00:01:05',
+      commentBoardMarkTooltipText(body: '  ', startSeconds: 65, commentId: '9'),
+      '라벨 라벨 없음\n코멘트 9\n시각 00:01:05',
     );
+    expect(
+      commentBoardMarkTooltipText(
+        body: '구간',
+        startSeconds: 82,
+        endSeconds: 92,
+        clipId: '19290',
+        commentId: '318',
+        labelText: '상황 › 특이사항 없음',
+      ),
+      '라벨 상황 › 특이사항 없음\n'
+      '코멘트 318\n'
+      '구간 00:01:22 ~ 00:01:32\n'
+      '클립 19290\n'
+      '내용 구간',
+    );
+  });
+
+  test('identical clip ranges collapse to one draw group', () {
+    final groups = groupCommentBoardMarksForClip(
+      clipId: '19290',
+      marks: const [
+        CommentBoardMark(
+          commentId: 'a',
+          startSeconds: 0,
+          endSeconds: 10,
+          clipId: '19290',
+          labelText: '라벨A',
+          tooltipRows: [
+            CommentBoardTooltipRow(label: '라벨', value: '라벨A'),
+            CommentBoardTooltipRow(label: '코멘트', value: 'a'),
+          ],
+          tooltipText: '라벨 라벨A\n코멘트 a',
+        ),
+        CommentBoardMark(
+          commentId: 'b',
+          startSeconds: 0,
+          endSeconds: 10,
+          clipId: '19290',
+          labelText: '라벨B',
+          tooltipRows: [
+            CommentBoardTooltipRow(label: '라벨', value: '라벨B'),
+            CommentBoardTooltipRow(label: '코멘트', value: 'b'),
+          ],
+          tooltipText: '라벨 라벨B\n코멘트 b',
+        ),
+        CommentBoardMark(
+          commentId: 'a',
+          startSeconds: 0,
+          endSeconds: 10,
+          clipId: '19290',
+          labelText: '라벨A-중복',
+          tooltipText: '중복 a',
+        ),
+        CommentBoardMark(
+          commentId: 'c',
+          startSeconds: 10,
+          endSeconds: 20,
+          clipId: '19290',
+          tooltipText: '셋',
+        ),
+        CommentBoardMark(
+          commentId: 'd',
+          startSeconds: 0,
+          endSeconds: 10,
+          clipId: 'other',
+          tooltipText: '다른 클립',
+        ),
+      ],
+    );
+    expect(groups, hasLength(2));
+    expect(groups[0].count, 2);
+    expect(groups[0].primary.commentId, 'a');
+    expect(groups[0].commentIds, ['a', 'b']);
+    expect(groups[0].containsCommentId('b'), isTrue);
+    expect(groups[0].markForSelection('b').commentId, 'b');
+    expect(
+      groups[0].tooltipRowsForSelection('b').map((row) => row.label),
+      isNot(contains('건수')),
+    );
+    expect(
+      groups[0].tooltipRowsForSelection('b').first.value,
+      '라벨B',
+    );
+    expect(groups[1].count, 1);
+    expect(groups[1].primary.startSeconds, 10);
+  });
+
+  test('comment lane extras grow with identical range stack', () {
+    final marks = const [
+      CommentBoardMark(
+        commentId: 'a',
+        startSeconds: 0,
+        endSeconds: 10,
+        clipId: '19290',
+      ),
+      CommentBoardMark(
+        commentId: 'b',
+        startSeconds: 0,
+        endSeconds: 10,
+        clipId: '19290',
+      ),
+      CommentBoardMark(
+        commentId: 'c',
+        startSeconds: 10,
+        endSeconds: 20,
+        clipId: '19290',
+      ),
+    ];
+    expect(
+      maxIdenticalRangeCommentCountForClip(clipId: '19290', marks: marks),
+      2,
+    );
+    final extras = commentBoardLaneExtras(
+      laneCount: 2,
+      clipLaneById: const {'19290': 0, 'other': 1},
+      marks: marks,
+    );
+    expect(extras, [
+      COMMENT_BOARD_MARK_STACK_STEP,
+      0,
+    ]);
   });
 
   test('timeseries chart marks map clip-relative ms and skip other clips', () {

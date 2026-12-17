@@ -120,7 +120,7 @@ class TimelineBoardClipBar extends StatelessWidget {
     }
     return Positioned(
       left: left,
-      top: 4 + clip.laneIndex * TIMELINE_TRACK_LANE_HEIGHT,
+      top: 4 + row.laneTop(clip.laneIndex),
       width: width,
       height: 20,
       child: GestureDetector(
