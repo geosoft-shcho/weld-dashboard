@@ -296,6 +296,25 @@ class ScreenComment {
     return labelPathLeaf.isNotEmpty ? labelPathLeaf : '코멘트 없음';
   }
 
+  /// 목록 헤더 한 줄용. 삭제 → 라벨 경로 → 사람이 쓴 본문 첫 줄 →
+  /// '코멘트 #id'. auto·stt 노트 문장은 쓰지 않는다.
+  String get displayTitle {
+    if (isDeleted) {
+      return '삭제된 코멘트';
+    }
+    if (labelPathDisplay.isNotEmpty) {
+      return labelPathDisplay;
+    }
+    final typed = notes
+        .where((note) => note.source == 'typed' && note.text.trim().isNotEmpty)
+        .map((note) => note.text.trim());
+    final written = typed.isNotEmpty ? typed.first : body.trim();
+    if (written.isNotEmpty) {
+      return written.split('\n').first.trim();
+    }
+    return '코멘트 #$commentId';
+  }
+
   /// 로그인 계정이 작성자 또는 수정자면 true. accountId 0은 비로그인으로 본다.
   bool isOwnedByAccount(int accountId) {
     if (accountId == 0) {

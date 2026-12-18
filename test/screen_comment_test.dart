@@ -188,6 +188,54 @@ void main() {
     expect(empty.displayBody, '코멘트 없음');
   });
 
+  test('displayTitle prefers label path, then written first line, then id', () {
+    const autoWithLabel = ScreenComment(
+      commentId: '318',
+      body: '',
+      sttLabel: '없음',
+      notes: [ScreenCommentNote(text: '용접 아크가 안정적', source: 'auto')],
+      labelPath: ['상황', '이상 유형', '특이사항 없음'],
+    );
+    expect(autoWithLabel.displayTitle, '상황 > 이상 유형 > 특이사항 없음');
+    const withBody = ScreenComment(
+      commentId: '1',
+      body: '첫 줄\n둘째 줄',
+      sttLabel: '없음',
+    );
+    expect(withBody.displayTitle, '첫 줄');
+    const bodyWithLabel = ScreenComment(
+      commentId: '4',
+      body: '사람 본문',
+      sttLabel: '없음',
+      labelPath: ['상황', '특이사항 없음'],
+    );
+    expect(bodyWithLabel.displayTitle, '상황 > 특이사항 없음');
+    const typedLines = ScreenComment(
+      commentId: '2',
+      body: '',
+      sttLabel: '없음',
+      notes: [
+        ScreenCommentNote(text: '타이핑 첫 줄\n다음'),
+        ScreenCommentNote(text: '두번째'),
+      ],
+    );
+    expect(typedLines.displayTitle, '타이핑 첫 줄');
+    const autoOnly = ScreenComment(
+      commentId: '7',
+      body: '',
+      sttLabel: '없음',
+      notes: [ScreenCommentNote(text: '긴 노트', source: 'auto')],
+    );
+    expect(autoOnly.displayTitle, '코멘트 #7');
+    final deleted = ScreenComment(
+      commentId: '8',
+      body: '본문',
+      sttLabel: '없음',
+      deletedAt: DateTime(2026),
+    );
+    expect(deleted.displayTitle, '삭제된 코멘트');
+  });
+
   test('comment playback reads the selected clip and its time', () {
     final playback = screenCommentPlayback([
       {

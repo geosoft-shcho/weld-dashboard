@@ -196,7 +196,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<ScreenCommentListViewModel>();
-    final body = widget.comment.displayBody;
+    final title = widget.comment.displayTitle;
     final isDeleted = widget.comment.isDeleted;
     final status = widget.comment.sttLabel;
     final statusMessage = widget.comment.sttMessage.isEmpty
@@ -252,7 +252,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
               children: [
                 Expanded(
                   child: Text(
-                    body,
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
