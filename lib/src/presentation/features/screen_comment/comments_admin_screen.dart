@@ -450,11 +450,10 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
 Widget _labelPathCell(ScreenComment comment) {
   final full = comment.labelPathDisplay;
   if (full.isNotEmpty) {
-    final leaf = comment.labelPathLeaf;
     return Tooltip(
       message: full,
       child: Text(
-        leaf,
+        full,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 13),
