@@ -66,6 +66,7 @@ class _WorkerLookupBody extends StatelessWidget {
               value: viewModel.queryText,
               hintText: '이름 · 사번 · 비고',
               onChanged: viewModel.didChangeQueryText,
+              onSubmitted: (_) => viewModel.didTapQuery(),
             ),
           ),
         ),

@@ -67,6 +67,7 @@ class AssetLookupFilters extends StatelessWidget {
               value: viewModel.fileNameText,
               hintText: '파일 이름 · 원본 위치 · 번호',
               onChanged: viewModel.didChangeFileName,
+              onSubmitted: (_) => viewModel.didTapQuery(),
             ),
           ),
         ),
@@ -255,5 +256,5 @@ Future<void> _didTapPickJob(
   if (selected == null || !context.mounted) {
     return;
   }
-  await viewModel.didSelectJob(selected);
+  viewModel.didSelectJob(selected);
 }

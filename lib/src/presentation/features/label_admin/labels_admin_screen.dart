@@ -159,6 +159,7 @@ class _LabelsAdminBody extends StatelessWidget {
                       value: viewModel.queryText,
                       hintText: '이름 · code · 경로',
                       onChanged: viewModel.didChangeQueryText,
+                      onSubmitted: (_) => viewModel.didTapQuery(),
                     ),
                   ),
                 ),

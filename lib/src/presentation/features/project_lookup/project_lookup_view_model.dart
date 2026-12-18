@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart';
 
@@ -31,7 +29,6 @@ class ProjectLookupViewModel extends ChangeNotifier {
   bool _hasError = false;
   String _errorMessage = '';
   int _loadVersion = 0;
-  Timer? _queryDebounce;
 
   String get queryText => _queryText;
   bool get emptyJobsOnly => _emptyJobsOnly;
@@ -96,10 +93,6 @@ class ProjectLookupViewModel extends ChangeNotifier {
     }
     _queryText = value;
     notifyListeners();
-    _queryDebounce?.cancel();
-    _queryDebounce = Timer(const Duration(milliseconds: 400), () {
-      _reload(reset: true);
-    });
   }
 
   void didToggleEmptyJobsOnly(bool value) {
@@ -111,12 +104,10 @@ class ProjectLookupViewModel extends ChangeNotifier {
   }
 
   void didTapQuery() {
-    _queryDebounce?.cancel();
     _reload(reset: true);
   }
 
   void didTapReset() {
-    _queryDebounce?.cancel();
     _queryText = '';
     _emptyJobsOnly = false;
     _reload(reset: true);
@@ -168,7 +159,6 @@ class ProjectLookupViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _queryDebounce?.cancel();
     _loadVersion++;
     super.dispose();
   }

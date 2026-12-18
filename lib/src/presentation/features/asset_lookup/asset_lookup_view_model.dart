@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart';
 
@@ -62,7 +60,6 @@ class AssetLookupViewModel extends ChangeNotifier {
   String _errorMessage = '';
   int _loadVersion = 0;
   int _moreVersion = 0;
-  Timer? _fileNameDebounce;
 
   String get kindCode => _kindCode;
   String get fileNameText => _fileNameText;
@@ -308,10 +305,6 @@ class AssetLookupViewModel extends ChangeNotifier {
     }
     _fileNameText = value;
     notifyListeners();
-    _fileNameDebounce?.cancel();
-    _fileNameDebounce = Timer(const Duration(milliseconds: 400), () {
-      _reloadListAssets();
-    });
   }
 
   void didSelectKind(String kindCode) {
@@ -319,7 +312,7 @@ class AssetLookupViewModel extends ChangeNotifier {
       return;
     }
     _kindCode = kindCode;
-    _reloadListAssets();
+    notifyListeners();
   }
 
   void didSelectPostprocessStatus(String statusCode) {
@@ -327,7 +320,7 @@ class AssetLookupViewModel extends ChangeNotifier {
       return;
     }
     _postprocessStatusCode = statusCode;
-    _reloadListAssets();
+    notifyListeners();
   }
 
   void didSelectEquipment(String equipmentId) {
@@ -335,7 +328,7 @@ class AssetLookupViewModel extends ChangeNotifier {
       return;
     }
     _equipmentId = equipmentId;
-    _reloadListAssets();
+    notifyListeners();
   }
 
   void didToggleUnattachedOnly(bool value) {
@@ -343,16 +336,14 @@ class AssetLookupViewModel extends ChangeNotifier {
       return;
     }
     _unattachedOnly = value;
-    _reloadListAssets();
+    notifyListeners();
   }
 
   void didTapQuery() {
-    _fileNameDebounce?.cancel();
     _reloadListAssets();
   }
 
   void didTapReset() {
-    _fileNameDebounce?.cancel();
     _kindCode = '';
     _fileNameText = '';
     _equipmentId = '';
@@ -364,7 +355,7 @@ class AssetLookupViewModel extends ChangeNotifier {
     _reloadListAssets();
   }
 
-  Future<void> didSelectJob(String jobId) async {
+  void didSelectJob(String jobId) {
     if (_jobId == jobId) {
       return;
     }
@@ -374,52 +365,15 @@ class AssetLookupViewModel extends ChangeNotifier {
     if (jobId.isNotEmpty) {
       _unattachedOnly = false;
     }
-    final version = ++_loadVersion;
-    _isLoading = true;
-    _hasError = false;
-    _errorMessage = '';
     notifyListeners();
-    try {
-      await _reloadRows(version);
-    } catch (error) {
-      if (version != _loadVersion) {
-        return;
-      }
-      _hasError = true;
-      _errorMessage = error.toString();
-      _rows = const [];
-    } finally {
-      if (version == _loadVersion) {
-        _isLoading = false;
-        notifyListeners();
-      }
-    }
   }
 
-  Future<void> didSelectPass(String passId) async {
+  void didSelectPass(String passId) {
     if (_passId == passId) {
       return;
     }
     _passId = passId;
-    final version = ++_loadVersion;
-    _isLoading = true;
-    _hasError = false;
     notifyListeners();
-    try {
-      await _reloadRows(version);
-    } catch (error) {
-      if (version != _loadVersion) {
-        return;
-      }
-      _hasError = true;
-      _errorMessage = error.toString();
-      _rows = const [];
-    } finally {
-      if (version == _loadVersion) {
-        _isLoading = false;
-        notifyListeners();
-      }
-    }
   }
 
   Future<void> didScrollNearEnd() async {
@@ -587,7 +541,6 @@ class AssetLookupViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _fileNameDebounce?.cancel();
     _loadVersion++;
     _moreVersion++;
     super.dispose();

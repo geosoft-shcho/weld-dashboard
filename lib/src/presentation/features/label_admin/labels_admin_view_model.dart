@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../../domain/entities/label_vocab.dart';
@@ -23,7 +21,6 @@ class LabelsAdminViewModel extends ChangeNotifier {
   String _errorMessage = '';
   bool _isDisposed = false;
   int _loadVersion = 0;
-  Timer? _queryDebounce;
 
   List<LabelNode> get items => _items;
   bool get includeDeprecated => _includeDeprecated;
@@ -49,29 +46,23 @@ class LabelsAdminViewModel extends ChangeNotifier {
     }
     _queryText = value;
     _notify();
-    _queryDebounce?.cancel();
-    _queryDebounce = Timer(const Duration(milliseconds: 400), () {
-      _reload(reset: true);
-    });
   }
 
   void didTapQuery() {
-    _queryDebounce?.cancel();
     _reload(reset: true);
   }
 
   void didTapReset() {
-    _queryDebounce?.cancel();
     _queryText = '';
     _reload(reset: true);
   }
 
-  Future<void> toggleIncludeDeprecated(bool value) async {
+  void toggleIncludeDeprecated(bool value) {
     if (_includeDeprecated == value) {
       return;
     }
     _includeDeprecated = value;
-    await _reload(reset: true);
+    _notify();
   }
 
   /// 생성 다이얼로그 부모 선택용. pageSize 없이 전체 트리.
@@ -240,7 +231,6 @@ class LabelsAdminViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _queryDebounce?.cancel();
     _isDisposed = true;
     super.dispose();
   }

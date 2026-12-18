@@ -66,6 +66,7 @@ class _ProjectLookupBody extends StatelessWidget {
               value: viewModel.queryText,
               hintText: '번호 · 이름 · 현장 · 발주처 · 품목',
               onChanged: viewModel.didChangeQueryText,
+              onSubmitted: (_) => viewModel.didTapQuery(),
             ),
           ),
         ),

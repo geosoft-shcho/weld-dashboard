@@ -65,6 +65,7 @@ class _EquipmentLookupBody extends StatelessWidget {
               value: viewModel.queryText,
               hintText: '코드 · 이름 · 비고',
               onChanged: viewModel.didChangeQueryText,
+              onSubmitted: (_) => viewModel.didTapQuery(),
             ),
           ),
         ),
