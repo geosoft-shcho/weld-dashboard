@@ -272,7 +272,8 @@ class ScreenComment {
     }
   }
 
-  /// 표시용 본문. soft-delete면 고정 문구, notes typed가 있으면 이어서, 없으면 body.
+  /// 표시용 본문. soft-delete면 고정 문구, 그 외 typed 노트 → body →
+  /// 다른 source 노트(auto·stt) 첫 문장 → 라벨 마지막 구간 → '코멘트 없음'.
   String get displayBody {
     if (isDeleted) {
       return '삭제된 코멘트';
@@ -284,7 +285,15 @@ class ScreenComment {
     if (typed.isNotEmpty) {
       return typed;
     }
-    return body.trim().isEmpty ? '코멘트 없음' : body.trim();
+    if (body.trim().isNotEmpty) {
+      return body.trim();
+    }
+    for (final note in notes) {
+      if (note.text.trim().isNotEmpty) {
+        return note.text.trim();
+      }
+    }
+    return labelPathLeaf.isNotEmpty ? labelPathLeaf : '코멘트 없음';
   }
 
   /// 로그인 계정이 작성자 또는 수정자면 true. accountId 0은 비로그인으로 본다.

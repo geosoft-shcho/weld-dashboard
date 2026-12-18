@@ -161,6 +161,33 @@ void main() {
     expect(empty.labelPathLeaf, '');
   });
 
+  test('displayBody falls back to auto note, then label leaf, when body is empty', () {
+    const autoNote = ScreenComment(
+      commentId: '318',
+      body: '',
+      sttLabel: '없음',
+      notes: [ScreenCommentNote(text: ' 아크 안정 ', source: 'auto')],
+      labelPath: ['상황', '이상 유형', '특이사항 없음'],
+    );
+    expect(autoNote.displayBody, '아크 안정');
+    const withBody = ScreenComment(
+      commentId: '1',
+      body: '본문',
+      sttLabel: '없음',
+      notes: [ScreenCommentNote(text: '자동', source: 'auto')],
+    );
+    expect(withBody.displayBody, '본문');
+    const labelOnly = ScreenComment(
+      commentId: '2',
+      body: '',
+      sttLabel: '없음',
+      labelPath: ['상황', '특이사항 없음'],
+    );
+    expect(labelOnly.displayBody, '특이사항 없음');
+    const empty = ScreenComment(commentId: '3', body: '', sttLabel: '없음');
+    expect(empty.displayBody, '코멘트 없음');
+  });
+
   test('comment playback reads the selected clip and its time', () {
     final playback = screenCommentPlayback([
       {
