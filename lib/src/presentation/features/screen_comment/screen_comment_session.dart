@@ -35,6 +35,7 @@ class ScreenCommentSession extends ChangeNotifier {
   _onRecordingPlaced;
   Future<void> Function()? _onUploaded;
   Future<void> Function()? _onUploadCompleted;
+  void Function()? _onCommentListReloaded;
 
   bool _isRecordingOpen = false;
   bool _isMinimized = false;
@@ -94,6 +95,7 @@ class ScreenCommentSession extends ChangeNotifier {
     onRecordingPlaced,
     Future<void> Function()? onUploaded,
     Future<void> Function()? onUploadCompleted,
+    void Function()? onCommentListReloaded,
   }) {
     final didChange =
         !identical(_owner, owner) ||
@@ -114,6 +116,7 @@ class ScreenCommentSession extends ChangeNotifier {
     _onRecordingPlaced = onRecordingPlaced;
     _onUploaded = onUploaded;
     _onUploadCompleted = onUploadCompleted;
+    _onCommentListReloaded = onCommentListReloaded;
     if (didChange) {
       _notifyAfterBuild();
     }
@@ -130,6 +133,7 @@ class ScreenCommentSession extends ChangeNotifier {
     _onRecordingPlaced = null;
     _onUploaded = null;
     _onUploadCompleted = null;
+    _onCommentListReloaded = null;
     _placesOnTimeline = false;
     _notifyAfterBuild();
   }
@@ -205,6 +209,7 @@ class ScreenCommentSession extends ChangeNotifier {
   void didReloadCommentList() {
     _listReloadToken += 1;
     notifyListeners();
+    _onCommentListReloaded?.call();
   }
 
   void didTapRecord({AppCoordinator? coordinator}) {

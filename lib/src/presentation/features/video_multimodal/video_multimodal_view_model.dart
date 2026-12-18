@@ -245,6 +245,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   List<CommentBoardMark> _commentBoardMarks = const [];
   List<CommentRelationLink> _commentRelationLinks = const [];
   List<ScreenComment> _boardComments = const [];
+  int _boardCommentsRevision = 0;
   Future<void>? _inFlightLoadCommentBoardMarks;
   String _selectedCommentId = '';
   List<Map<String, Object?>>? _pendingCommentContext;
@@ -421,6 +422,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   List<CommentBoardMark> get commentBoardMarks => _commentBoardMarks;
+  int get boardCommentsRevision => _boardCommentsRevision;
 
   List<CommentRelationLink> get commentRelationLinks => _commentRelationLinks;
 
@@ -901,6 +903,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
       _commentBoardMarks = const [];
       _commentRelationLinks = const [];
     }
+    _boardCommentsRevision += 1;
   }
 
   /// 눈금자 깃발·클립 바 다이아몬드 공통 탭: 클립 선택·재생, 코멘트 사이드 연다.

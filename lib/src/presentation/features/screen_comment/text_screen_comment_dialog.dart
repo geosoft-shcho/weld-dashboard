@@ -181,7 +181,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
       if (!mounted) {
         return;
       }
-      // 보드 마커 갱신은 didSave 후 호출처 didFinishScreenComment 한 곳에서만 한다.
+      // 화면 보드 재조회는 바인더의 onCommentListReloaded가 맡는다(호출 위젯 unmount와 무관).
       widget.session.didReloadCommentList();
       if (!mounted) {
         return;

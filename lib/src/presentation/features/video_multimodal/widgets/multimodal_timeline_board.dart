@@ -569,14 +569,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
       seconds: seconds,
     );
     final didSave = await showTextScreenCommentDialog(context);
-    if (!mounted) {
-      return;
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
     }
-    if (didSave) {
-      await viewModel.didFinishScreenComment();
-      return;
-    }
-    viewModel.clearPendingCommentContext();
   }
 
   /// 눈금자 우클릭: range만 등록(selected.clip_id 없음) → 깃발.
@@ -587,14 +582,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     );
     viewModel.preparePointCommentContext(clipId: '', seconds: seconds);
     final didSave = await showTextScreenCommentDialog(context);
-    if (!mounted) {
-      return;
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
     }
-    if (didSave) {
-      await viewModel.didFinishScreenComment();
-      return;
-    }
-    viewModel.clearPendingCommentContext();
   }
 
   Widget _ruler(double width) {

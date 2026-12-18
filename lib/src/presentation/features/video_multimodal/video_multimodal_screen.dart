@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -57,6 +59,8 @@ class _VideoMultimodalBody extends StatelessWidget {
       onRecordingPlaced: viewModel.didPlaceUploadedRecording,
       onUploaded: viewModel.refreshAfterRecordingUpload,
       onUploadCompleted: viewModel.didFinishScreenComment,
+      onCommentListReloaded: () =>
+          unawaited(viewModel.didFinishScreenComment()),
       child: ColoredBox(
         color: AppTheme.SURFACE,
         child: SizedBox.expand(
@@ -322,6 +326,7 @@ String _stageBoardKey(VideoMultimodalViewModel viewModel) {
     viewModel.timelineClips.length,
     viewModel.isTrackMenuOpen,
     viewModel.isRelationMode,
+    viewModel.boardCommentsRevision,
     viewModel.commentBoardMarks.length,
     viewModel.commentRelationLinks.length,
     viewModel.relationSelectedClipIds.join(','),

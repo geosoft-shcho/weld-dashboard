@@ -20,6 +20,7 @@ class ScreenCommentBinder extends StatefulWidget {
     this.onRecordingPlaced,
     this.onUploaded,
     this.onUploadCompleted,
+    this.onCommentListReloaded,
   });
 
   final String screen;
@@ -34,6 +35,7 @@ class ScreenCommentBinder extends StatefulWidget {
   onRecordingPlaced;
   final Future<void> Function()? onUploaded;
   final Future<void> Function()? onUploadCompleted;
+  final void Function()? onCommentListReloaded;
   final Widget child;
 
   @override
@@ -76,6 +78,7 @@ class _ScreenCommentBinderState extends State<ScreenCommentBinder> {
       onRecordingPlaced: widget.onRecordingPlaced,
       onUploaded: widget.onUploaded,
       onUploadCompleted: widget.onUploadCompleted,
+      onCommentListReloaded: widget.onCommentListReloaded,
     );
   }
 

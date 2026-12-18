@@ -44,14 +44,9 @@ class MultimodalVideoStage extends StatelessWidget {
       seconds: viewModel.playheadSeconds,
     );
     final didSave = await showTextScreenCommentDialog(context);
-    if (!context.mounted) {
-      return;
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
     }
-    if (didSave) {
-      await viewModel.didFinishScreenComment();
-      return;
-    }
-    viewModel.clearPendingCommentContext();
   }
 
   Future<void> _didCommitStubBox(
@@ -68,14 +63,9 @@ class MultimodalVideoStage extends StatelessWidget {
       box: box,
     );
     final didSave = await showTextScreenCommentDialog(context);
-    if (!context.mounted) {
-      return;
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
     }
-    if (didSave) {
-      await viewModel.didFinishScreenComment();
-      return;
-    }
-    viewModel.clearPendingCommentContext();
   }
 
   Widget _stageBody(BuildContext context) {

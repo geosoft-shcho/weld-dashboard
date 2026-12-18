@@ -252,13 +252,8 @@ class TimelineBoardClipBar extends StatelessWidget {
       value: value,
     );
     final didSave = await showTextScreenCommentDialog(context);
-    if (!context.mounted) {
-      return;
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
     }
-    if (didSave) {
-      await viewModel.didFinishScreenComment();
-      return;
-    }
-    viewModel.clearPendingCommentContext();
   }
 }
