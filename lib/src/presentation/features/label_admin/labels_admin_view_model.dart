@@ -49,6 +49,9 @@ class LabelsAdminViewModel extends ChangeNotifier {
   }
 
   void didTapQuery() {
+    if (_isLoading) {
+      return;
+    }
     _reload(reset: true);
   }
 

@@ -340,6 +340,9 @@ class AssetLookupViewModel extends ChangeNotifier {
   }
 
   void didTapQuery() {
+    if (_isLoading) {
+      return;
+    }
     _reloadListAssets();
   }
 
