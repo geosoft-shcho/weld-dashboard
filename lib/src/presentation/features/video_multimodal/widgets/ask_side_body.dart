@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 
@@ -560,7 +562,9 @@ class _AskPending extends StatelessWidget {
 }
 
 bool _isCitationAtPlayhead(double playheadSeconds, AskCitation citation) {
-  return (playheadSeconds - citation.startSeconds).abs() < 0.05;
+  final start = citation.startSeconds;
+  final end = math.max(citation.endSeconds, start + 1);
+  return playheadSeconds >= start - 0.05 && playheadSeconds < end;
 }
 
 String _citationTitle(String text) {

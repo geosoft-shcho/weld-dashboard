@@ -357,6 +357,9 @@ String _sidePanelKey(VideoMultimodalViewModel viewModel) {
     viewModel.isAsking,
     viewModel.askTurns.length,
     viewModel.labelRoots.length,
+    viewModel.side == VideoMultimodalSide.ask
+        ? viewModel.playheadSeconds.floor()
+        : '',
   ].join('|');
 }
 
