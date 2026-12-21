@@ -11,6 +11,7 @@ typedef AppLocationChangedHandler = void Function(AppRouteState state);
 
 /// Hash URLs (`/#/collection`) avoid SPA path fallback requirements on static hosts.
 void configureAppUrlStrategy() {
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   if (kIsWeb) {
     setUrlStrategy(HashUrlStrategy());
   }
