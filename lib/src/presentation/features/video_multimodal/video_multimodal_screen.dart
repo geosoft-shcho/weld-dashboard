@@ -323,6 +323,7 @@ String _stageBoardKey(VideoMultimodalViewModel viewModel) {
     viewModel.clipDetailFields.length,
     viewModel.showsMissingTargetVideoBanner,
     viewModel.timelineTracks.length,
+    viewModel.timelineTracks.map((track) => track.name).join(','),
     viewModel.timelineClips.length,
     viewModel.isTrackMenuOpen,
     viewModel.isRelationMode,
