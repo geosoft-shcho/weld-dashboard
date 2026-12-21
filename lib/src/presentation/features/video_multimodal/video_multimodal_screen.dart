@@ -325,6 +325,12 @@ String _stageBoardKey(VideoMultimodalViewModel viewModel) {
     viewModel.timelineTracks.length,
     viewModel.timelineTracks.map((track) => track.name).join(','),
     viewModel.timelineClips.length,
+    viewModel.timelineClips
+        .map(
+          (clip) =>
+              '${clip.clipId}:${clip.trackId}:${clip.startNs}:${clip.endNs}',
+        )
+        .join(','),
     viewModel.isTrackMenuOpen,
     viewModel.isRelationMode,
     viewModel.boardCommentsRevision,
