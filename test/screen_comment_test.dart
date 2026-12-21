@@ -1149,6 +1149,28 @@ void main() {
   );
 
   test(
+    'ScreenCommentListViewModel keeps loaded replies after reloading comments',
+    () async {
+      final upload = _CommentUpload();
+      final viewModel = ScreenCommentListViewModel(
+        listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+        createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+        updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
+        deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+        args: const ScreenCommentListArgs(jobId: '1460'),
+      );
+
+      await viewModel.loadComments();
+      await viewModel.loadReplies(parentCommentId: '1');
+      expect(upload.replyListCount, 1);
+
+      await viewModel.loadComments();
+      expect(viewModel.repliesFor('1'), isNotEmpty);
+      expect(upload.replyListCount, 2);
+    },
+  );
+
+  test(
     'commentRelationLinksFromComments extracts clip-to-clip links from targets',
     () {
       final links = commentRelationLinksFromComments([

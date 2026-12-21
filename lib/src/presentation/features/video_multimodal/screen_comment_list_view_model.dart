@@ -165,6 +165,7 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     isLoading = true;
     isLoadingMore = false;
     notifyListeners();
+    final loadedParentCommentIds = repliesByCommentId.keys.toList();
     try {
       if (listAll) {
         final page = await _listScreenCommentsUseCase.executePage(
@@ -212,6 +213,13 @@ class ScreenCommentListViewModel extends ChangeNotifier {
       return;
     }
     notifyListeners();
+    // 이미 펼쳐진 카드는 펼침 이벤트가 다시 오지 않아 여기서 답글을 다시 받는다.
+    final commentIds = {for (final comment in comments) comment.commentId};
+    await Future.wait([
+      for (final parentCommentId in loadedParentCommentIds)
+        if (commentIds.contains(parentCommentId))
+          loadReplies(parentCommentId: parentCommentId, force: true),
+    ]);
   }
 
   Future<void> didScrollNearEnd() async {
