@@ -1,3 +1,5 @@
+import 'job_timeline.dart';
+
 enum ToolRunStatus { queued, running, succeeded, failed, canceled }
 
 enum ToolRunTargetKind { job, asset, clip }
@@ -17,6 +19,7 @@ class InferenceTool {
     this.summary = '',
     this.description = '',
     this.isSpeechToText = false,
+    this.inputClipKinds = const {},
   });
 
   final String toolId;
@@ -24,6 +27,9 @@ class InferenceTool {
   final String summary;
   final String description;
   final bool isSpeechToText;
+
+  /// 비어 있으면 입력 종류를 모르는 도구라 모든 클립이 대상이다.
+  final Set<TimelineClipKind> inputClipKinds;
 }
 
 class ToolRunSnapshot {

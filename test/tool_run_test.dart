@@ -153,6 +153,8 @@ void main() {
       'model faster-whisper · version large-v3-turbo\n'
       'pattern push · payload stt · input video · unit second · dispatch on demand',
     );
+    expect(stt.single.inputClipKinds, {TimelineClipKind.video});
+    expect(tools.first.inputClipKinds, isEmpty);
 
     final queued = toolRunSnapshotFrom(
       Run(

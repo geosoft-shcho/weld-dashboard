@@ -320,8 +320,15 @@ class _InferencePickerDialogState extends State<_InferencePickerDialog> {
 
   bool get _audioOnly => _selectedTool?.isSpeechToText ?? false;
 
+  Set<TimelineClipKind> get _clipKinds {
+    if (_audioOnly) {
+      return const {TimelineClipKind.audio};
+    }
+    return _selectedTool?.inputClipKinds ?? const {};
+  }
+
   List<({String clipId, String label, TimelineClipKind kind})> get _clipTargets {
-    return widget.viewModel.inferenceClipTargets(audioOnly: _audioOnly);
+    return widget.viewModel.inferenceClipTargets(kinds: _clipKinds);
   }
 
   Future<void> _loadTools() async {
@@ -419,7 +426,9 @@ class _InferencePickerDialogState extends State<_InferencePickerDialog> {
         _selectedToolId.isNotEmpty && _selectedClipId.isNotEmpty;
     final emptyClipMessage = _audioOnly
         ? '음성 클립이 없습니다. STT는 음성 클립을 대상으로 실행하세요.'
-        : '타임라인에 실행할 클립이 없습니다.';
+        : _clipKinds.isNotEmpty
+            ? '이 도구의 입력 종류에 맞는 클립이 없습니다.'
+            : '타임라인에 실행할 클립이 없습니다.';
     final emptyTools = _tools.isEmpty;
     return fluent.ContentDialog(
       title: const Text('추론 모델/작업 도구 선택'),

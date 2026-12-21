@@ -1,9 +1,11 @@
+import '../../domain/entities/job_timeline.dart';
 import '../../domain/entities/tool_run.dart';
 import '../datasources/generated/mediatag/asset/v1/asset.pbenum.dart';
 import '../datasources/generated/mediatag/run/v1/run.pb.dart' as run_pb;
 import '../datasources/generated/mediatag/run/v1/run.pbenum.dart' as run_enum;
 import '../datasources/generated/mediatag/tool/v1/tool.pb.dart' as tool_pb;
 import 'proto_id.dart';
+import 'remote_work_detail_repository.dart' show timelineClipKindFromAssetKind;
 
 run_pb.StartRunRequest buildStartRunRequest({
   required String toolId,
@@ -192,6 +194,12 @@ List<InferenceTool> enabledInferenceTools(
         summary: inferenceToolSummary(tool),
         description: tool.description.trim(),
         isSpeechToText: tool.payloadKind.trim().toLowerCase() == 'stt',
+        inputClipKinds: {
+          for (final kind in tool.supportedInputKinds) ...[
+            ?timelineClipKindFromAssetKind(kind, fileName: ''),
+            if (kind == AssetKind.ASSET_KIND_DOCUMENT) TimelineClipKind.pdf,
+          ],
+        },
       ),
     );
   }

@@ -311,16 +311,16 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     for (final track in _timeline.tracks) ...track.clips,
   ];
 
-  /// 추론 다이얼로그용 클립 대상. [audioOnly]면 음성 클립만.
+  /// 추론 다이얼로그용 클립 대상. [kinds]가 비면 모든 클립.
   List<({String clipId, String label, TimelineClipKind kind})>
-      inferenceClipTargets({bool audioOnly = false}) {
+      inferenceClipTargets({Set<TimelineClipKind> kinds = const {}}) {
     final items = <({String clipId, String label, TimelineClipKind kind})>[];
     for (final track in _timeline.tracks) {
       for (final clip in track.clips) {
         if (clip.clipId.isEmpty) {
           continue;
         }
-        if (audioOnly && clip.kind != TimelineClipKind.audio) {
+        if (kinds.isNotEmpty && !kinds.contains(clip.kind)) {
           continue;
         }
         final fileName = clip.fileName.trim();
