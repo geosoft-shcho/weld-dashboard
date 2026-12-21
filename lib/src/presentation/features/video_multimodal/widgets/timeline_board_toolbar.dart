@@ -40,42 +40,47 @@ class TimelineBoardToolbar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          TimelineBoardToolGroup([
-            TimelineBoardToolButton(
-              '클립 선택',
-              icon: Icons.near_me,
-              selected: !viewModel.isRelationMode &&
-                  viewModel.canDeleteSelection,
-              onPressed: (viewModel.isRelationMode ||
-                      viewModel.canDeleteSelection)
-                  ? viewModel.didTapSelectTool
-                  : null,
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: TimelineBoardToolGroup([
+                TimelineBoardToolButton(
+                  '클립 선택',
+                  icon: Icons.near_me,
+                  selected:
+                      !viewModel.isRelationMode && viewModel.canDeleteSelection,
+                  onPressed:
+                      (viewModel.isRelationMode || viewModel.canDeleteSelection)
+                      ? viewModel.didTapSelectTool
+                      : null,
+                ),
+                TimelineBoardToolButton(
+                  '클립 관계',
+                  icon: Icons.link,
+                  selected: viewModel.isRelationMode,
+                  onPressed: viewModel.didTapToggleRelationMode,
+                ),
+                TimelineBoardToolButton(
+                  '클립 삭제',
+                  icon: Icons.delete_outline,
+                  onPressed: viewModel.canDeleteSelection
+                      ? onConfirmDeleteSelection
+                      : null,
+                ),
+                TimelineBoardToolButton(
+                  '줌 아웃',
+                  icon: Icons.remove,
+                  onPressed: viewModel.didTapTimelineZoomOut,
+                ),
+                TimelineBoardToolButton(
+                  '줌 인',
+                  icon: Icons.add,
+                  onPressed: viewModel.didTapTimelineZoomIn,
+                ),
+              ]),
             ),
-            TimelineBoardToolButton(
-              '클립 관계',
-              icon: Icons.link,
-              selected: viewModel.isRelationMode,
-              onPressed: viewModel.didTapToggleRelationMode,
-            ),
-            TimelineBoardToolButton(
-              '클립 삭제',
-              icon: Icons.delete_outline,
-              onPressed: viewModel.canDeleteSelection
-                  ? onConfirmDeleteSelection
-                  : null,
-            ),
-            TimelineBoardToolButton(
-              '줌 아웃',
-              icon: Icons.remove,
-              onPressed: viewModel.didTapTimelineZoomOut,
-            ),
-            TimelineBoardToolButton(
-              '줌 인',
-              icon: Icons.add,
-              onPressed: viewModel.didTapTimelineZoomIn,
-            ),
-          ]),
-          const Spacer(),
+          ),
+          const SizedBox(width: 8),
           TimelineBoardToolGroup([
             TimelineBoardToolButton(
               '트랙 목록',
