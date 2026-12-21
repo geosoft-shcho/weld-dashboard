@@ -36,7 +36,7 @@ Future<void> main() async {
 
 Future<bool> _initializePdfrx() async {
   try {
-    await pdfrxFlutterInitialize();
+    await pdfrxFlutterInitialize().timeout(const Duration(seconds: 5));
     return true;
   } catch (_) {
     return false;
