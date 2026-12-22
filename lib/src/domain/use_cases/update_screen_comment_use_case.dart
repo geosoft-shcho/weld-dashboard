@@ -26,23 +26,27 @@ class UpdateScreenCommentUseCase {
         'AI가 만든 코멘트의 글은 고칠 수 없습니다. 답글로 남겨 주세요.',
       );
     }
-    if (body == null &&
-        notes == null &&
-        targets == null &&
-        labelValueId == null &&
-        context == null &&
-        authorAccountId == null) {
+    if (updateMask.isEmpty) {
       throw const AssetUploadException('고칠 내용이 없습니다.');
     }
+    if (targets != null && targets.isEmpty) {
+      throw const AssetUploadException('대상은 비울 수 없습니다.');
+    }
+    final mask = [
+      for (final path in updateMask) path == 'body' ? 'notes' : path,
+    ];
+    final resolvedNotes =
+        notes ??
+        (body == null ? null : [ScreenCommentNote(text: body.trim())]);
     return _repository.updateScreenComment(
       commentId: commentId,
       body: body,
-      notes: notes,
+      notes: resolvedNotes,
       targets: targets,
       labelValueId: labelValueId,
       context: context,
       authorAccountId: authorAccountId,
-      updateMask: updateMask,
+      updateMask: mask,
     );
   }
 }

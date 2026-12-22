@@ -45,16 +45,6 @@ abstract class AssetServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $5.AttachAssetRequest request);
   $async.Future<$5.DetachAssetResponse> detachAsset(
       $pb.ServerContext ctx, $5.DetachAssetRequest request);
-  $async.Future<$5.CreateCommentResponse> createComment(
-      $pb.ServerContext ctx, $5.CreateCommentRequest request);
-  $async.Future<$5.UpdateCommentResponse> updateComment(
-      $pb.ServerContext ctx, $5.UpdateCommentRequest request);
-  $async.Future<$5.GetCommentResponse> getComment(
-      $pb.ServerContext ctx, $5.GetCommentRequest request);
-  $async.Future<$5.ListCommentsResponse> listComments(
-      $pb.ServerContext ctx, $5.ListCommentsRequest request);
-  $async.Future<$5.DeleteCommentResponse> deleteComment(
-      $pb.ServerContext ctx, $5.DeleteCommentRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -82,16 +72,6 @@ abstract class AssetServiceBase extends $pb.GeneratedService {
         return $5.AttachAssetRequest();
       case 'DetachAsset':
         return $5.DetachAssetRequest();
-      case 'CreateComment':
-        return $5.CreateCommentRequest();
-      case 'UpdateComment':
-        return $5.UpdateCommentRequest();
-      case 'GetComment':
-        return $5.GetCommentRequest();
-      case 'ListComments':
-        return $5.ListCommentsRequest();
-      case 'DeleteComment':
-        return $5.DeleteCommentRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -127,16 +107,6 @@ abstract class AssetServiceBase extends $pb.GeneratedService {
         return attachAsset(ctx, request as $5.AttachAssetRequest);
       case 'DetachAsset':
         return detachAsset(ctx, request as $5.DetachAssetRequest);
-      case 'CreateComment':
-        return createComment(ctx, request as $5.CreateCommentRequest);
-      case 'UpdateComment':
-        return updateComment(ctx, request as $5.UpdateCommentRequest);
-      case 'GetComment':
-        return getComment(ctx, request as $5.GetCommentRequest);
-      case 'ListComments':
-        return listComments(ctx, request as $5.ListCommentsRequest);
-      case 'DeleteComment':
-        return deleteComment(ctx, request as $5.DeleteCommentRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

@@ -7,6 +7,7 @@ import 'package:connectrpc/protocol/connect.dart' as connect_protocol;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../generated/mediatag/asset/v1/asset.connect.client.dart';
+import '../generated/mediatag/comment/v1/comment.connect.client.dart';
 import '../generated/mediatag/auth/v1/auth.connect.client.dart';
 import '../generated/mediatag/auth/v1/auth.connect.spec.dart' as auth_spec;
 import '../generated/mediatag/compose/v1/compose.connect.client.dart';
@@ -30,6 +31,7 @@ class MediaTagDataSource {
     accountService = AccountServiceClient(transport);
     workService = WorkServiceClient(transport);
     assetService = AssetServiceClient(transport);
+    commentService = CommentServiceClient(transport);
     reportService = ReportServiceClient(transport);
     composeService = MediaComposeServiceClient(transport);
     labelService = LabelServiceClient(transport);
@@ -51,6 +53,7 @@ class MediaTagDataSource {
   late final AccountServiceClient accountService;
   late final WorkServiceClient workService;
   late final AssetServiceClient assetService;
+  late final CommentServiceClient commentService;
   late final ReportServiceClient reportService;
   late final MediaComposeServiceClient composeService;
   late final LabelServiceClient labelService;

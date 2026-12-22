@@ -345,7 +345,6 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     try {
       await _createScreenCommentUseCase.execute(
         body: trimmed,
-        startedAt: DateTime.now(),
         parentCommentId: parentCommentId,
         labelValueId: labelValueId,
         authorAccountId: authorAccountId,
@@ -427,7 +426,7 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final mask = <String>[
-        if (!isAutoOrigin) 'body',
+        if (!isAutoOrigin) 'notes',
         if (labelValueId != null) 'label_value_id',
         if (authorAccountId != null) 'author_account_id',
       ];

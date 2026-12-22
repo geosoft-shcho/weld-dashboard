@@ -12,93 +12,107 @@ import 'package:weld_dashboard/src/domain/repositories/trace_repository.dart';
 import 'package:weld_dashboard/src/domain/use_cases/upload_asset_queue_use_case.dart';
 
 void main() {
-  test('retryPostprocess calls RetryPostprocess then GetRun until succeeded', () async {
-    final upload = _FakeUploadRepository(runId: '91');
-    final tools = _FakeToolRunRepository(
-      snapshots: [
-        const ToolRunSnapshot(
-          runId: '91',
-          toolId: '9',
-          status: ToolRunStatus.queued,
-          errorMessage: '',
-        ),
-        const ToolRunSnapshot(
-          runId: '91',
-          toolId: '9',
-          status: ToolRunStatus.running,
-          errorMessage: '',
-          progressPercent: 40,
-        ),
-        const ToolRunSnapshot(
-          runId: '91',
-          toolId: '9',
-          status: ToolRunStatus.succeeded,
-          errorMessage: '',
-          progressPercent: 100,
-        ),
-      ],
-    );
-    final useCase = UploadAssetQueueUseCase(upload, tools, _FakeTraceRepository());
-    final updates = <AssetUploadItemStatus>[];
+  test(
+    'retryPostprocess calls RetryPostprocess then GetRun until succeeded',
+    () async {
+      final upload = _FakeUploadRepository(runId: '91');
+      final tools = _FakeToolRunRepository(
+        snapshots: [
+          const ToolRunSnapshot(
+            runId: '91',
+            toolId: '9',
+            status: ToolRunStatus.queued,
+            errorMessage: '',
+          ),
+          const ToolRunSnapshot(
+            runId: '91',
+            toolId: '9',
+            status: ToolRunStatus.running,
+            errorMessage: '',
+            progressPercent: 40,
+          ),
+          const ToolRunSnapshot(
+            runId: '91',
+            toolId: '9',
+            status: ToolRunStatus.succeeded,
+            errorMessage: '',
+            progressPercent: 100,
+          ),
+        ],
+      );
+      final useCase = UploadAssetQueueUseCase(
+        upload,
+        tools,
+        _FakeTraceRepository(),
+      );
+      final updates = <AssetUploadItemStatus>[];
 
-    final result = await useCase.retryPostprocess(
-      assetId: '128',
-      base: const AssetUploadQueueItem(
-        localId: 'row-1',
-        fileName: 'take.webm',
-        status: AssetUploadItemStatus.postprocessFailed,
-        message: '이전 실패',
-        result: AssetUploadResult(
-          assetId: '128',
+      final result = await useCase.retryPostprocess(
+        assetId: '128',
+        base: const AssetUploadQueueItem(
+          localId: 'row-1',
           fileName: 'take.webm',
-          runId: '77',
+          status: AssetUploadItemStatus.postprocessFailed,
+          message: '이전 실패',
+          result: AssetUploadResult(
+            assetId: '128',
+            fileName: 'take.webm',
+            runId: '77',
+          ),
         ),
-      ),
-      onItemUpdated: (item) => updates.add(item.status),
-    );
+        onItemUpdated: (item) => updates.add(item.status),
+      );
 
-    expect(upload.retryAssetIds, ['128']);
-    expect(tools.getRunIds, ['91', '91', '91']);
-    expect(updates, [
-      AssetUploadItemStatus.postprocessQueued,
-      AssetUploadItemStatus.postprocessQueued,
-      AssetUploadItemStatus.postprocessRunning,
-      AssetUploadItemStatus.completed,
-    ]);
-    expect(result.status, AssetUploadItemStatus.completed);
-    expect(result.result?.runId, '91');
-    expect(result.message, isEmpty);
-  });
+      expect(upload.retryAssetIds, ['128']);
+      expect(tools.getRunIds, ['91', '91', '91']);
+      expect(updates, [
+        AssetUploadItemStatus.postprocessQueued,
+        AssetUploadItemStatus.postprocessQueued,
+        AssetUploadItemStatus.postprocessRunning,
+        AssetUploadItemStatus.completed,
+      ]);
+      expect(result.status, AssetUploadItemStatus.completed);
+      expect(result.result?.runId, '91');
+      expect(result.message, isEmpty);
+    },
+  );
 
-  test('retryPostprocess failure stays postprocessFailed with message', () async {
-    final upload = _FakeUploadRepository(
-      error: const AssetUploadException('다시 걸 수 없음'),
-    );
-    final tools = _FakeToolRunRepository(snapshots: const []);
-    final useCase = UploadAssetQueueUseCase(upload, tools, _FakeTraceRepository());
-    final updates = <AssetUploadQueueItem>[];
+  test(
+    'retryPostprocess failure stays postprocessFailed with message',
+    () async {
+      final upload = _FakeUploadRepository(
+        error: const AssetUploadException('다시 걸 수 없음'),
+      );
+      final tools = _FakeToolRunRepository(snapshots: const []);
+      final useCase = UploadAssetQueueUseCase(
+        upload,
+        tools,
+        _FakeTraceRepository(),
+      );
+      final updates = <AssetUploadQueueItem>[];
 
-    final result = await useCase.retryPostprocess(
-      assetId: '128',
-      base: const AssetUploadQueueItem(
-        localId: 'row-1',
-        fileName: 'take.webm',
-        status: AssetUploadItemStatus.postprocessFailed,
-        result: AssetUploadResult(
-          assetId: '128',
+      final result = await useCase.retryPostprocess(
+        assetId: '128',
+        base: const AssetUploadQueueItem(
+          localId: 'row-1',
           fileName: 'take.webm',
-          runId: '77',
+          status: AssetUploadItemStatus.postprocessFailed,
+          result: AssetUploadResult(
+            assetId: '128',
+            fileName: 'take.webm',
+            runId: '77',
+          ),
         ),
-      ),
-      onItemUpdated: updates.add,
-    );
+        onItemUpdated: updates.add,
+      );
 
-    expect(upload.retryAssetIds, ['128']);
-    expect(tools.getRunIds, isEmpty);
-    expect(result.status, AssetUploadItemStatus.postprocessFailed);
-    expect(result.message, contains('다시 걸 수 없음'));
-    expect(updates.single.status, AssetUploadItemStatus.postprocessFailed);
-  });
+      expect(upload.retryAssetIds, ['128']);
+      expect(tools.getRunIds, isEmpty);
+      expect(result.status, AssetUploadItemStatus.postprocessFailed);
+      expect(result.message, contains('다시 걸 수 없음'));
+      expect(updates.single.status, AssetUploadItemStatus.postprocessFailed);
+    },
+  );
 }
 
 class _FakeUploadRepository implements AssetUploadRepository {
@@ -132,7 +146,6 @@ class _FakeUploadRepository implements AssetUploadRepository {
   Future<AssetPickResult> pickFiles() {
     throw UnimplementedError();
   }
-
 
   @override
   Future<List<UploadDataType>> listDataTypes({bool includeInactive = false}) {
@@ -206,7 +219,7 @@ class _FakeUploadRepository implements AssetUploadRepository {
     String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
-    required DateTime startedAt,
+    DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
     List<ScreenCommentNote> notes = const [],
@@ -231,7 +244,6 @@ class _FakeUploadRepository implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -252,7 +264,6 @@ class _FakeUploadRepository implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],

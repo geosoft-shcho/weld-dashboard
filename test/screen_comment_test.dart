@@ -55,10 +55,9 @@ AssetUploadBatchResult _recordingBatch({String screenCommentBody = ''}) {
 void main() {
   test('create allows body-only comment without audio', () async {
     final upload = _CommentUpload();
-    final created = await CreateScreenCommentUseCase(upload).execute(
-      body: '글만',
-      startedAt: DateTime.utc(2026, 11, 27),
-    );
+    final created = await CreateScreenCommentUseCase(
+      upload,
+    ).execute(body: '글만', startedAt: DateTime.utc(2026, 11, 27));
     expect(created.commentId, '1');
     expect(upload.createdAudioAssetId, '');
     expect(upload.createdBody, '글만');
@@ -76,12 +75,143 @@ void main() {
     expect(upload.createdTargets, targets);
   });
 
+  test('create adds pass target on pass screen', () async {
+    final upload = _CommentUpload();
+    await CreateScreenCommentUseCase(upload).execute(
+      jobId: '10',
+      passId: '20',
+      body: '패스 코멘트',
+      startedAt: DateTime.utc(2026, 12, 22),
+    );
+    expect(upload.createdTargets, hasLength(1));
+    expect(upload.createdTargets.single.kind, ScreenCommentTargetKind.passId);
+    expect(upload.createdTargets.single.passId, '20');
+  });
+
+  test('create adds job target when only jobId is set', () async {
+    final upload = _CommentUpload();
+    await CreateScreenCommentUseCase(upload).execute(
+      jobId: '10',
+      body: '작업 코멘트',
+      startedAt: DateTime.utc(2026, 12, 22),
+    );
+    expect(upload.createdTargets, hasLength(1));
+    expect(upload.createdTargets.single.kind, ScreenCommentTargetKind.job);
+    expect(upload.createdTargets.single.jobId, '10');
+  });
+
+  test('create allows body-only comment without startedAt', () async {
+    final upload = _CommentUpload();
+    await CreateScreenCommentUseCase(upload).execute(body: '글만');
+    expect(upload.createdStartedAt, isNull);
+    expect(upload.createdBody, '글만');
+  });
+
+  test('create keeps three or more targets', () async {
+    final upload = _CommentUpload();
+    final targets = [
+      ScreenCommentTarget.clipWhole(clipId: '1'),
+      ScreenCommentTarget.clipWhole(clipId: '2'),
+      ScreenCommentTarget.clipWhole(clipId: '3'),
+    ];
+    await CreateScreenCommentUseCase(
+      upload,
+    ).execute(body: '대상 셋', targets: targets);
+    expect(upload.createdTargets, hasLength(3));
+    expect(upload.createdTargets.map((target) => target.clipId), [
+      '1',
+      '2',
+      '3',
+    ]);
+  });
+
+  test('create rejects duplicate targets', () async {
+    final upload = _CommentUpload();
+    expect(
+      () => CreateScreenCommentUseCase(upload).execute(
+        body: '중복',
+        targets: [
+          ScreenCommentTarget.clipWhole(clipId: '1'),
+          ScreenCommentTarget.clipWhole(clipId: '1'),
+        ],
+      ),
+      throwsA(isA<AssetUploadException>()),
+    );
+    expect(upload.createCount, 0);
+  });
+
+  test(
+    'create keeps two clipRange boxes that differ only by locator',
+    () async {
+      final upload = _CommentUpload();
+      final first = ScreenCommentTarget.clipRangePoint(
+        clipId: '501',
+        timelineStartNs: 7500000000,
+        locator: const {'x': 0.1, 'y': 0.2, 'width': 0.3, 'height': 0.4},
+      );
+      final second = ScreenCommentTarget.clipRangePoint(
+        clipId: '501',
+        timelineStartNs: 7500000000,
+        locator: const {'x': 0.5, 'y': 0.5, 'width': 0.2, 'height': 0.2},
+      );
+      expect(first.sameAs(second), isFalse);
+      await CreateScreenCommentUseCase(upload).execute(
+        body: '박스 둘',
+        startedAt: DateTime.utc(2026, 12, 22),
+        targets: [first, second],
+      );
+      expect(upload.createdTargets, hasLength(2));
+      expect(upload.createdTargets[0].locator['x'], 0.1);
+      expect(upload.createdTargets[1].locator['x'], 0.5);
+    },
+  );
+
+  test('create comment target does not send jobId on the target', () async {
+    final upload = _CommentUpload();
+    await CreateScreenCommentUseCase(upload).execute(
+      body: '가리킴',
+      labelValueId: '9',
+      targets: const [
+        ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.commentId,
+          commentId: '77',
+        ),
+      ],
+    );
+    expect(upload.createdTargets, hasLength(1));
+    expect(
+      upload.createdTargets.single.kind,
+      ScreenCommentTargetKind.commentId,
+    );
+    expect(upload.createdTargets.single.commentId, '77');
+    expect(upload.createdTargets.single.jobId, isEmpty);
+    expect(upload.createdLabelValueId, '9');
+    expect(upload.createdParentCommentId, isEmpty);
+  });
+
+  test('reply cannot include comment targets', () async {
+    final upload = _CommentUpload();
+    expect(
+      () => CreateScreenCommentUseCase(upload).execute(
+        body: '답글',
+        parentCommentId: '1',
+        targets: const [
+          ScreenCommentTarget(
+            kind: ScreenCommentTargetKind.commentId,
+            commentId: '2',
+          ),
+        ],
+      ),
+      throwsA(isA<AssetUploadException>()),
+    );
+    expect(upload.createCount, 0);
+  });
+
   test('list allows multiple filter keys as AND', () async {
     final upload = _CommentUpload();
-    final comments = await ListScreenCommentsUseCase(upload).execute(
-      jobId: '1',
-      assetId: '2',
-    );
+    final comments = await ListScreenCommentsUseCase(
+      upload,
+    ).execute(jobId: '1', assetId: '2');
     expect(comments, upload.stored);
   });
 
@@ -152,41 +282,40 @@ void main() {
     );
     expect(comment.labelPathDisplay, '상황 > 이상 유형 > 특이사항 없음');
     expect(comment.labelPathLeaf, '특이사항 없음');
-    const empty = ScreenComment(
-      commentId: '2',
-      body: '',
-      sttLabel: '없음',
-    );
+    const empty = ScreenComment(commentId: '2', body: '', sttLabel: '없음');
     expect(empty.labelPathDisplay, '');
     expect(empty.labelPathLeaf, '');
   });
 
-  test('displayBody falls back to auto note, then label leaf, when body is empty', () {
-    const autoNote = ScreenComment(
-      commentId: '318',
-      body: '',
-      sttLabel: '없음',
-      notes: [ScreenCommentNote(text: ' 아크 안정 ', source: 'auto')],
-      labelPath: ['상황', '이상 유형', '특이사항 없음'],
-    );
-    expect(autoNote.displayBody, '아크 안정');
-    const withBody = ScreenComment(
-      commentId: '1',
-      body: '본문',
-      sttLabel: '없음',
-      notes: [ScreenCommentNote(text: '자동', source: 'auto')],
-    );
-    expect(withBody.displayBody, '본문');
-    const labelOnly = ScreenComment(
-      commentId: '2',
-      body: '',
-      sttLabel: '없음',
-      labelPath: ['상황', '특이사항 없음'],
-    );
-    expect(labelOnly.displayBody, '특이사항 없음');
-    const empty = ScreenComment(commentId: '3', body: '', sttLabel: '없음');
-    expect(empty.displayBody, '코멘트 없음');
-  });
+  test(
+    'displayBody falls back to auto note, then label leaf, when body is empty',
+    () {
+      const autoNote = ScreenComment(
+        commentId: '318',
+        body: '',
+        sttLabel: '없음',
+        notes: [ScreenCommentNote(text: ' 아크 안정 ', source: 'auto')],
+        labelPath: ['상황', '이상 유형', '특이사항 없음'],
+      );
+      expect(autoNote.displayBody, '아크 안정');
+      const withBody = ScreenComment(
+        commentId: '1',
+        body: '본문',
+        sttLabel: '없음',
+        notes: [ScreenCommentNote(text: '자동', source: 'auto')],
+      );
+      expect(withBody.displayBody, '본문');
+      const labelOnly = ScreenComment(
+        commentId: '2',
+        body: '',
+        sttLabel: '없음',
+        labelPath: ['상황', '특이사항 없음'],
+      );
+      expect(labelOnly.displayBody, '특이사항 없음');
+      const empty = ScreenComment(commentId: '3', body: '', sttLabel: '없음');
+      expect(empty.displayBody, '코멘트 없음');
+    },
+  );
 
   test('displayTitle prefers label path, then written first line, then id', () {
     const autoWithLabel = ScreenComment(
@@ -276,53 +405,52 @@ void main() {
     expect(rangeOnly.playheadNs, 15000000000);
   });
 
-  test('comment board marks keep range points for ruler flags and skip without range', () {
-    final marks = commentBoardMarksFromComments(const [
-      ScreenComment(
-        commentId: '10',
-        body: '점',
-        sttLabel: '없음',
-        playClipId: '18664',
-        playheadNs: 5000000000,
-        createdByDisplayName: 'admin',
-        origin: ScreenCommentOrigin.manual,
-      ),
-      ScreenComment(
-        commentId: '11',
-        body: '범위 없음',
-        sttLabel: '없음',
-      ),
-      ScreenComment(
-        commentId: '12',
-        body: 'AI',
-        sttLabel: '없음',
-        playClipId: '18664',
-        playheadNs: 6000000000,
-        origin: ScreenCommentOrigin.auto,
-      ),
-      ScreenComment(
-        commentId: '13',
-        body: 'AI 수정',
-        sttLabel: '없음',
-        playClipId: '18664',
-        playheadNs: 7000000000,
-        origin: ScreenCommentOrigin.auto,
-        updatedByAccountId: 9,
-      ),
-    ]);
-    expect(marks, hasLength(3));
-    expect(marks[0].commentId, '10');
-    expect(marks[0].clipId, '18664');
-    expect(marks[0].startSeconds, 5);
-    expect(marks[0].endSeconds, 5);
-    expect(marks[0].hasRange, isFalse);
-    expect(marks[0].originDisplayLabel, '사람');
-    expect(marks[0].tooltipText, contains('코멘트 10'));
-    expect(marks[0].tooltipText, contains('클립 18664'));
-    expect(marks[0].tooltipText, contains('작성자 admin'));
-    expect(marks[1].originDisplayLabel, 'AI');
-    expect(marks[2].originDisplayLabel, 'AI · 사람 수정');
-  });
+  test(
+    'comment board marks keep range points for ruler flags and skip without range',
+    () {
+      final marks = commentBoardMarksFromComments(const [
+        ScreenComment(
+          commentId: '10',
+          body: '점',
+          sttLabel: '없음',
+          playClipId: '18664',
+          playheadNs: 5000000000,
+          createdByDisplayName: 'admin',
+          origin: ScreenCommentOrigin.manual,
+        ),
+        ScreenComment(commentId: '11', body: '범위 없음', sttLabel: '없음'),
+        ScreenComment(
+          commentId: '12',
+          body: 'AI',
+          sttLabel: '없음',
+          playClipId: '18664',
+          playheadNs: 6000000000,
+          origin: ScreenCommentOrigin.auto,
+        ),
+        ScreenComment(
+          commentId: '13',
+          body: 'AI 수정',
+          sttLabel: '없음',
+          playClipId: '18664',
+          playheadNs: 7000000000,
+          origin: ScreenCommentOrigin.auto,
+          updatedByAccountId: 9,
+        ),
+      ]);
+      expect(marks, hasLength(3));
+      expect(marks[0].commentId, '10');
+      expect(marks[0].clipId, '18664');
+      expect(marks[0].startSeconds, 5);
+      expect(marks[0].endSeconds, 5);
+      expect(marks[0].hasRange, isFalse);
+      expect(marks[0].originDisplayLabel, '사람');
+      expect(marks[0].tooltipText, contains('코멘트 10'));
+      expect(marks[0].tooltipText, contains('클립 18664'));
+      expect(marks[0].tooltipText, contains('작성자 admin'));
+      expect(marks[1].originDisplayLabel, 'AI');
+      expect(marks[2].originDisplayLabel, 'AI · 사람 수정');
+    },
+  );
 
   test('comment board marks emit one mark per placement with range', () {
     final marks = commentBoardMarksFromComments(const [
@@ -364,54 +492,64 @@ void main() {
     expect(marks[1].hasRange, isFalse);
   });
 
-  test('comment board marks drop duplicate placements for same comment range', () {
-    final marks = commentBoardMarksFromComments(const [
-      ScreenComment(
-        commentId: '318',
-        body: '',
-        sttLabel: '없음',
-        placements: [
-          ScreenCommentPlacement(
-            clipId: '19290',
-            trackId: '5974',
-            timelineStartNs: 82162000000,
-            timelineEndNs: 92433000000,
-          ),
-          ScreenCommentPlacement(
-            clipId: '19290',
-            trackId: '5974',
-            timelineStartNs: 82162000000,
-            timelineEndNs: 92433000000,
-          ),
-        ],
-      ),
-    ]);
-    expect(marks, hasLength(1));
-    expect(marks.single.commentId, '318');
-    expect(marks.single.clipId, '19290');
-  });
+  test(
+    'comment board marks drop duplicate placements for same comment range',
+    () {
+      final marks = commentBoardMarksFromComments(const [
+        ScreenComment(
+          commentId: '318',
+          body: '',
+          sttLabel: '없음',
+          placements: [
+            ScreenCommentPlacement(
+              clipId: '19290',
+              trackId: '5974',
+              timelineStartNs: 82162000000,
+              timelineEndNs: 92433000000,
+            ),
+            ScreenCommentPlacement(
+              clipId: '19290',
+              trackId: '5974',
+              timelineStartNs: 82162000000,
+              timelineEndNs: 92433000000,
+            ),
+          ],
+        ),
+      ]);
+      expect(marks, hasLength(1));
+      expect(marks.single.commentId, '318');
+      expect(marks.single.clipId, '19290');
+    },
+  );
 
-  test('comment board mark tooltip uses empty body and omits empty clip author', () {
-    expect(
-      commentBoardMarkTooltipText(body: '  ', startSeconds: 65, commentId: '9'),
-      '라벨 라벨 없음\n코멘트 9\n시각 00:01:05',
-    );
-    expect(
-      commentBoardMarkTooltipText(
-        body: '구간',
-        startSeconds: 82,
-        endSeconds: 92,
-        clipId: '19290',
-        commentId: '318',
-        labelText: '상황 › 특이사항 없음',
-      ),
-      '라벨 상황 › 특이사항 없음\n'
-      '코멘트 318\n'
-      '구간 00:01:22 ~ 00:01:32\n'
-      '클립 19290\n'
-      '내용 구간',
-    );
-  });
+  test(
+    'comment board mark tooltip uses empty body and omits empty clip author',
+    () {
+      expect(
+        commentBoardMarkTooltipText(
+          body: '  ',
+          startSeconds: 65,
+          commentId: '9',
+        ),
+        '라벨 라벨 없음\n코멘트 9\n시각 00:01:05',
+      );
+      expect(
+        commentBoardMarkTooltipText(
+          body: '구간',
+          startSeconds: 82,
+          endSeconds: 92,
+          clipId: '19290',
+          commentId: '318',
+          labelText: '상황 › 특이사항 없음',
+        ),
+        '라벨 상황 › 특이사항 없음\n'
+        '코멘트 318\n'
+        '구간 00:01:22 ~ 00:01:32\n'
+        '클립 19290\n'
+        '내용 구간',
+      );
+    },
+  );
 
   test('identical clip ranges collapse to one draw group', () {
     final groups = groupCommentBoardMarksForClip(
@@ -475,10 +613,7 @@ void main() {
       groups[0].tooltipRowsForSelection('b').map((row) => row.label),
       isNot(contains('건수')),
     );
-    expect(
-      groups[0].tooltipRowsForSelection('b').first.value,
-      '라벨B',
-    );
+    expect(groups[0].tooltipRowsForSelection('b').first.value, '라벨B');
     expect(groups[1].count, 1);
     expect(groups[1].primary.startSeconds, 10);
   });
@@ -513,10 +648,7 @@ void main() {
       clipLaneById: const {'19290': 0, 'other': 1},
       marks: marks,
     );
-    expect(extras, [
-      COMMENT_BOARD_MARK_STACK_STEP,
-      0,
-    ]);
+    expect(extras, [COMMENT_BOARD_MARK_STACK_STEP, 0]);
   });
 
   test('timeseries chart marks map clip-relative ms and skip other clips', () {
@@ -1213,16 +1345,12 @@ void main() {
     () async {
       final upload = _CommentUpload()
         ..pagedItemsByToken[''] = const LookupPage<ScreenComment>(
-          items: [
-            ScreenComment(commentId: '1', body: '첫 번째', sttLabel: '없음'),
-          ],
+          items: [ScreenComment(commentId: '1', body: '첫 번째', sttLabel: '없음')],
           nextPageToken: '50',
           totalCount: 2,
         )
         ..pagedItemsByToken['50'] = const LookupPage<ScreenComment>(
-          items: [
-            ScreenComment(commentId: '2', body: '두 번째', sttLabel: '없음'),
-          ],
+          items: [ScreenComment(commentId: '2', body: '두 번째', sttLabel: '없음')],
           nextPageToken: '',
           totalCount: 2,
         );
@@ -1260,6 +1388,8 @@ class _CommentUpload implements AssetUploadRepository {
   String createdJobId = '';
   String createdParentCommentId = '';
   String createdPassId = '';
+  String createdLabelValueId = '';
+  DateTime? createdStartedAt;
   String updatedCommentId = '';
   String updatedBody = '';
   String deletedCommentId = '';
@@ -1275,7 +1405,7 @@ class _CommentUpload implements AssetUploadRepository {
     String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
-    required DateTime startedAt,
+    DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
     List<ScreenCommentNote> notes = const [],
@@ -1292,7 +1422,16 @@ class _CommentUpload implements AssetUploadRepository {
     createdPassId = passId;
     createdContext = context;
     createdTargets = targets;
-    return const ScreenComment(commentId: '1', body: '설명', sttLabel: '처리 중');
+    createdLabelValueId = labelValueId;
+    createdStartedAt = startedAt;
+    return ScreenComment(
+      commentId: '1',
+      body: body,
+      sttLabel: '처리 중',
+      targets: targets,
+      startedAt: startedAt,
+      labelValueId: labelValueId,
+    );
   }
 
   @override
@@ -1316,7 +1455,6 @@ class _CommentUpload implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -1335,7 +1473,6 @@ class _CommentUpload implements AssetUploadRepository {
       onTimeline: onTimeline,
       includePlacements: includePlacements,
       includePending: includePending,
-      relationsOnly: relationsOnly,
       assetStartNs: assetStartNs,
       assetEndNs: assetEndNs,
     );
@@ -1362,7 +1499,6 @@ class _CommentUpload implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -1436,7 +1572,6 @@ class _CommentUpload implements AssetUploadRepository {
 
   @override
   Future<AssetPickResult> pickFiles() => throw UnimplementedError();
-
 
   @override
   Future<List<UploadDataType>> listDataTypes({bool includeInactive = false}) {

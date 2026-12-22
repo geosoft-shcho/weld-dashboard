@@ -793,10 +793,7 @@ class _MetaItem extends StatelessWidget {
 }
 
 class _TargetRow extends StatelessWidget {
-  const _TargetRow({
-    required this.target,
-    this.fallbackJobId = '',
-  });
+  const _TargetRow({required this.target, this.fallbackJobId = ''});
 
   final ScreenCommentTarget target;
   final String fallbackJobId;
@@ -809,11 +806,13 @@ class _TargetRow extends StatelessWidget {
       if (target.assetId.isNotEmpty) '파일 ${target.assetId}',
       if (target.clipId.isNotEmpty) '클립 ${target.clipId}',
       if (target.passId.isNotEmpty) '패스 ${target.passId}',
+      if (target.commentId.isNotEmpty) '코멘트 ${target.commentId}',
       if (target.startNs != null) _formatRange(target.startNs!, target.endNs),
       if (target.locator.isNotEmpty) _formatLocator(target.locator),
     ];
     final coordinator = context.read<AppCoordinator>();
-    final canOpenClip = target.clipId.isNotEmpty &&
+    final canOpenClip =
+        target.clipId.isNotEmpty &&
         coordinator.canAccessVideoMultimodal &&
         (target.jobId.isNotEmpty || fallbackJobId.isNotEmpty);
     return DecoratedBox(
@@ -835,9 +834,8 @@ class _TargetRow extends StatelessWidget {
             if (target.assetId.isNotEmpty) ...[
               const SizedBox(width: 8),
               Button(
-                onPressed: () => coordinator.didTapOpenAssetDetail(
-                  target.assetId,
-                ),
+                onPressed: () =>
+                    coordinator.didTapOpenAssetDetail(target.assetId),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -894,6 +892,8 @@ String _targetKindLabel(ScreenCommentTargetKind kind) {
       return '작업';
     case ScreenCommentTargetKind.passId:
       return '패스';
+    case ScreenCommentTargetKind.commentId:
+      return '코멘트';
   }
 }
 

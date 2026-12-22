@@ -997,7 +997,7 @@ class _RecordingCommentRepository implements AssetUploadRepository {
     String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
-    required DateTime startedAt,
+    DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
     List<ScreenCommentNote> notes = const [],
@@ -1448,8 +1448,7 @@ class _IdleLabelRepository implements LabelRepository {
     String query = '',
     int pageSize = 50,
     String pageToken = '',
-  }) async =>
-      const LookupPage<LabelNode>(items: [], nextPageToken: '');
+  }) async => const LookupPage<LabelNode>(items: [], nextPageToken: '');
 
   @override
   Future<LabelNode> createValue({

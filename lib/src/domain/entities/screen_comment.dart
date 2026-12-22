@@ -18,18 +18,21 @@ enum ScreenCommentTargetKind {
   clipRange,
   job,
   passId,
+  commentId,
 }
 
 /// Create/List에서 쓰는 코멘트 대상 한 줄.
 class ScreenCommentTarget {
   const ScreenCommentTarget({
     required this.kind,
+    this.targetId = '',
     this.jobId = '',
     this.assetId = '',
     this.startNs,
     this.endNs,
     this.locator = const <String, Object?>{},
     this.clipId = '',
+    this.commentId = '',
     this.inspectionTable = '',
     this.inspectionRowId = '',
     this.passId = '',
@@ -75,16 +78,65 @@ class ScreenCommentTarget {
   }
 
   final ScreenCommentTargetKind kind;
+  final String targetId;
   final String jobId;
   final String assetId;
   final int? startNs;
   final int? endNs;
   final Map<String, Object?> locator;
   final String clipId;
+  final String commentId;
   final String inspectionTable;
   final String inspectionRowId;
   final String passId;
   final bool jobWhole;
+
+  bool sameAs(ScreenCommentTarget other) {
+    if (kind != other.kind) {
+      return false;
+    }
+    switch (kind) {
+      case ScreenCommentTargetKind.asset:
+        return assetId == other.assetId &&
+            startNs == other.startNs &&
+            endNs == other.endNs &&
+            _sameBoxLocator(locator, other.locator);
+      case ScreenCommentTargetKind.timeline:
+        return jobId == other.jobId &&
+            startNs == other.startNs &&
+            endNs == other.endNs;
+      case ScreenCommentTargetKind.clipId:
+        return clipId == other.clipId;
+      case ScreenCommentTargetKind.inspection:
+        return inspectionTable == other.inspectionTable &&
+            inspectionRowId == other.inspectionRowId;
+      case ScreenCommentTargetKind.clipRange:
+        return clipId == other.clipId &&
+            startNs == other.startNs &&
+            endNs == other.endNs &&
+            _sameBoxLocator(locator, other.locator);
+      case ScreenCommentTargetKind.job:
+        return jobId == other.jobId;
+      case ScreenCommentTargetKind.passId:
+        return passId == other.passId;
+      case ScreenCommentTargetKind.commentId:
+        return commentId == other.commentId;
+    }
+  }
+}
+
+bool _sameBoxLocator(Map<String, Object?> left, Map<String, Object?> right) {
+  return _locatorNumber(left['x']) == _locatorNumber(right['x']) &&
+      _locatorNumber(left['y']) == _locatorNumber(right['y']) &&
+      _locatorNumber(left['width']) == _locatorNumber(right['width']) &&
+      _locatorNumber(left['height']) == _locatorNumber(right['height']);
+}
+
+double? _locatorNumber(Object? value) {
+  if (value is num) {
+    return value.toDouble();
+  }
+  return null;
 }
 
 class ScreenCommentNote {
@@ -407,6 +459,7 @@ String screenCommentSttLabel(ScreenCommentSttKind kind) {
       case ScreenCommentTargetKind.inspection:
       case ScreenCommentTargetKind.job:
       case ScreenCommentTargetKind.passId:
+      case ScreenCommentTargetKind.commentId:
         break;
     }
   }

@@ -45,11 +45,44 @@ void main() {
     expect(repository.lastPostprocessStatusCode, 'failed');
   });
 
-  test('detail retryPostprocess calls Retry then GetRun then reloads', () async {
-    final upload = _FakeUploadRepository();
-    final tools = _FakeToolRunRepository();
-    final assets = _FakeAssetLookupRepository()
-      ..asset = const AssetLookupRow(
+  test(
+    'detail retryPostprocess calls Retry then GetRun then reloads',
+    () async {
+      final upload = _FakeUploadRepository();
+      final tools = _FakeToolRunRepository();
+      final assets = _FakeAssetLookupRepository()
+        ..asset = const AssetLookupRow(
+          assetId: '23444',
+          kindCode: 'timeseries',
+          fileName: 'fail_postprocess_rpm.csv',
+          equipmentId: '',
+          sizeBytes: 87,
+          durationNs: null,
+          isDerived: false,
+          isAttached: false,
+          postprocess: AssetPostprocessSummary(
+            runId: '1365',
+            statusCode: 'failed',
+            errorMessage: '숫자가 아님',
+          ),
+        );
+      final viewModel = AssetLookupDetailViewModel(
+        assetId: '23444',
+        getAssetLookupUseCase: GetAssetLookupUseCase(assets),
+        listJobsUseCase: ListJobsUseCase(_EmptyWorkHistoryRepository()),
+        listEquipmentLookupUseCase: ListEquipmentLookupUseCase(
+          _EmptyEquipmentRepository(),
+        ),
+        updateAssetUseCase: UpdateAssetUseCase(assets),
+        deleteAssetUseCase: DeleteAssetUseCase(assets),
+        retryAssetPostprocessUseCase: RetryAssetPostprocessUseCase(upload),
+        toolRunUseCase: ToolRunUseCase(tools),
+      );
+
+      await viewModel.load();
+      expect(viewModel.asset?.postprocess.isFailed, isTrue);
+
+      assets.asset = const AssetLookupRow(
         assetId: '23444',
         kindCode: 'timeseries',
         fileName: 'fail_postprocess_rpm.csv',
@@ -59,68 +92,66 @@ void main() {
         isDerived: false,
         isAttached: false,
         postprocess: AssetPostprocessSummary(
-          runId: '1365',
+          runId: '1371',
           statusCode: 'failed',
           errorMessage: '숫자가 아님',
         ),
       );
-    final viewModel = AssetLookupDetailViewModel(
-      assetId: '23444',
-      getAssetLookupUseCase: GetAssetLookupUseCase(assets),
-      listJobsUseCase: ListJobsUseCase(
-        _EmptyWorkHistoryRepository(),
-      ),
-      listEquipmentLookupUseCase: ListEquipmentLookupUseCase(
-        _EmptyEquipmentRepository(),
-      ),
-      updateAssetUseCase: UpdateAssetUseCase(assets),
-      deleteAssetUseCase: DeleteAssetUseCase(assets),
-      retryAssetPostprocessUseCase: RetryAssetPostprocessUseCase(upload),
-      toolRunUseCase: ToolRunUseCase(tools),
-    );
 
-    await viewModel.load();
-    expect(viewModel.asset?.postprocess.isFailed, isTrue);
+      final notice = await viewModel.retryPostprocess();
 
-    assets.asset = const AssetLookupRow(
-      assetId: '23444',
-      kindCode: 'timeseries',
-      fileName: 'fail_postprocess_rpm.csv',
-      equipmentId: '',
-      sizeBytes: 87,
-      durationNs: null,
-      isDerived: false,
-      isAttached: false,
-      postprocess: AssetPostprocessSummary(
-        runId: '1371',
-        statusCode: 'failed',
-        errorMessage: '숫자가 아님',
-      ),
-    );
+      expect(upload.retryAssetIds, ['23444']);
+      expect(tools.getRunIds, ['1371']);
+      expect(viewModel.asset?.postprocess.runId, '1371');
+      expect(viewModel.isRetryingPostprocess, isFalse);
+      expect(notice, isNotNull);
+      expect(notice!.title, '후처리 실패');
+      expect(notice.severity, InfoBarSeverity.error);
+      expect(notice.message, contains('실행 1371'));
+      expect(notice.message, contains('GetRun'));
+      expect(notice.message, contains('재조회'));
+      expect(notice.message, contains('숫자가 아님'));
+    },
+  );
 
-    final notice = await viewModel.retryPostprocess();
-
-    expect(upload.retryAssetIds, ['23444']);
-    expect(tools.getRunIds, ['1371']);
-    expect(viewModel.asset?.postprocess.runId, '1371');
-    expect(viewModel.isRetryingPostprocess, isFalse);
-    expect(notice, isNotNull);
-    expect(notice!.title, '후처리 실패');
-    expect(notice.severity, InfoBarSeverity.error);
-    expect(notice.message, contains('실행 1371'));
-    expect(notice.message, contains('GetRun'));
-    expect(notice.message, contains('재조회'));
-    expect(notice.message, contains('숫자가 아님'));
-  });
-
-  test('detail retryPostprocess notice is success when GetRun succeeded', () async {
-    final upload = _FakeUploadRepository();
-    final tools = _FakeToolRunRepository(
-      status: ToolRunStatus.succeeded,
-      errorMessage: '',
-    );
-    final assets = _FakeAssetLookupRepository()
-      ..asset = const AssetLookupRow(
+  test(
+    'detail retryPostprocess notice is success when GetRun succeeded',
+    () async {
+      final upload = _FakeUploadRepository();
+      final tools = _FakeToolRunRepository(
+        status: ToolRunStatus.succeeded,
+        errorMessage: '',
+      );
+      final assets = _FakeAssetLookupRepository()
+        ..asset = const AssetLookupRow(
+          assetId: '1',
+          kindCode: 'video',
+          fileName: 'a.mp4',
+          equipmentId: '',
+          sizeBytes: 1,
+          durationNs: null,
+          isDerived: false,
+          isAttached: false,
+          postprocess: AssetPostprocessSummary(
+            runId: '10',
+            statusCode: 'failed',
+            errorMessage: '이전 실패',
+          ),
+        );
+      final viewModel = AssetLookupDetailViewModel(
+        assetId: '1',
+        getAssetLookupUseCase: GetAssetLookupUseCase(assets),
+        listJobsUseCase: ListJobsUseCase(_EmptyWorkHistoryRepository()),
+        listEquipmentLookupUseCase: ListEquipmentLookupUseCase(
+          _EmptyEquipmentRepository(),
+        ),
+        updateAssetUseCase: UpdateAssetUseCase(assets),
+        deleteAssetUseCase: DeleteAssetUseCase(assets),
+        retryAssetPostprocessUseCase: RetryAssetPostprocessUseCase(upload),
+        toolRunUseCase: ToolRunUseCase(tools),
+      );
+      await viewModel.load();
+      assets.asset = const AssetLookupRow(
         assetId: '1',
         kindCode: 'video',
         fileName: 'a.mp4',
@@ -130,49 +161,20 @@ void main() {
         isDerived: false,
         isAttached: false,
         postprocess: AssetPostprocessSummary(
-          runId: '10',
-          statusCode: 'failed',
-          errorMessage: '이전 실패',
+          runId: '1371',
+          statusCode: 'succeeded',
         ),
       );
-    final viewModel = AssetLookupDetailViewModel(
-      assetId: '1',
-      getAssetLookupUseCase: GetAssetLookupUseCase(assets),
-      listJobsUseCase: ListJobsUseCase(
-        _EmptyWorkHistoryRepository(),
-      ),
-      listEquipmentLookupUseCase: ListEquipmentLookupUseCase(
-        _EmptyEquipmentRepository(),
-      ),
-      updateAssetUseCase: UpdateAssetUseCase(assets),
-      deleteAssetUseCase: DeleteAssetUseCase(assets),
-      retryAssetPostprocessUseCase: RetryAssetPostprocessUseCase(upload),
-      toolRunUseCase: ToolRunUseCase(tools),
-    );
-    await viewModel.load();
-    assets.asset = const AssetLookupRow(
-      assetId: '1',
-      kindCode: 'video',
-      fileName: 'a.mp4',
-      equipmentId: '',
-      sizeBytes: 1,
-      durationNs: null,
-      isDerived: false,
-      isAttached: false,
-      postprocess: AssetPostprocessSummary(
-        runId: '1371',
-        statusCode: 'succeeded',
-      ),
-    );
 
-    final notice = await viewModel.retryPostprocess();
+      final notice = await viewModel.retryPostprocess();
 
-    expect(notice, isNotNull);
-    expect(notice!.title, '후처리 완료');
-    expect(notice.severity, InfoBarSeverity.success);
-    expect(notice.message, contains('실행 1371'));
-    expect(notice.message, contains('재조회 · 완료'));
-  });
+      expect(notice, isNotNull);
+      expect(notice!.title, '후처리 완료');
+      expect(notice.severity, InfoBarSeverity.success);
+      expect(notice.message, contains('실행 1371'));
+      expect(notice.message, contains('재조회 · 완료'));
+    },
+  );
 }
 
 class _RecordingAssetLookupRepository implements AssetLookupRepository {
@@ -220,8 +222,7 @@ class _RecordingAssetLookupRepository implements AssetLookupRepository {
     required String situation,
     DateTime? recordedAt,
     required List<String> changedFields,
-  }) async =>
-      '';
+  }) async => '';
 
   @override
   Future<String> readContent({required String url}) async => '';
@@ -271,8 +272,7 @@ class _FakeAssetLookupRepository implements AssetLookupRepository {
     required String situation,
     DateTime? recordedAt,
     required List<String> changedFields,
-  }) async =>
-      '';
+  }) async => '';
 
   @override
   Future<String> readContent({required String url}) async => '';
@@ -301,7 +301,6 @@ class _FakeUploadRepository implements AssetUploadRepository {
   Future<AssetPickResult> pickFiles() {
     throw UnimplementedError();
   }
-
 
   @override
   Future<List<UploadDataType>> listDataTypes({bool includeInactive = false}) {
@@ -375,7 +374,7 @@ class _FakeUploadRepository implements AssetUploadRepository {
     String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
-    required DateTime startedAt,
+    DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
     List<ScreenCommentNote> notes = const [],
@@ -400,7 +399,6 @@ class _FakeUploadRepository implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -421,7 +419,6 @@ class _FakeUploadRepository implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -524,11 +521,7 @@ class _EmptyWorkHistoryRepository implements WorkHistoryRepository {
     required int pageSize,
     required String pageToken,
   }) async {
-    return const WorkHistoryPage(
-      items: [],
-      totalCount: 0,
-      nextPageToken: '',
-    );
+    return const WorkHistoryPage(items: [], totalCount: 0, nextPageToken: '');
   }
 
   @override

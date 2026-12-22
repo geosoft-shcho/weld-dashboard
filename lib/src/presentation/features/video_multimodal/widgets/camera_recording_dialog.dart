@@ -162,7 +162,7 @@ class _CameraRecordingCard extends StatelessWidget {
         await locator<UpdateScreenCommentUseCase>().execute(
           commentId: commentId,
           body: unsavedDraft,
-          updateMask: const ['body'],
+          updateMask: const ['notes'],
         );
         session.markActiveCommentSaved();
       } catch (error) {

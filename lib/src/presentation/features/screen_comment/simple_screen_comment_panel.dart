@@ -446,9 +446,7 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                       '작성자 $author',
                       '수정자 $editor',
                       if (widget.comment.createdAt != null)
-                        DashboardFormatters.dateTime(
-                          widget.comment.createdAt,
-                        ),
+                        DashboardFormatters.dateTime(widget.comment.createdAt),
                       if (widget.comment.replyCount > 0)
                         '답글 ${widget.comment.replyCount}개',
                       if (widget.comment.isDeleted) '삭제됨',
@@ -457,9 +455,7 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                   if (labelName.isNotEmpty)
                     TextSpan(
                       text: ' · $labelName',
-                      style: const TextStyle(
-                        color: AppTheme.ACCENT_STEEL,
-                      ),
+                      style: const TextStyle(color: AppTheme.ACCENT_STEEL),
                     ),
                 ],
               ),
@@ -700,6 +696,7 @@ String _formatTargetSummary(ScreenCommentTarget target) {
     if (target.assetId.isNotEmpty) '파일 ${target.assetId}',
     if (target.clipId.isNotEmpty) '클립 ${target.clipId}',
     if (target.passId.isNotEmpty) '패스 ${target.passId}',
+    if (target.commentId.isNotEmpty) '코멘트 ${target.commentId}',
     if (target.startNs != null) _formatRange(target.startNs!, target.endNs),
     if (target.locator.isNotEmpty) _formatLocator(target.locator),
   ];
@@ -722,6 +719,8 @@ String _targetKindLabel(ScreenCommentTargetKind kind) {
       return '작업';
     case ScreenCommentTargetKind.passId:
       return '패스';
+    case ScreenCommentTargetKind.commentId:
+      return '코멘트';
   }
 }
 

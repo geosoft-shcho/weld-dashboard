@@ -18,6 +18,10 @@ import '../datasources/generated/google/protobuf/field_mask.pb.dart';
 import '../datasources/generated/google/protobuf/struct.pb.dart';
 import '../datasources/generated/google/protobuf/timestamp.pb.dart';
 import '../datasources/generated/mediatag/asset/v1/asset.pb.dart' as asset_pb;
+import '../datasources/generated/mediatag/comment/v1/comment.pb.dart'
+    as comment_pb;
+import '../datasources/generated/mediatag/comment/v1/comment.pbenum.dart'
+    as comment_enum;
 import '../datasources/generated/mediatag/run/v1/run.pbenum.dart' as run_pb;
 import '../datasources/generated/mediatag/work/v1/work.pb.dart' as work_pb;
 import '../datasources/generated/mediatag/work/v1/work.pbenum.dart'
@@ -452,7 +456,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
-    required DateTime startedAt,
+    DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
     List<ScreenCommentNote> notes = const [],
@@ -461,17 +465,16 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String authorAccountId = '',
   }) async {
     try {
-      final request = asset_pb.CreateCommentRequest(
-        jobId: protoId(jobId),
-        passId: protoId(passId),
+      final request = comment_pb.CreateCommentRequest(
         audioAssetId: protoId(audioAssetId),
         videoAssetId: protoId(videoAssetId),
-        body: body.trim(),
-        startedAt: Timestamp.fromDateTime(startedAt.toUtc()),
         parentCommentId: protoId(parentCommentId),
         labelValueId: protoId(labelValueId),
         authorAccountId: protoId(authorAccountId),
       );
+      if (startedAt != null) {
+        request.startedAt = Timestamp.fromDateTime(startedAt.toUtc());
+      }
       if (context.isNotEmpty) {
         final rows = ListValue();
         rows.mergeFromProto3Json(context);
@@ -482,10 +485,17 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           for (final target in targets) _protoTarget(target),
         ]);
       }
-      if (notes.isNotEmpty) {
-        request.notes.addAll([for (final note in notes) _protoNote(note)]);
+      final resolvedNotes = notes.isNotEmpty
+          ? notes
+          : (body.trim().isEmpty
+                ? const <ScreenCommentNote>[]
+                : [ScreenCommentNote(text: body.trim())]);
+      if (resolvedNotes.isNotEmpty) {
+        request.notes.addAll([
+          for (final note in resolvedNotes) _protoNote(note),
+        ]);
       }
-      final response = await _mediaTag.assetService.createComment(request);
+      final response = await _mediaTag.commentService.createComment(request);
       return _screenComment(response.comment);
     } on AssetUploadException {
       rethrow;
@@ -497,8 +507,8 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   @override
   Future<ScreenComment?> getScreenComment({required String commentId}) async {
     try {
-      final response = await _mediaTag.assetService.getComment(
-        asset_pb.GetCommentRequest(commentId: protoId(commentId)),
+      final response = await _mediaTag.commentService.getComment(
+        comment_pb.GetCommentRequest(commentId: protoId(commentId)),
       );
       if (!response.hasComment()) {
         return null;
@@ -524,7 +534,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -535,7 +544,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String pageToken = '',
   }) async {
     try {
-      final request = asset_pb.ListCommentsRequest(
+      final request = comment_pb.ListCommentsRequest(
         jobId: protoId(jobId),
         assetId: protoId(assetId),
         commentId: protoId(commentId),
@@ -544,7 +553,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         onTimeline: onTimeline,
         includePlacements: includePlacements,
         includePending: includePending,
-        relationsOnly: relationsOnly,
         pageSize: pageSize,
         pageToken: pageToken,
       );
@@ -561,7 +569,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         bodyQuery: bodyQuery,
         authorQuery: authorQuery,
       );
-      final response = await _mediaTag.assetService.listComments(request);
+      final response = await _mediaTag.commentService.listComments(request);
       return LookupPage<ScreenComment>(
         items: [for (final comment in response.comments) _screenComment(comment)],
         nextPageToken: response.nextPageToken,
@@ -582,7 +590,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -591,7 +598,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     String authorQuery = '',
   }) async {
     try {
-      final request = asset_pb.ListCommentsRequest(
+      final request = comment_pb.ListCommentsRequest(
         jobId: protoId(jobId),
         passId: protoId(passId),
         assetId: protoId(assetId),
@@ -600,7 +607,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         onTimeline: onTimeline,
         includePlacements: includePlacements,
         includePending: includePending,
-        relationsOnly: relationsOnly,
         pageSize: 20,
       );
       if (assetStartNs != null) {
@@ -616,7 +622,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         bodyQuery: bodyQuery,
         authorQuery: authorQuery,
       );
-      final response = await _mediaTag.assetService.listComments(request);
+      final response = await _mediaTag.commentService.listComments(request);
       return [for (final comment in response.comments) _screenComment(comment)];
     } catch (error) {
       throw AssetUploadException(error.toString());
@@ -635,14 +641,23 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     List<String> updateMask = const [],
   }) async {
     try {
-      final request = asset_pb.UpdateCommentRequest(
-        commentId: protoId(commentId),
-      );
-      if (body != null) {
-        request.body = body.trim();
+      if (updateMask.isEmpty) {
+        throw const AssetUploadException('고칠 내용이 없습니다.');
       }
-      if (notes != null) {
-        request.notes.addAll([for (final note in notes) _protoNote(note)]);
+      if (targets != null && targets.isEmpty) {
+        throw const AssetUploadException('대상은 비울 수 없습니다.');
+      }
+      final request = comment_pb.UpdateCommentRequest(
+        commentId: protoId(commentId),
+        updateMask: FieldMask(paths: updateMask),
+      );
+      final resolvedNotes =
+          notes ??
+          (body == null ? null : [ScreenCommentNote(text: body.trim())]);
+      if (resolvedNotes != null) {
+        request.notes.addAll([
+          for (final note in resolvedNotes) _protoNote(note),
+        ]);
       }
       if (targets != null) {
         request.targets.addAll([
@@ -660,10 +675,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       if (authorAccountId != null) {
         request.authorAccountId = protoId(authorAccountId);
       }
-      if (updateMask.isNotEmpty) {
-        request.updateMask = FieldMask(paths: updateMask);
-      }
-      final response = await _mediaTag.assetService.updateComment(request);
+      final response = await _mediaTag.commentService.updateComment(request);
       return _screenComment(response.comment);
     } on AssetUploadException {
       rethrow;
@@ -680,8 +692,8 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   @override
   Future<void> deleteScreenComment({required String commentId}) async {
     try {
-      await _mediaTag.assetService.deleteComment(
-        asset_pb.DeleteCommentRequest(commentId: protoId(commentId)),
+      await _mediaTag.commentService.deleteComment(
+        comment_pb.DeleteCommentRequest(commentId: protoId(commentId)),
       );
     } on AssetUploadException {
       rethrow;
@@ -690,7 +702,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     }
   }
 
-  ScreenComment _screenComment(asset_pb.Comment comment) {
+  ScreenComment _screenComment(comment_pb.Comment comment) {
     final hasRun = comment.hasStt() && comment.stt.runId != Int64.ZERO;
     final hasAudio = comment.audioAssetId != Int64.ZERO;
     final sttKind = hasRun
@@ -700,6 +712,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
               : ScreenCommentSttKind.notRun);
     final rawContext = comment.context.toProto3Json();
     final contextRows = rawContext is List ? rawContext : const <Object?>[];
+    final notes = [for (final note in comment.notes) _domainNote(note)];
     final targets = [
       for (final target in comment.targets) _domainTarget(target),
     ];
@@ -713,11 +726,12 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     final playback = fromTargets ?? screenCommentPlayback(contextRows);
     final contextSummary = screenCommentContextSummary(contextRows);
     final chart = screenCommentChart(contextRows);
+    final jobPass = _jobPassFromTargets(targets);
     return ScreenComment(
       commentId: idText(comment.commentId),
-      jobId: idText(comment.jobId),
-      passId: idText(comment.passId),
-      body: comment.body.trim(),
+      jobId: jobPass.jobId,
+      passId: jobPass.passId,
+      body: _bodyFromNotes(notes),
       sttLabel: screenCommentSttLabel(sttKind),
       sttMessage: hasRun ? comment.stt.errorMessage.trim() : '',
       playClipId: playback.clipId,
@@ -755,7 +769,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       updatedAt: comment.hasUpdatedAt()
           ? comment.updatedAt.toDateTime().toLocal()
           : null,
-      notes: [for (final note in comment.notes) _domainNote(note)],
+      notes: notes,
       targets: targets,
       placements: placements,
       parentCommentId: idText(comment.parentCommentId),
@@ -771,18 +785,18 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     );
   }
 
-  asset_pb.CommentTarget _protoTarget(ScreenCommentTarget target) {
+  comment_pb.CommentTarget _protoTarget(ScreenCommentTarget target) {
     switch (target.kind) {
       case ScreenCommentTargetKind.timeline:
-        return asset_pb.CommentTarget(
+        return comment_pb.CommentTarget(
           jobId: protoId(target.jobId),
-          timeline: asset_pb.TimelineRange(
+          timeline: comment_pb.TimelineRange(
             startNs: Int64(target.startNs ?? 0),
             endNs: Int64(target.endNs ?? target.startNs ?? 0),
           ),
         );
       case ScreenCommentTargetKind.clipRange:
-        final clipRange = asset_pb.ClipRange(
+        final clipRange = comment_pb.ClipRange(
           clipId: protoId(target.clipId),
           timelineStartNs: Int64(target.startNs ?? 0),
           timelineEndNs: Int64(target.endNs ?? target.startNs ?? 0),
@@ -791,11 +805,11 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           final locator = Struct()..mergeFromProto3Json(target.locator);
           clipRange.locator = locator;
         }
-        return asset_pb.CommentTarget(clipRange: clipRange);
+        return comment_pb.CommentTarget(clipRange: clipRange);
       case ScreenCommentTargetKind.clipId:
-        return asset_pb.CommentTarget(clipId: protoId(target.clipId));
+        return comment_pb.CommentTarget(clipId: protoId(target.clipId));
       case ScreenCommentTargetKind.asset:
-        final asset = asset_pb.AssetRange(assetId: protoId(target.assetId));
+        final asset = comment_pb.AssetRange(assetId: protoId(target.assetId));
         if (target.startNs != null) {
           asset.startNs = Int64(target.startNs!);
         }
@@ -805,33 +819,35 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         if (target.locator.isNotEmpty) {
           asset.locator = Struct()..mergeFromProto3Json(target.locator);
         }
-        return asset_pb.CommentTarget(
+        return comment_pb.CommentTarget(
           jobId: protoId(target.jobId),
           asset: asset,
         );
       case ScreenCommentTargetKind.inspection:
-        return asset_pb.CommentTarget(
+        return comment_pb.CommentTarget(
           jobId: protoId(target.jobId),
-          inspection: asset_pb.InspectionRef(
+          inspection: comment_pb.InspectionRef(
             table: target.inspectionTable,
             rowId: protoId(target.inspectionRowId),
           ),
         );
       case ScreenCommentTargetKind.job:
-        return asset_pb.CommentTarget(
+        return comment_pb.CommentTarget(
           jobId: protoId(target.jobId),
           job: true,
         );
       case ScreenCommentTargetKind.passId:
-        return asset_pb.CommentTarget(
+        return comment_pb.CommentTarget(
           jobId: protoId(target.jobId),
           passId: protoId(target.passId),
         );
+      case ScreenCommentTargetKind.commentId:
+        return comment_pb.CommentTarget(commentId: protoId(target.commentId));
     }
   }
 
-  asset_pb.CommentNote _protoNote(ScreenCommentNote note) {
-    final proto = asset_pb.CommentNote(
+  comment_pb.CommentNote _protoNote(ScreenCommentNote note) {
+    final proto = comment_pb.CommentNote(
       text: note.text.trim(),
       source: note.source.trim().isEmpty ? 'typed' : note.source.trim(),
     );
@@ -844,7 +860,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     return proto;
   }
 
-  ScreenCommentNote _domainNote(asset_pb.CommentNote note) {
+  ScreenCommentNote _domainNote(comment_pb.CommentNote note) {
     return ScreenCommentNote(
       text: note.text.trim(),
       tMs: note.hasTMs() ? note.tMs.toInt() : null,
@@ -853,7 +869,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     );
   }
 
-  ScreenCommentPlacement _domainPlacement(asset_pb.CommentPlacement placement) {
+  ScreenCommentPlacement _domainPlacement(
+    comment_pb.CommentPlacement placement,
+  ) {
     return ScreenCommentPlacement(
       clipId: idText(placement.clipId),
       trackId: idText(placement.trackId),
@@ -862,33 +880,38 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     );
   }
 
-  ScreenCommentTarget _domainTarget(asset_pb.CommentTarget target) {
+  ScreenCommentTarget _domainTarget(comment_pb.CommentTarget target) {
+    final targetId = idText(target.targetId);
     switch (target.whichTarget()) {
-      case asset_pb.CommentTarget_Target.timeline:
+      case comment_pb.CommentTarget_Target.timeline:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.timeline,
+          targetId: targetId,
           jobId: idText(target.jobId),
           startNs: target.timeline.startNs.toInt(),
           endNs: target.timeline.endNs.toInt(),
         );
-      case asset_pb.CommentTarget_Target.clipRange:
+      case comment_pb.CommentTarget_Target.clipRange:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.clipRange,
+          targetId: targetId,
           jobId: idText(target.jobId),
           clipId: idText(target.clipRange.clipId),
           startNs: target.clipRange.timelineStartNs.toInt(),
           endNs: target.clipRange.timelineEndNs.toInt(),
           locator: _locatorMap(target.clipRange.locator),
         );
-      case asset_pb.CommentTarget_Target.clipId:
+      case comment_pb.CommentTarget_Target.clipId:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.clipId,
+          targetId: targetId,
           jobId: idText(target.jobId),
           clipId: idText(target.clipId),
         );
-      case asset_pb.CommentTarget_Target.asset:
+      case comment_pb.CommentTarget_Target.asset:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.asset,
+          targetId: targetId,
           jobId: idText(target.jobId),
           assetId: idText(target.asset.assetId),
           startNs: target.asset.hasStartNs()
@@ -897,31 +920,92 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
           endNs: target.asset.hasEndNs() ? target.asset.endNs.toInt() : null,
           locator: _locatorMap(target.asset.locator),
         );
-      case asset_pb.CommentTarget_Target.inspection:
+      case comment_pb.CommentTarget_Target.inspection:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.inspection,
+          targetId: targetId,
           jobId: idText(target.jobId),
           inspectionTable: target.inspection.table.trim(),
           inspectionRowId: idText(target.inspection.rowId),
         );
-      case asset_pb.CommentTarget_Target.job:
+      case comment_pb.CommentTarget_Target.job:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.job,
+          targetId: targetId,
           jobId: idText(target.jobId),
           jobWhole: target.job,
         );
-      case asset_pb.CommentTarget_Target.passId:
+      case comment_pb.CommentTarget_Target.passId:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.passId,
+          targetId: targetId,
           jobId: idText(target.jobId),
           passId: idText(target.passId),
         );
-      case asset_pb.CommentTarget_Target.notSet:
+      case comment_pb.CommentTarget_Target.commentId:
+        return ScreenCommentTarget(
+          kind: ScreenCommentTargetKind.commentId,
+          targetId: targetId,
+          commentId: idText(target.commentId),
+        );
+      case comment_pb.CommentTarget_Target.notSet:
         return ScreenCommentTarget(
           kind: ScreenCommentTargetKind.job,
+          targetId: targetId,
           jobId: idText(target.jobId),
         );
     }
+  }
+
+  ({String jobId, String passId}) _jobPassFromTargets(
+    List<ScreenCommentTarget> targets,
+  ) {
+    var jobId = '';
+    var passId = '';
+    for (final target in targets) {
+      if (target.kind == ScreenCommentTargetKind.passId &&
+          target.passId.isNotEmpty) {
+        passId = target.passId;
+        if (jobId.isEmpty && target.jobId.isNotEmpty) {
+          jobId = target.jobId;
+        }
+        break;
+      }
+    }
+    if (jobId.isEmpty) {
+      for (final target in targets) {
+        if (target.kind == ScreenCommentTargetKind.job &&
+            target.jobId.isNotEmpty) {
+          jobId = target.jobId;
+          break;
+        }
+      }
+    }
+    if (jobId.isEmpty) {
+      for (final target in targets) {
+        if (target.jobId.isNotEmpty) {
+          jobId = target.jobId;
+          break;
+        }
+      }
+    }
+    return (jobId: jobId, passId: passId);
+  }
+
+  String _bodyFromNotes(List<ScreenCommentNote> notes) {
+    final typed = notes
+        .where((note) => note.source == 'typed' && note.text.trim().isNotEmpty)
+        .map((note) => note.text.trim())
+        .join('\n');
+    if (typed.isNotEmpty) {
+      return typed;
+    }
+    for (final note in notes) {
+      if (note.text.trim().isNotEmpty) {
+        return note.text.trim();
+      }
+    }
+    return '';
   }
 
   Map<String, Object?> _locatorMap(Struct locator) {
@@ -933,7 +1017,7 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   }
 
   void _applyListCommentFilters(
-    asset_pb.ListCommentsRequest request, {
+    comment_pb.ListCommentsRequest request, {
     List<String> labelValueIds = const [],
     ScreenCommentOrigin? origin,
     String bodyQuery = '',
@@ -945,9 +1029,9 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       ]);
     }
     if (origin == ScreenCommentOrigin.manual) {
-      request.origin = asset_pb.CommentOrigin.COMMENT_ORIGIN_MANUAL;
+      request.origin = comment_enum.CommentOrigin.COMMENT_ORIGIN_MANUAL;
     } else if (origin == ScreenCommentOrigin.auto) {
-      request.origin = asset_pb.CommentOrigin.COMMENT_ORIGIN_AUTO;
+      request.origin = comment_enum.CommentOrigin.COMMENT_ORIGIN_AUTO;
     }
     final body = bodyQuery.trim();
     if (body.isNotEmpty) {
@@ -959,13 +1043,13 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     }
   }
 
-  ScreenCommentOrigin _commentOrigin(asset_pb.CommentOrigin origin) {
+  ScreenCommentOrigin _commentOrigin(comment_enum.CommentOrigin origin) {
     switch (origin) {
-      case asset_pb.CommentOrigin.COMMENT_ORIGIN_MANUAL:
+      case comment_enum.CommentOrigin.COMMENT_ORIGIN_MANUAL:
         return ScreenCommentOrigin.manual;
-      case asset_pb.CommentOrigin.COMMENT_ORIGIN_AUTO:
+      case comment_enum.CommentOrigin.COMMENT_ORIGIN_AUTO:
         return ScreenCommentOrigin.auto;
-      case asset_pb.CommentOrigin.COMMENT_ORIGIN_UNSPECIFIED:
+      case comment_enum.CommentOrigin.COMMENT_ORIGIN_UNSPECIFIED:
       default:
         return ScreenCommentOrigin.unspecified;
     }
