@@ -494,7 +494,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                     if (!widget.isMinimized)
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -570,8 +570,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                                                         .isEmpty
                                                     ? '${author.accountId}'
                                                     : author.displayName,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
                                         ],
@@ -613,6 +612,35 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                                   ),
                                 ),
                               ),
+                              MouseRegion(
+                                cursor: SystemMouseCursors.resizeRow,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onVerticalDragUpdate: _isSaving
+                                      ? null
+                                      : (details) => widget.onResize(
+                                          0,
+                                          details.delta.dy,
+                                        ),
+                                  child: SizedBox(
+                                    height: 10,
+                                    child: Center(
+                                      child: Container(
+                                        width: 36,
+                                        height: 3,
+                                        decoration: BoxDecoration(
+                                          color: theme
+                                              .resources
+                                              .textFillColorSecondary,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               if (_errorText.isNotEmpty) ...[
                                 const SizedBox(height: 6),
                                 Text(
@@ -628,7 +656,8 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                                 Text(
                                   _statusText,
                                   style: TextStyle(
-                                    color: theme.resources.textFillColorSecondary,
+                                    color:
+                                        theme.resources.textFillColorSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -674,10 +703,8 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                       cursor: SystemMouseCursors.resizeUpLeftDownRight,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onPanUpdate: (details) => widget.onResize(
-                          details.delta.dx,
-                          details.delta.dy,
-                        ),
+                        onPanUpdate: (details) =>
+                            widget.onResize(details.delta.dx, details.delta.dy),
                         child: const SizedBox(
                           width: 20,
                           height: 20,
