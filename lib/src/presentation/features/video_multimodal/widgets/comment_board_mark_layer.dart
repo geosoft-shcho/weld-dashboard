@@ -23,14 +23,16 @@ List<Widget> buildCommentBoardMarkWidgets({
   required double rulerHeight,
   required void Function(CommentBoardMark mark) onSelectMark,
   String selectedCommentId = '',
+  bool Function(CommentBoardMark mark)? isMarkSelected,
 }) {
   final widgets = <Widget>[];
   for (final mark in marks) {
     if (mark.clipId.isNotEmpty && boardClipIds.contains(mark.clipId)) {
       continue;
     }
-    final selected = selectedCommentId.isNotEmpty &&
-        mark.commentId == selectedCommentId;
+    final selected =
+        (selectedCommentId.isNotEmpty && mark.commentId == selectedCommentId) ||
+        (isMarkSelected?.call(mark) ?? false);
     final color = _commentMarkColor(mark.originDisplayLabel);
     final left = mark.startSeconds * pixelsPerSecond - (selected ? 9 : 7);
     widgets.add(
@@ -44,11 +46,7 @@ List<Widget> buildCommentBoardMarkWidgets({
           tooltipRows: mark.tooltipRows,
           onSelectMark: onSelectMark,
           child: Center(
-            child: Icon(
-              Icons.flag,
-              size: selected ? 18 : 14,
-              color: color,
-            ),
+            child: Icon(Icons.flag, size: selected ? 18 : 14, color: color),
           ),
         ),
       ),
@@ -66,6 +64,7 @@ List<Widget> buildCommentClipDiamondWidgets({
   required void Function(CommentBoardMark mark) onSelectMark,
   String selectedCommentId = '',
   List<double> commentLaneExtras = const [],
+  bool Function(CommentBoardMark mark)? isMarkSelected,
 }) {
   if (clip.clipId.isEmpty) {
     return const [];
@@ -84,8 +83,10 @@ List<Widget> buildCommentClipDiamondWidgets({
   for (final group in groups) {
     for (var stackIndex = 0; stackIndex < group.marks.length; stackIndex++) {
       final mark = group.marks[stackIndex];
-      final selected = selectedCommentId.isNotEmpty &&
-          mark.commentId == selectedCommentId;
+      final selected =
+          (selectedCommentId.isNotEmpty &&
+              mark.commentId == selectedCommentId) ||
+          (isMarkSelected?.call(mark) ?? false);
       final color = _commentMarkColor(mark.originDisplayLabel);
       final markTop = laneTop + stackIndex * COMMENT_BOARD_MARK_STACK_STEP;
       final markStart = span <= 0
@@ -97,7 +98,10 @@ List<Widget> buildCommentClipDiamondWidgets({
       final hasRange = mark.hasRange && markEnd > markStart;
       final rangeLeft = markStart * pixelsPerSecond;
       final rangeWidth = hasRange
-          ? ((markEnd - markStart) * pixelsPerSecond).clamp(2.0, double.infinity)
+          ? ((markEnd - markStart) * pixelsPerSecond).clamp(
+              2.0,
+              double.infinity,
+            )
           : 12.0;
       final tooltipRows = mark.tooltipRows;
       if (selected) {
@@ -149,8 +153,7 @@ List<Widget> buildCommentClipDiamondWidgets({
           selected: selected,
         ),
       );
-      if (hasRange &&
-          (markEnd - markStart) * pixelsPerSecond >= minEndGapPx) {
+      if (hasRange && (markEnd - markStart) * pixelsPerSecond >= minEndGapPx) {
         widgets.add(
           _clipDiamondAt(
             seconds: markEnd,
@@ -167,6 +170,106 @@ List<Widget> buildCommentClipDiamondWidgets({
     }
   }
   return widgets;
+}
+
+/// 등록 전 대기 대상: 그 클립 줄에 구간 띠 또는 시점 마름모.
+List<Widget> buildPendingClipTargetPreviewWidgets({
+  required TimelineBoardClip clip,
+  required List<({String clipId, double startSeconds, double endSeconds})>
+  previews,
+  required double pixelsPerSecond,
+  List<double> commentLaneExtras = const [],
+}) {
+  if (clip.clipId.isEmpty) {
+    return const [];
+  }
+  const color = MultimodalStudioPalette.GRAPE_500;
+  final top = 4.0 + timelineLaneTop(clip.laneIndex, commentLaneExtras);
+  final widgets = <Widget>[];
+  for (final preview in previews) {
+    if (preview.clipId != clip.clipId) {
+      continue;
+    }
+    final start = preview.startSeconds.clamp(
+      clip.startSeconds,
+      clip.endSeconds,
+    );
+    final end = preview.endSeconds.clamp(clip.startSeconds, clip.endSeconds);
+    if (end > start) {
+      widgets.add(
+        Positioned(
+          left: start * pixelsPerSecond,
+          top: top,
+          width: ((end - start) * pixelsPerSecond).clamp(2.0, double.infinity),
+          height: 20,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: color, width: 1.5),
+              ),
+            ),
+          ),
+        ),
+      );
+      continue;
+    }
+    widgets.add(
+      _pendingDiamondAt(
+        seconds: start,
+        top: top,
+        height: 20,
+        pixelsPerSecond: pixelsPerSecond,
+        color: color,
+      ),
+    );
+  }
+  return widgets;
+}
+
+/// 등록 전 대기 대상 중 클립 없는 타임라인 시점: 눈금자 마름모.
+List<Widget> buildPendingRulerTargetPreviewWidgets({
+  required List<({String clipId, double startSeconds, double endSeconds})>
+  previews,
+  required double pixelsPerSecond,
+  required double rulerHeight,
+}) {
+  return [
+    for (final preview in previews)
+      if (preview.clipId.isEmpty)
+        _pendingDiamondAt(
+          seconds: preview.startSeconds,
+          top: 0,
+          height: rulerHeight,
+          pixelsPerSecond: pixelsPerSecond,
+          color: MultimodalStudioPalette.CANTELOUPE_700,
+        ),
+  ];
+}
+
+Positioned _pendingDiamondAt({
+  required double seconds,
+  required double top,
+  required double height,
+  required double pixelsPerSecond,
+  required Color color,
+}) {
+  const hit = 16.0;
+  return Positioned(
+    left: seconds * pixelsPerSecond - hit / 2,
+    top: top,
+    width: hit,
+    height: height,
+    child: IgnorePointer(
+      child: Center(
+        child: Transform.rotate(
+          angle: math.pi / 4,
+          child: Icon(Icons.square, size: 11, color: color),
+        ),
+      ),
+    ),
+  );
 }
 
 Positioned _clipDiamondAt({
@@ -193,11 +296,7 @@ Positioned _clipDiamondAt({
       child: Center(
         child: Transform.rotate(
           angle: math.pi / 4,
-          child: Icon(
-            Icons.square,
-            size: size,
-            color: color,
-          ),
+          child: Icon(Icons.square, size: size, color: color),
         ),
       ),
     ),

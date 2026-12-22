@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
+import 'package:weld_dashboard/src/domain/entities/job_timeline.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
 import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
@@ -23,6 +24,26 @@ import 'package:weld_dashboard/src/domain/use_cases/stop_camera_recording_use_ca
 import 'package:weld_dashboard/src/presentation/features/screen_comment/screen_comment_session.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/camera_recording_view_model.dart';
 import 'package:weld_dashboard/src/presentation/navigation/app_route_state.dart';
+
+TimelineClip _stageClip({
+  required String clipId,
+  required String assetId,
+  required int startNs,
+  required int endNs,
+}) {
+  return TimelineClip(
+    clipId: clipId,
+    trackId: '1',
+    kind: TimelineClipKind.video,
+    startNs: '$startNs',
+    endNs: '$endNs',
+    assetId: assetId,
+    fileName: '',
+    playbackUrl: '',
+    description: '',
+    showsToolBadge: false,
+  );
+}
 
 AssetUploadBatchResult _recordingBatch({String screenCommentBody = ''}) {
   return AssetUploadBatchResult(
@@ -972,6 +993,25 @@ void main() {
   );
 
   test(
+    'reopening an open compose overlay keeps the draft and shares the result',
+    () async {
+      final session = ScreenCommentSession();
+      final first = session.openCommentOverlay();
+      session.didChangeCommentDraft('두 클립 비교');
+      final token = session.commentSessionToken;
+
+      final second = session.openCommentOverlay();
+
+      expect(session.isCommentOpen, isTrue);
+      expect(session.commentDraftBody, '두 클립 비교');
+      expect(session.commentSessionToken, token);
+      session.closeCommentOverlay(didSave: true);
+      expect(await first, isTrue);
+      expect(await second, isTrue);
+    },
+  );
+
+  test(
     'session manages floating comment overlay move, resize, and completion',
     () async {
       final session = ScreenCommentSession();
@@ -1034,6 +1074,53 @@ void main() {
   );
 
   test(
+    'clipRangeCommentTarget makes a range, clamps it, and fixes reversed order',
+    () {
+      final inside = clipRangeCommentTarget(
+        clipId: '501',
+        seconds: 6.0,
+        endSeconds: 8.5,
+        clipStartNs: '5000000000',
+        clipEndNs: '10000000000',
+      );
+      expect(inside.kind, ScreenCommentTargetKind.clipRange);
+      expect(inside.startNs, 6000000000);
+      expect(inside.endNs, 8500000000);
+
+      final reversedAndOutside = clipRangeCommentTarget(
+        clipId: '501',
+        seconds: 12.0,
+        endSeconds: 3.0,
+        clipStartNs: '5000000000',
+        clipEndNs: '10000000000',
+      );
+      expect(reversedAndOutside.startNs, 5000000000);
+      expect(reversedAndOutside.endNs, 10000000000);
+
+      final otherRange = clipRangeCommentTarget(
+        clipId: '501',
+        seconds: 6.0,
+        endSeconds: 7.0,
+        clipStartNs: '5000000000',
+        clipEndNs: '10000000000',
+      );
+      expect(inside.sameAs(otherRange), isFalse);
+      expect(
+        inside.sameAs(
+          clipRangeCommentTarget(
+            clipId: '501',
+            seconds: 8.5,
+            endSeconds: 6.0,
+            clipStartNs: '5000000000',
+            clipEndNs: '10000000000',
+          ),
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test(
     'stage bbox clipRangeCommentTarget clamps timestamp and sends locator',
     () async {
       final upload = _CommentUpload();
@@ -1082,11 +1169,13 @@ void main() {
         targets: [inRange],
       );
 
-      expect(upload.createdTargets, hasLength(1));
-      expect(upload.createdTargets.single.clipId, '501');
-      expect(upload.createdTargets.single.startNs, 7500000000);
-      expect(upload.createdTargets.single.endNs, 7500000000);
-      expect(upload.createdTargets.single.locator, locator);
+      expect(upload.createdTargets, hasLength(2));
+      expect(upload.createdTargets.first.clipId, '501');
+      expect(upload.createdTargets.first.startNs, 7500000000);
+      expect(upload.createdTargets.first.endNs, 7500000000);
+      expect(upload.createdTargets.first.locator, locator);
+      expect(upload.createdTargets.last.kind, ScreenCommentTargetKind.job);
+      expect(upload.createdTargets.last.jobId, '128');
     },
   );
 
@@ -1104,12 +1193,7 @@ void main() {
               assetId: '900',
               startNs: 2000000000,
               endNs: 2000000000,
-              locator: {
-                'x': 0.25,
-                'y': 0.3,
-                'width': 0.2,
-                'height': 0.15,
-              },
+              locator: {'x': 0.25, 'y': 0.3, 'width': 0.2, 'height': 0.15},
             ),
           ],
           placements: [
@@ -1143,9 +1227,16 @@ void main() {
         ),
       ];
 
+      // 클립 501은 타임라인 5초에서 시작하므로 파일 2초 = 타임라인 7초.
+      final clip501 = _stageClip(
+        clipId: '501',
+        assetId: '900',
+        startNs: 5000000000,
+        endNs: 15000000000,
+      );
       final atSeven = stageCommentBoxesFromComments(
         comments: comments,
-        clipId: '501',
+        clip: clip501,
         playheadSeconds: 7.5,
       );
       expect(atSeven, hasLength(1));
@@ -1157,7 +1248,7 @@ void main() {
 
       final farAway = stageCommentBoxesFromComments(
         comments: comments,
-        clipId: '501',
+        clip: clip501,
         playheadSeconds: 12.0,
       );
       expect(farAway, isEmpty);
@@ -1165,10 +1256,174 @@ void main() {
       // clip 501 placement가 없는 코멘트(11)는 같은 playhead여도 제외.
       final onlyClip501 = stageCommentBoxesFromComments(
         comments: comments,
-        clipId: '501',
+        clip: clip501,
         playheadSeconds: 7.0,
       );
       expect(onlyClip501.map((b) => b.commentId), ['10']);
+    },
+  );
+
+  test('stageCommentBoxesFromComments maps every locator on one comment', () {
+    const comments = [
+      ScreenComment(
+        commentId: '12',
+        body: '박스 둘',
+        sttLabel: '',
+        targets: [
+          ScreenCommentTarget(
+            kind: ScreenCommentTargetKind.asset,
+            assetId: '900',
+            startNs: 7000000000,
+            endNs: 7000000000,
+            locator: {'x': 0.1, 'y': 0.1, 'width': 0.2, 'height': 0.2},
+          ),
+          ScreenCommentTarget(
+            kind: ScreenCommentTargetKind.asset,
+            assetId: '900',
+            startNs: 7000000000,
+            endNs: 7000000000,
+            locator: {'x': 0.6, 'y': 0.6, 'width': 0.2, 'height': 0.2},
+          ),
+        ],
+        placements: [
+          ScreenCommentPlacement(
+            clipId: '501',
+            trackId: '1',
+            timelineStartNs: 7000000000,
+            timelineEndNs: 7000000000,
+          ),
+        ],
+      ),
+    ];
+
+    final boxes = stageCommentBoxesFromComments(
+      comments: comments,
+      clip: _stageClip(
+        clipId: '501',
+        assetId: '900',
+        startNs: 0,
+        endNs: 15000000000,
+      ),
+      playheadSeconds: 7.0,
+    );
+    expect(boxes, hasLength(2));
+    expect(boxes[0].left, 0.1);
+    expect(boxes[1].left, 0.6);
+    expect(boxes.map((box) => box.commentId), ['12', '12']);
+  });
+
+  test(
+    'stageCommentBoxesFromComments shows each locator only at its own time',
+    () {
+      // 작업 1459 코멘트 378 배치(ListComments includePlacements).
+      const comments = [
+        ScreenComment(
+          commentId: '378',
+          body: 'N개 대상',
+          sttLabel: '',
+          targets: [
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.asset,
+              assetId: '25885',
+              startNs: 1149000000,
+              endNs: 1149000000,
+              locator: {'x': 0.13, 'y': 0.27, 'width': 0.12, 'height': 0.36},
+            ),
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.asset,
+              assetId: '25885',
+              startNs: 9894807434,
+              endNs: 9894807434,
+              locator: {'x': 0.32, 'y': 0.23, 'width': 0.2, 'height': 0.37},
+            ),
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.asset,
+              assetId: '25887',
+              startNs: 9894807434,
+              endNs: 9894807434,
+            ),
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.asset,
+              assetId: '25885',
+              startNs: 9894807434,
+              endNs: 9894807434,
+              locator: {'x': 0.69, 'y': 0.31, 'width': 0.11, 'height': 0.35},
+            ),
+            ScreenCommentTarget(
+              kind: ScreenCommentTargetKind.job,
+              jobId: '1459',
+              jobWhole: true,
+            ),
+          ],
+          placements: [
+            ScreenCommentPlacement(
+              clipId: '19237',
+              trackId: '5958',
+              timelineStartNs: 1149000000,
+              timelineEndNs: 1149000000,
+            ),
+            ScreenCommentPlacement(
+              clipId: '19237',
+              trackId: '5958',
+              timelineStartNs: 9894807434,
+              timelineEndNs: 9894807434,
+            ),
+            ScreenCommentPlacement(
+              clipId: '19239',
+              trackId: '5960',
+              timelineStartNs: 9894807434,
+              timelineEndNs: 9894807434,
+            ),
+            ScreenCommentPlacement(
+              clipId: '19237',
+              trackId: '5958',
+              timelineStartNs: 9894807434,
+              timelineEndNs: 9894807434,
+            ),
+          ],
+        ),
+      ];
+      final depthSide = _stageClip(
+        clipId: '19237',
+        assetId: '25885',
+        startNs: 0,
+        endNs: 117000000000,
+      );
+      final headCam = _stageClip(
+        clipId: '19239',
+        assetId: '25887',
+        startNs: 0,
+        endNs: 117000000000,
+      );
+
+      final atFirst = stageCommentBoxesFromComments(
+        comments: comments,
+        clip: depthSide,
+        playheadSeconds: 1.149,
+      );
+      expect(atFirst.map((box) => box.left), [0.13]);
+      expect(atFirst.single.playheadSeconds, closeTo(1.149, 1e-6));
+
+      final atLater = stageCommentBoxesFromComments(
+        comments: comments,
+        clip: depthSide,
+        playheadSeconds: 9.9,
+      );
+      expect(atLater.map((box) => box.left), [0.32, 0.69]);
+
+      final between = stageCommentBoxesFromComments(
+        comments: comments,
+        clip: depthSide,
+        playheadSeconds: 5.0,
+      );
+      expect(between, isEmpty);
+
+      final onHeadCam = stageCommentBoxesFromComments(
+        comments: comments,
+        clip: headCam,
+        playheadSeconds: 9.9,
+      );
+      expect(onHeadCam, isEmpty);
     },
   );
 

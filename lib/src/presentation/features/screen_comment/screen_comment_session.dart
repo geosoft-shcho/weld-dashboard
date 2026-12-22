@@ -30,6 +30,11 @@ class ScreenCommentSession extends ChangeNotifier {
   bool _capturesScreenComment = true;
   List<Map<String, Object?>> Function()? _takeContext;
   List<ScreenCommentTarget> Function()? _takeTargets;
+  bool Function()? _canSelectCommentTargets;
+  bool Function()? _isCommentTargetSelectMode;
+  void Function()? _onToggleCommentTargetSelect;
+  void Function(ScreenCommentTarget target)? _onRemoveCommentTarget;
+  void Function()? _onCommentComposeClosed;
   void Function()? _onRecordingStarted;
   Future<void> Function({required String assetId, required bool isVideo})?
   _onRecordingPlaced;
@@ -90,6 +95,11 @@ class ScreenCommentSession extends ChangeNotifier {
     bool capturesScreenComment = true,
     List<Map<String, Object?>> Function()? takeContext,
     List<ScreenCommentTarget> Function()? takeTargets,
+    bool Function()? canSelectCommentTargets,
+    bool Function()? isCommentTargetSelectMode,
+    void Function()? onToggleCommentTargetSelect,
+    void Function(ScreenCommentTarget target)? onRemoveCommentTarget,
+    void Function()? onCommentComposeClosed,
     void Function()? onRecordingStarted,
     Future<void> Function({required String assetId, required bool isVideo})?
     onRecordingPlaced,
@@ -112,6 +122,11 @@ class ScreenCommentSession extends ChangeNotifier {
     _capturesScreenComment = capturesScreenComment;
     _takeContext = takeContext;
     _takeTargets = takeTargets;
+    _canSelectCommentTargets = canSelectCommentTargets;
+    _isCommentTargetSelectMode = isCommentTargetSelectMode;
+    _onToggleCommentTargetSelect = onToggleCommentTargetSelect;
+    _onRemoveCommentTarget = onRemoveCommentTarget;
+    _onCommentComposeClosed = onCommentComposeClosed;
     _onRecordingStarted = onRecordingStarted;
     _onRecordingPlaced = onRecordingPlaced;
     _onUploaded = onUploaded;
@@ -129,6 +144,11 @@ class ScreenCommentSession extends ChangeNotifier {
     _owner = null;
     _takeContext = null;
     _takeTargets = null;
+    _canSelectCommentTargets = null;
+    _isCommentTargetSelectMode = null;
+    _onToggleCommentTargetSelect = null;
+    _onRemoveCommentTarget = null;
+    _onCommentComposeClosed = null;
     _onRecordingStarted = null;
     _onRecordingPlaced = null;
     _onUploaded = null;
@@ -176,6 +196,25 @@ class ScreenCommentSession extends ChangeNotifier {
       return custom;
     }
     return const [];
+  }
+
+  bool get canSelectCommentTargets => _canSelectCommentTargets?.call() ?? false;
+
+  bool get isCommentTargetSelectMode =>
+      _isCommentTargetSelectMode?.call() ?? false;
+
+  void didTapToggleCommentTargetSelect() {
+    _onToggleCommentTargetSelect?.call();
+    notifyListeners();
+  }
+
+  void didRemoveCommentTarget(ScreenCommentTarget target) {
+    _onRemoveCommentTarget?.call(target);
+    notifyListeners();
+  }
+
+  void didChangeCommentTargets() {
+    notifyListeners();
   }
 
   void didBeginRecording() {
@@ -261,6 +300,11 @@ class ScreenCommentSession extends ChangeNotifier {
   Future<bool> openCommentOverlay({AppCoordinator? coordinator}) {
     final prev = _commentCompleter;
     if (prev != null && !prev.isCompleted) {
+      if (_isCommentOpen && _activeCommentId.isEmpty) {
+        _isCommentMinimized = false;
+        notifyListeners();
+        return prev.future;
+      }
       prev.complete(false);
     }
     if (coordinator != null) {
@@ -299,6 +343,7 @@ class ScreenCommentSession extends ChangeNotifier {
     if (!_isCommentOpen && _commentCompleter == null) {
       return;
     }
+    final wasCompose = _activeCommentId.isEmpty;
     _isCommentOpen = false;
     _isCommentMinimized = false;
     _activeCommentId = '';
@@ -308,6 +353,9 @@ class ScreenCommentSession extends ChangeNotifier {
     _commentCompleter = null;
     if (completer != null && !completer.isCompleted) {
       completer.complete(didSave);
+    }
+    if (wasCompose) {
+      _onCommentComposeClosed?.call();
     }
     // dispose/unmount(lockState) 중 동기 notify는 tree locked assertion을 낸다.
     _notifyAfterBuild();

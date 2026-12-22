@@ -12,10 +12,13 @@ class TimelineBoardToolbar extends StatelessWidget {
     super.key,
     required this.viewModel,
     required this.onConfirmDeleteSelection,
+    required this.onRegisterSelectedCommentTargets,
   });
 
   final VideoMultimodalViewModel viewModel;
   final VoidCallback onConfirmDeleteSelection;
+  final Future<void> Function(BuildContext context)
+  onRegisterSelectedCommentTargets;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +28,7 @@ class TimelineBoardToolbar extends StatelessWidget {
       children: [
         _toolbar(context),
         if (viewModel.isRelationMode) _relationBanner(),
+        if (viewModel.isCommentTargetSelectMode) _commentTargetBanner(),
       ],
     );
   }
@@ -60,6 +64,18 @@ class TimelineBoardToolbar extends StatelessWidget {
                   selected: viewModel.isRelationMode,
                   onPressed: viewModel.didTapToggleRelationMode,
                 ),
+                TimelineBoardToolButton(
+                  '대상 선택',
+                  icon: Icons.select_all,
+                  selected: viewModel.isCommentTargetSelectMode,
+                  onPressed: viewModel.didTapToggleCommentTargetSelectMode,
+                ),
+                if (viewModel.isCommentTargetSelectMode)
+                  TimelineBoardToolButton(
+                    '코멘트 등록',
+                    icon: Icons.add_comment_outlined,
+                    onPressed: () => onRegisterSelectedCommentTargets(context),
+                  ),
                 TimelineBoardToolButton(
                   '클립 삭제',
                   icon: Icons.delete_outline,
@@ -100,6 +116,20 @@ class TimelineBoardToolbar extends StatelessWidget {
             ),
           ], isLast: true),
         ],
+      ),
+    );
+  }
+
+  Widget _commentTargetBanner() {
+    return Container(
+      color: MultimodalStudioPalette.GRAPE_0,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Text(
+        '대상 ${viewModel.pendingCommentTargetCount}개 — 클립·시점·마크·새 박스를 고른 뒤 코멘트 등록',
+        style: const TextStyle(
+          color: MultimodalStudioPalette.GRAPE_400,
+          fontSize: 11,
+        ),
       ),
     );
   }

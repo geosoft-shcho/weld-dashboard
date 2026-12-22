@@ -16,6 +16,11 @@ class ScreenCommentBinder extends StatefulWidget {
     this.capturesScreenComment = true,
     this.takeContext,
     this.takeTargets,
+    this.canSelectCommentTargets,
+    this.isCommentTargetSelectMode,
+    this.onToggleCommentTargetSelect,
+    this.onRemoveCommentTarget,
+    this.onCommentComposeClosed,
     this.onRecordingStarted,
     this.onRecordingPlaced,
     this.onUploaded,
@@ -30,6 +35,11 @@ class ScreenCommentBinder extends StatefulWidget {
   final bool capturesScreenComment;
   final List<Map<String, Object?>> Function()? takeContext;
   final List<ScreenCommentTarget> Function()? takeTargets;
+  final bool Function()? canSelectCommentTargets;
+  final bool Function()? isCommentTargetSelectMode;
+  final void Function()? onToggleCommentTargetSelect;
+  final void Function(ScreenCommentTarget target)? onRemoveCommentTarget;
+  final void Function()? onCommentComposeClosed;
   final void Function()? onRecordingStarted;
   final Future<void> Function({required String assetId, required bool isVideo})?
   onRecordingPlaced;
@@ -74,6 +84,11 @@ class _ScreenCommentBinderState extends State<ScreenCommentBinder> {
       capturesScreenComment: widget.capturesScreenComment,
       takeContext: widget.takeContext,
       takeTargets: widget.takeTargets,
+      canSelectCommentTargets: widget.canSelectCommentTargets,
+      isCommentTargetSelectMode: widget.isCommentTargetSelectMode,
+      onToggleCommentTargetSelect: widget.onToggleCommentTargetSelect,
+      onRemoveCommentTarget: widget.onRemoveCommentTarget,
+      onCommentComposeClosed: widget.onCommentComposeClosed,
       onRecordingStarted: widget.onRecordingStarted,
       onRecordingPlaced: widget.onRecordingPlaced,
       onUploaded: widget.onUploaded,

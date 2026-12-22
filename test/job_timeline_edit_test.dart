@@ -341,7 +341,6 @@ void main() {
     expect(repository.lastEndNs, '2000000000');
   });
 
-
   test('unchanged timeline save skips UpdateTimeline', () async {
     final repository = _ScriptedTimelineRepository(_loadedTimeline());
     final viewModel = _viewModel(repository);
@@ -398,6 +397,54 @@ void main() {
     expect(repository.getCount, 1);
   });
 
+  test('open register context keeps adding targets from other clips', () {
+    final viewModel = _viewModel(
+      _ScriptedTimelineRepository(_loadedTimeline()),
+    );
+    viewModel.preparePointCommentContext(clipId: '901', seconds: 1.0);
+    expect(viewModel.isCommentTargetSelectMode, isTrue);
+
+    viewModel.didTogglePendingPointTarget(clipId: '902', seconds: 2.0);
+    viewModel.didTogglePendingRangeTarget(
+      clipId: '903',
+      startSeconds: 3.0,
+      endSeconds: 4.0,
+    );
+
+    final targets = viewModel.takeScreenCommentTargets();
+    expect(targets.map((target) => target.clipId), ['901', '902', '903']);
+    expect(targets.last.startNs, 3000000000);
+    expect(targets.last.endNs, 4000000000);
+
+    viewModel.clearPendingCommentContext();
+    expect(viewModel.isCommentTargetSelectMode, isFalse);
+    expect(viewModel.takeScreenCommentTargets(), isEmpty);
+  });
+
+  test('pending targets give timeline previews until the register closes', () {
+    final viewModel = _viewModel(
+      _ScriptedTimelineRepository(_loadedTimeline()),
+    );
+    viewModel.preparePointCommentContext(clipId: '901', seconds: 1.5);
+    viewModel.didTogglePendingRangeTarget(
+      clipId: '902',
+      startSeconds: 4.0,
+      endSeconds: 2.0,
+    );
+    viewModel.didTogglePendingPointTarget(clipId: '', seconds: 6.0);
+
+    final previews = viewModel.pendingCommentTargetPreviews;
+    expect(previews.map((preview) => preview.clipId), ['901', '902', '']);
+    expect(previews[0].startSeconds, 1.5);
+    expect(previews[0].endSeconds, 1.5);
+    expect(previews[1].startSeconds, 2.0);
+    expect(previews[1].endSeconds, 4.0);
+    expect(previews[2].startSeconds, 6.0);
+
+    viewModel.clearPendingCommentContext();
+    expect(viewModel.pendingCommentTargetPreviews, isEmpty);
+  });
+
   test('timeline delete reloads and clears the selected clip', () async {
     final repository = _ScriptedTimelineRepository(_loadedTimeline());
     final viewModel = _viewModel(repository);
@@ -406,7 +453,7 @@ void main() {
     repository.nextTimeline = const JobTimeline(
       jobId: 'job-1',
       name: '',
-        tracks: [],
+      tracks: [],
     );
 
     final message = await viewModel.didDeleteTimeline();
@@ -439,7 +486,7 @@ void main() {
     repository.nextTimeline = const JobTimeline(
       jobId: 'job-1',
       name: '작업',
-        tracks: [],
+      tracks: [],
     );
     viewModel.didSelectSampleClip('clip-1');
 
@@ -654,7 +701,6 @@ void main() {
     expect(viewModel.takeCreatedClipNotice(), isNull);
   });
 
-
   testWidgets('server clip delete asks before the request', (tester) async {
     final repository = _ScriptedTimelineRepository(_loadedTimeline());
     final viewModel = _viewModel(repository);
@@ -663,7 +709,7 @@ void main() {
     repository.nextTimeline = const JobTimeline(
       jobId: 'job-1',
       name: '작업',
-        tracks: [],
+      tracks: [],
     );
     await tester.pumpWidget(_board(viewModel));
 
@@ -689,7 +735,6 @@ void main() {
     expect(repository.lastDeletedClipId, 'clip-1');
     expect(viewModel.selectedClipId, isEmpty);
   });
-
 
   testWidgets('track buttons call the open track actions', (tester) async {
     final repository = _ScriptedTimelineRepository(_loadedTimeline());
@@ -747,10 +792,7 @@ void main() {
   test('two server clips create a relation comment', () async {
     final repository = _ScriptedTimelineRepository(_twoClipTimeline());
     final comments = _RelationCommentUpload();
-    final viewModel = _viewModel(
-      repository,
-      commentUpload: comments,
-    );
+    final viewModel = _viewModel(repository, commentUpload: comments);
     await viewModel.openTimeline();
     viewModel.didTapToggleRelationMode();
     await viewModel.didTapClipForRelation('clip-1');
@@ -766,7 +808,8 @@ void main() {
     expect(repository.createClipCount, 0);
     expect(comments.createCount, 1);
     expect(comments.lastBody, 'clip.mp4 ↔ take-b.mp4');
-    expect(comments.lastTargets.length, 2);
+    expect(comments.lastTargets.length, 3);
+    expect(comments.lastTargets.last.kind, ScreenCommentTargetKind.job);
     expect(viewModel.isRelationMode, isFalse);
     expect(viewModel.takeCreatedClipNotice(), isNull);
     expect(viewModel.noticeText, '관계 코멘트를 등록했습니다.');
@@ -786,10 +829,7 @@ void main() {
       ),
     );
     final comments = _RelationCommentUpload();
-    final viewModel = _viewModel(
-      repository,
-      commentUpload: comments,
-    );
+    final viewModel = _viewModel(repository, commentUpload: comments);
     await viewModel.openTimeline();
     viewModel.didTapToggleRelationMode();
     await viewModel.didTapClipForRelation('clip-2');
@@ -798,8 +838,10 @@ void main() {
     expect(repository.createTrackCount, 0);
     expect(repository.createClipCount, 0);
     expect(comments.createCount, 1);
-    expect(comments.lastTargets.map((target) => target.clipId).toList(),
-        containsAll(['clip-2', 'clip-1']));
+    expect(
+      comments.lastTargets.map((target) => target.clipId).toList(),
+      containsAll(['clip-2', 'clip-1']),
+    );
   });
 
   test('the same clip twice does not write a relation', () async {
@@ -886,10 +928,7 @@ void main() {
   ) async {
     final repository = _ScriptedTimelineRepository(_twoClipTimeline());
     final comments = _RelationCommentUpload();
-    final viewModel = _viewModel(
-      repository,
-      commentUpload: comments,
-    );
+    final viewModel = _viewModel(repository, commentUpload: comments);
     await tester.runAsync(() => viewModel.openTimeline());
     await tester.pumpWidget(_board(viewModel));
 
@@ -2388,7 +2427,6 @@ class _ThrowingTimelineRepository implements JobTimelineRepository {
     throw StateError('unused');
   }
 
-
   @override
   Future<void> updateTimeline({
     required String jobId,
@@ -2603,7 +2641,6 @@ class _ScriptedTimelineRepository implements JobTimelineRepository {
     lastDeletedClipId = clipId;
   }
 
-
   @override
   Future<void> updateTimeline({
     required String jobId,
@@ -2669,8 +2706,7 @@ class _IdleLabelRepository implements LabelRepository {
     String query = '',
     int pageSize = 50,
     String pageToken = '',
-  }) async =>
-      const LookupPage<LabelNode>(items: [], nextPageToken: '');
+  }) async => const LookupPage<LabelNode>(items: [], nextPageToken: '');
 
   @override
   Future<LabelNode> createValue({
@@ -2884,7 +2920,7 @@ class _RelationCommentUpload implements AssetUploadRepository {
     String audioAssetId = '',
     String videoAssetId = '',
     String body = '',
-    required DateTime startedAt,
+    DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
     List<ScreenCommentNote> notes = const [],
@@ -2895,11 +2931,7 @@ class _RelationCommentUpload implements AssetUploadRepository {
     createCount += 1;
     lastTargets = targets;
     lastBody = body;
-    return ScreenComment(
-      commentId: '$createCount',
-      body: body,
-      sttLabel: '',
-    );
+    return ScreenComment(commentId: '$createCount', body: body, sttLabel: '');
   }
 
   @override
@@ -2916,7 +2948,6 @@ class _RelationCommentUpload implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],
@@ -2937,7 +2968,6 @@ class _RelationCommentUpload implements AssetUploadRepository {
     bool onTimeline = false,
     bool includePlacements = false,
     bool includePending = false,
-    bool relationsOnly = false,
     int? assetStartNs,
     int? assetEndNs,
     List<String> labelValueIds = const [],

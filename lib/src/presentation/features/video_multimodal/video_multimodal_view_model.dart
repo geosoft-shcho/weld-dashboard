@@ -203,6 +203,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   TimelineOverlay? _selectedPoseOverlay;
   List<VideoOverlayFrame> _selectedPoseFrames = const [];
   bool _isRelationMode = false;
+  bool _isCommentTargetSelectMode = false;
   String _relationAnchorClipId = '';
   RelationCommentDraft? _pendingRelationDraft;
   String _workName = '';
@@ -313,7 +314,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
 
   /// 추론 다이얼로그용 클립 대상. [kinds]가 비면 모든 클립.
   List<({String clipId, String label, TimelineClipKind kind})>
-      inferenceClipTargets({Set<TimelineClipKind> kinds = const {}}) {
+  inferenceClipTargets({Set<TimelineClipKind> kinds = const {}}) {
     final items = <({String clipId, String label, TimelineClipKind kind})>[];
     for (final track in _timeline.tracks) {
       for (final clip in track.clips) {
@@ -324,8 +325,9 @@ class VideoMultimodalViewModel extends ChangeNotifier {
           continue;
         }
         final fileName = clip.fileName.trim();
-        final name =
-            fileName.isNotEmpty ? fileName : timelineClipKindLabel(clip.kind);
+        final name = fileName.isNotEmpty
+            ? fileName
+            : timelineClipKindLabel(clip.kind);
         items.add((
           clipId: clip.clipId,
           label: '${track.name} · $name · #${clip.clipId}',
@@ -459,11 +461,98 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   List<StubVideoCommentBox> stageCommentBoxesForClip(String clipId) {
-    return stageCommentBoxesFromComments(
-      comments: _boardComments,
-      clipId: clipId,
-      playheadSeconds: playheadSeconds,
-      labelTextOf: _stageCommentLabelText,
+    final clip = _timelineClip(clipId);
+    return [
+      if (clip != null)
+        ...stageCommentBoxesFromComments(
+          comments: _boardComments,
+          clip: clip,
+          playheadSeconds: playheadSeconds,
+          labelTextOf: _stageCommentLabelText,
+        ),
+      ...pendingStageCommentBoxesForClip(clipId),
+    ];
+  }
+
+  List<StubVideoCommentBox> pendingStageCommentBoxesForClip(String clipId) {
+    if (clipId.isEmpty) {
+      return const [];
+    }
+    final pending = _pendingCommentTargets;
+    if (pending == null || pending.isEmpty) {
+      return const [];
+    }
+    final boxes = <StubVideoCommentBox>[];
+    for (final target in pending) {
+      if (target.clipId != clipId) {
+        continue;
+      }
+      final x = target.locator['x'];
+      final y = target.locator['y'];
+      final width = target.locator['width'];
+      final height = target.locator['height'];
+      if (x is! num || y is! num || width is! num || height is! num) {
+        continue;
+      }
+      if (width <= 0 || height <= 0) {
+        continue;
+      }
+      boxes.add(
+        StubVideoCommentBox(
+          left: x.toDouble(),
+          top: y.toDouble(),
+          width: width.toDouble(),
+          height: height.toDouble(),
+          playheadSeconds: playheadSeconds,
+          labelText: '대상',
+        ),
+      );
+    }
+    return boxes;
+  }
+
+  bool doesPendingCommentTargetContainClip(String clipId) {
+    if (clipId.isEmpty) {
+      return false;
+    }
+    final pending = _pendingCommentTargets;
+    if (pending == null) {
+      return false;
+    }
+    return pending.any((target) => target.clipId == clipId);
+  }
+
+  /// 등록 전 타임라인 미리보기용. 시각이 있는 대기 대상만(타임라인 초).
+  List<({String clipId, double startSeconds, double endSeconds})>
+  get pendingCommentTargetPreviews {
+    final pending = _pendingCommentTargets;
+    if (pending == null) {
+      return const [];
+    }
+    return [
+      for (final target in pending)
+        if (target.startNs != null)
+          (
+            clipId: target.clipId,
+            startSeconds: secondsFromNanoseconds('${target.startNs}'),
+            endSeconds: secondsFromNanoseconds(
+              '${target.endNs ?? target.startNs}',
+            ),
+          ),
+    ];
+  }
+
+  bool doesPendingCommentTargetContainMark(CommentBoardMark mark) {
+    final targets = _commentMarkTargets(mark);
+    if (targets.isEmpty) {
+      return false;
+    }
+    final pending = _pendingCommentTargets;
+    if (pending == null || pending.isEmpty) {
+      return false;
+    }
+    return targets.every(
+      (target) => pending.any((existing) => existing.sameAs(target)),
     );
   }
 
@@ -571,6 +660,29 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   bool get canDeleteSelection => _selectedClipId.isNotEmpty;
   bool get isSelectedServerClip => _timelineClip(_selectedClipId) != null;
   bool get isRelationMode => _isRelationMode;
+  bool get isCommentTargetSelectMode => _isCommentTargetSelectMode;
+  int get pendingCommentTargetCount => _pendingCommentTargets?.length ?? 0;
+  String get pendingCommentTargetsKey {
+    final pending = _pendingCommentTargets;
+    if (pending == null || pending.isEmpty) {
+      return '';
+    }
+    return [
+      for (final target in pending)
+        [
+          target.kind.name,
+          target.clipId,
+          target.jobId,
+          target.commentId,
+          '${target.startNs}',
+          '${target.endNs}',
+          '${target.locator['x']}',
+          '${target.locator['y']}',
+          '${target.locator['width']}',
+          '${target.locator['height']}',
+        ].join(':'),
+    ].join('|');
+  }
 
   String get relationPrompt {
     if (!_isRelationMode) {
@@ -3100,8 +3212,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _selectedClipId = clipId;
     if (isSpeechToText && clip.kind != TimelineClipKind.audio) {
       _inferencePhase = InferencePanelPhase.failed;
-      _inferenceMessage =
-          'STT는 음성 클립을 대상으로 실행하세요. 음성 클립을 고른 뒤 다시 실행하세요.';
+      _inferenceMessage = 'STT는 음성 클립을 대상으로 실행하세요. 음성 클립을 고른 뒤 다시 실행하세요.';
       notifyListeners();
       return;
     }
@@ -3196,6 +3307,179 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     return const [];
   }
 
+  void didTapToggleCommentTargetSelectMode() {
+    if (_isClosed) {
+      return;
+    }
+    if (_isRelationMode) {
+      _isRelationMode = false;
+      _relationAnchorClipId = '';
+      _pendingRelationDraft = null;
+    }
+    _isCommentTargetSelectMode = !_isCommentTargetSelectMode;
+    if (_isCommentTargetSelectMode) {
+      _pendingCommentTargets ??= <ScreenCommentTarget>[];
+      _timelineHint = '대상 선택 — 클립·시점·마크·새 박스를 고른 뒤 코멘트 등록';
+    } else if (_timelineHint.startsWith('대상 선택')) {
+      _timelineHint = '';
+    }
+    notifyListeners();
+  }
+
+  void didTogglePendingClipTarget(String clipId) {
+    if (!_isCommentTargetSelectMode || clipId.isEmpty) {
+      return;
+    }
+    _togglePendingCommentTarget(
+      _pointCommentTarget(clipId: clipId, seconds: playheadSeconds),
+    );
+  }
+
+  void didTogglePendingPointTarget({
+    required String clipId,
+    required double seconds,
+  }) {
+    if (!_isCommentTargetSelectMode) {
+      return;
+    }
+    _togglePendingCommentTarget(
+      _pointCommentTarget(clipId: clipId, seconds: seconds),
+    );
+  }
+
+  void didTogglePendingRangeTarget({
+    required String clipId,
+    required double startSeconds,
+    required double endSeconds,
+  }) {
+    if (!_isCommentTargetSelectMode || clipId.isEmpty) {
+      return;
+    }
+    _togglePendingCommentTarget(
+      _pointCommentTarget(
+        clipId: clipId,
+        seconds: startSeconds,
+        endSeconds: endSeconds,
+      ),
+    );
+  }
+
+  void didTogglePendingMarkTargets(CommentBoardMark mark) {
+    if (!_isCommentTargetSelectMode) {
+      return;
+    }
+    final targets = _commentMarkTargets(mark);
+    if (targets.isEmpty) {
+      return;
+    }
+    final pending = [...?_pendingCommentTargets];
+    final alreadySelected = targets.every(
+      (target) => pending.any((existing) => existing.sameAs(target)),
+    );
+    if (alreadySelected) {
+      pending.removeWhere(
+        (existing) => targets.any((target) => existing.sameAs(target)),
+      );
+    } else {
+      for (final target in targets) {
+        if (pending.any((existing) => existing.sameAs(target))) {
+          continue;
+        }
+        pending.add(target);
+      }
+    }
+    _pendingCommentTargets = pending;
+    notifyListeners();
+  }
+
+  void didAddPendingStageBoxTarget({
+    required String clipId,
+    required StubVideoCommentBox box,
+  }) {
+    if (!_isCommentTargetSelectMode) {
+      return;
+    }
+    if (clipId.isNotEmpty) {
+      _selectedClipId = clipId;
+    }
+    didSeekToSeconds(box.playheadSeconds);
+    _togglePendingCommentTarget(
+      _clipRangeCommentTarget(
+        clipId: clipId,
+        seconds: box.playheadSeconds,
+        locator: <String, Object?>{
+          'x': box.left,
+          'y': box.top,
+          'width': box.width,
+          'height': box.height,
+        },
+      ),
+      removeIfPresent: false,
+    );
+  }
+
+  void didRemovePendingCommentTarget(ScreenCommentTarget target) {
+    final pending = [...?_pendingCommentTargets];
+    pending.removeWhere((existing) => existing.sameAs(target));
+    _pendingCommentTargets = pending;
+    notifyListeners();
+  }
+
+  bool prepareSelectedCommentTargetsForRegister() {
+    final pending = _pendingCommentTargets;
+    if (pending == null || pending.isEmpty) {
+      _timelineHint = '등록할 대상을 고르세요.';
+      notifyListeners();
+      return false;
+    }
+    _pendingCommentContext = [
+      _pointCommentRow(
+        tMs: 0,
+        clipId: pending.first.clipId,
+        seconds: playheadSeconds,
+      ),
+    ];
+    if (_timelineHint.startsWith('대상 선택') || _timelineHint == '등록할 대상을 고르세요.') {
+      _timelineHint = '';
+    }
+    notifyListeners();
+    return true;
+  }
+
+  void _togglePendingCommentTarget(
+    ScreenCommentTarget target, {
+    bool removeIfPresent = true,
+  }) {
+    final pending = [...?_pendingCommentTargets];
+    final index = pending.indexWhere((existing) => existing.sameAs(target));
+    if (index >= 0) {
+      if (removeIfPresent) {
+        pending.removeAt(index);
+      }
+    } else {
+      pending.add(target);
+    }
+    _pendingCommentTargets = pending;
+    notifyListeners();
+  }
+
+  List<ScreenCommentTarget> _commentMarkTargets(CommentBoardMark mark) {
+    final comment = boardCommentById(mark.commentId);
+    final targets = <ScreenCommentTarget>[
+      if (comment != null)
+        for (final target in comment.targets)
+          if (target.kind != ScreenCommentTargetKind.job &&
+              target.kind != ScreenCommentTargetKind.passId)
+            target,
+    ];
+    if (targets.isNotEmpty) {
+      return targets;
+    }
+    return [
+      _pointCommentTarget(clipId: mark.clipId, seconds: mark.startSeconds),
+    ];
+  }
+
   /// 타임라인 클립 지점·Stage 시각만 코멘트용 context를 한 줄로 준비한다.
   void preparePointCommentContext({
     required String clipId,
@@ -3211,6 +3495,34 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _pendingCommentTargets = [
       _pointCommentTarget(clipId: clipId, seconds: seconds),
     ];
+    _isCommentTargetSelectMode = true;
+  }
+
+  /// 타임라인 클립 우클릭 드래그 구간을 코멘트용 context·대상으로 준비한다.
+  void prepareRangeCommentContext({
+    required String clipId,
+    required double startSeconds,
+    required double endSeconds,
+  }) {
+    final target = _pointCommentTarget(
+      clipId: clipId,
+      seconds: startSeconds,
+      endSeconds: endSeconds,
+    );
+    if (clipId.isNotEmpty) {
+      _selectedClipId = clipId;
+    }
+    didSeekToSeconds(startSeconds < endSeconds ? startSeconds : endSeconds);
+    _pendingCommentContext = [
+      _pointCommentRow(
+        tMs: 0,
+        clipId: clipId,
+        seconds: startSeconds,
+        endSeconds: endSeconds,
+      ),
+    ];
+    _pendingCommentTargets = [target];
+    _isCommentTargetSelectMode = true;
   }
 
   /// 시계열 차트 우클릭: 클립·시각·차트 채널(선)을 context에 넣는다.
@@ -3249,6 +3561,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         locator: const <String, Object?>{},
       ),
     ];
+    _isCommentTargetSelectMode = true;
   }
 
   /// Stage 영상 박스: 클립 구간 시점과 0~1 locator.
@@ -3276,16 +3589,25 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         },
       ),
     ];
+    _isCommentTargetSelectMode = true;
   }
 
   void clearPendingCommentContext() {
     _pendingCommentContext = null;
     _pendingCommentTargets = null;
+    _isCommentTargetSelectMode = false;
+    if (_timelineHint.startsWith('대상 선택') || _timelineHint == '등록할 대상을 고르세요.') {
+      _timelineHint = '';
+    }
+    if (!_isClosed) {
+      notifyListeners();
+    }
   }
 
   ScreenCommentTarget _pointCommentTarget({
     required String clipId,
     required double seconds,
+    double? endSeconds,
   }) {
     if (clipId.isEmpty) {
       final ns = int.tryParse(nanosecondsFromSeconds(seconds)) ?? 0;
@@ -3298,6 +3620,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     return _clipRangeCommentTarget(
       clipId: clipId,
       seconds: seconds,
+      endSeconds: endSeconds,
       locator: const <String, Object?>{},
     );
   }
@@ -3305,12 +3628,14 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   ScreenCommentTarget _clipRangeCommentTarget({
     required String clipId,
     required double seconds,
+    double? endSeconds,
     required Map<String, Object?> locator,
   }) {
     final clip = _timelineClip(clipId);
     return clipRangeCommentTarget(
       clipId: clipId,
       seconds: seconds,
+      endSeconds: endSeconds,
       clipStartNs: clip?.startNs ?? '',
       clipEndNs: clip?.endNs ?? '',
       locator: locator,
@@ -3349,13 +3674,19 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     required int tMs,
     required String clipId,
     required double seconds,
+    double? endSeconds,
   }) {
-    final nanoseconds = nanosecondsFromSeconds(seconds);
-    final point = int.tryParse(nanoseconds) ?? 0;
+    var startNs = int.tryParse(nanosecondsFromSeconds(seconds)) ?? 0;
+    var endNs = endSeconds == null
+        ? startNs
+        : int.tryParse(nanosecondsFromSeconds(endSeconds)) ?? startNs;
+    if (endNs < startNs) {
+      (startNs, endNs) = (endNs, startNs);
+    }
     final row = <String, Object?>{
       't_ms': tMs,
       'screen': 'multimodal',
-      'range': {'start_ns': point, 'end_ns': point},
+      'range': {'start_ns': startNs, 'end_ns': endNs},
     };
     final job = int.tryParse(jobId);
     if (job != null) {
@@ -3480,6 +3811,14 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   }
 
   void didTapSelectTool() {
+    if (_isCommentTargetSelectMode) {
+      _isCommentTargetSelectMode = false;
+      if (_timelineHint.startsWith('대상 선택')) {
+        _timelineHint = '';
+      }
+      notifyListeners();
+      return;
+    }
     if (_isRelationMode) {
       _isRelationMode = false;
       _relationAnchorClipId = '';
@@ -4265,6 +4604,12 @@ class VideoMultimodalViewModel extends ChangeNotifier {
     _isRelationMode = !_isRelationMode;
     _relationAnchorClipId = '';
     _pendingRelationDraft = null;
+    if (_isRelationMode) {
+      _isCommentTargetSelectMode = false;
+      if (_timelineHint.startsWith('대상 선택')) {
+        _timelineHint = '';
+      }
+    }
     _noticeText = '';
     notifyListeners();
   }

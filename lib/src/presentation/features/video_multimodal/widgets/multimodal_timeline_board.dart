@@ -5,10 +5,12 @@ import 'package:fluent_ui/fluent_ui.dart' show FluentLocalizations;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/widgets/waveform_material_scope.dart';
 import '../../screen_comment/comment_register_context_menu.dart';
 import '../../screen_comment/edit_screen_comment_dialog.dart';
+import '../../screen_comment/screen_comment_session.dart';
 import '../../screen_comment/text_screen_comment_dialog.dart';
 import '../comment_board_marks.dart';
 import '../video_multimodal_view_model.dart';
@@ -39,8 +41,7 @@ class MultimodalTimelineBoard extends StatefulWidget {
 
 class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   static const double _RULER_HEIGHT = 22;
-  static const double _ZOOM_STEP =
-      VideoMultimodalViewModel.TIMELINE_ZOOM_STEP;
+  static const double _ZOOM_STEP = VideoMultimodalViewModel.TIMELINE_ZOOM_STEP;
   final ScrollController _scrollController = ScrollController();
   final ScrollController _trackLabelScrollController = ScrollController();
   final ScrollController _trackScrollController = ScrollController();
@@ -75,8 +76,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
         _trackedChartClipId != viewModel.chartExpandedClipId;
     _trackedChartClipId = viewModel.chartExpandedClipId;
     final previousPps = _trackedPixelsPerSecond;
-    final zoomChanged =
-        (previousPps - viewModel.pixelsPerSecond).abs() >= 0.01;
+    final zoomChanged = (previousPps - viewModel.pixelsPerSecond).abs() >= 0.01;
     final previousScroll = _scrollController.hasClients
         ? _scrollController.offset
         : 0.0;
@@ -226,11 +226,8 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     }
     final position = _scrollController.position;
     final viewportX = anchorSeconds * previousPps - previousScroll;
-    final target =
-        (anchorSeconds * viewModel.pixelsPerSecond - viewportX).clamp(
-          0.0,
-          position.maxScrollExtent,
-        );
+    final target = (anchorSeconds * viewModel.pixelsPerSecond - viewportX)
+        .clamp(0.0, position.maxScrollExtent);
     _scrollController.jumpTo(target);
   }
 
@@ -332,6 +329,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
         TimelineBoardToolbar(
           viewModel: viewModel,
           onConfirmDeleteSelection: _confirmDeleteSelection,
+          onRegisterSelectedCommentTargets: _didRegisterSelectedCommentTargets,
         ),
         _header(),
         if (viewModel.hasTimelineHint) _hint(),
@@ -380,8 +378,10 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     final factor = delta > 0 ? 1 / _ZOOM_STEP : _ZOOM_STEP;
     final anchor = contentX == null
         ? viewModel.playheadSeconds
-        : (contentX / viewModel.pixelsPerSecond)
-            .clamp(0.0, viewModel.spanSeconds);
+        : (contentX / viewModel.pixelsPerSecond).clamp(
+            0.0,
+            viewModel.spanSeconds,
+          );
     viewModel.didZoomTimeline(factor: factor, anchorSeconds: anchor);
   }
 
@@ -471,10 +471,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
             if (!keys.isMetaPressed && !keys.isControlPressed) {
               return;
             }
-            final contentX = signal.localPosition.dx +
-                (_scrollController.hasClients
-                    ? _scrollController.offset
-                    : 0.0);
+            final contentX =
+                signal.localPosition.dx +
+                (_scrollController.hasClients ? _scrollController.offset : 0.0);
             _zoomTimelineByWheel(signal, contentX: contentX);
           },
           child: ScrollConfiguration(
@@ -530,7 +529,8 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
                       ],
                     ),
                     Positioned(
-                      left: viewModel.playheadSeconds *
+                      left:
+                          viewModel.playheadSeconds *
                               viewModel.pixelsPerSecond -
                           6,
                       top: 0,
@@ -547,8 +547,16 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
                       },
                       pixelsPerSecond: viewModel.pixelsPerSecond,
                       rulerHeight: _RULER_HEIGHT,
-                      onSelectMark: viewModel.didSelectCommentBoardMark,
+                      onSelectMark: _didSelectCommentBoardMark,
                       selectedCommentId: viewModel.selectedCommentId,
+                      isMarkSelected: viewModel.isCommentTargetSelectMode
+                          ? viewModel.doesPendingCommentTargetContainMark
+                          : null,
+                    ),
+                    ...buildPendingRulerTargetPreviewWidgets(
+                      previews: viewModel.pendingCommentTargetPreviews,
+                      pixelsPerSecond: viewModel.pixelsPerSecond,
+                      rulerHeight: _RULER_HEIGHT,
                     ),
                   ],
                 ),
@@ -564,9 +572,40 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     TimelineBoardClip clip,
     double seconds,
   ) async {
-    viewModel.preparePointCommentContext(
+    if (viewModel.isCommentTargetSelectMode) {
+      viewModel.didTogglePendingPointTarget(
+        clipId: clip.clipId,
+        seconds: seconds,
+      );
+      _didNotifyCommentTargets();
+      return;
+    }
+    viewModel.preparePointCommentContext(clipId: clip.clipId, seconds: seconds);
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
+    }
+  }
+
+  /// 클립 바 우클릭 드래그: 대상 선택 모드면 구간 대상 토글, 아니면 구간으로 등록 창.
+  Future<void> _didCommentAtClipRange(
+    TimelineBoardClip clip,
+    double startSeconds,
+    double endSeconds,
+  ) async {
+    if (viewModel.isCommentTargetSelectMode) {
+      viewModel.didTogglePendingRangeTarget(
+        clipId: clip.clipId,
+        startSeconds: startSeconds,
+        endSeconds: endSeconds,
+      );
+      _didNotifyCommentTargets();
+      return;
+    }
+    viewModel.prepareRangeCommentContext(
       clipId: clip.clipId,
-      seconds: seconds,
+      startSeconds: startSeconds,
+      endSeconds: endSeconds,
     );
     final didSave = await showTextScreenCommentDialog(context);
     if (!didSave) {
@@ -580,11 +619,43 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
       0.0,
       viewModel.spanSeconds,
     );
+    if (viewModel.isCommentTargetSelectMode) {
+      viewModel.didTogglePendingPointTarget(clipId: '', seconds: seconds);
+      _didNotifyCommentTargets();
+      return;
+    }
     viewModel.preparePointCommentContext(clipId: '', seconds: seconds);
     final didSave = await showTextScreenCommentDialog(context);
     if (!didSave) {
       viewModel.clearPendingCommentContext();
     }
+  }
+
+  Future<void> _didRegisterSelectedCommentTargets(BuildContext context) async {
+    if (!viewModel.prepareSelectedCommentTargetsForRegister()) {
+      return;
+    }
+    final didSave = await showTextScreenCommentDialog(context);
+    if (!didSave) {
+      viewModel.clearPendingCommentContext();
+    }
+    _didNotifyCommentTargets();
+  }
+
+  void _didSelectCommentBoardMark(CommentBoardMark mark) {
+    if (viewModel.isCommentTargetSelectMode) {
+      viewModel.didTogglePendingMarkTargets(mark);
+      _didNotifyCommentTargets();
+      return;
+    }
+    viewModel.didSelectCommentBoardMark(mark);
+  }
+
+  void _didNotifyCommentTargets() {
+    if (!mounted) {
+      return;
+    }
+    context.read<ScreenCommentSession>().didChangeCommentTargets();
   }
 
   Widget _ruler(double width) {
@@ -601,11 +672,21 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
         onHorizontalDragUpdate: (details) =>
             _seekRulerAtContentX(details.localPosition.dx),
         onSecondaryTapUp: (details) async {
+          if (viewModel.isCommentTargetSelectMode) {
+            await _didCommentAtRulerPoint(details.localPosition.dx);
+          }
+          if (!mounted) {
+            return;
+          }
           final didSelect = await showCommentRegisterContextMenu(
             context,
             globalPosition: details.globalPosition,
           );
           if (!mounted || !didSelect) {
+            return;
+          }
+          if (viewModel.isCommentTargetSelectMode) {
+            await _didRegisterSelectedCommentTargets(context);
             return;
           }
           await _didCommentAtRulerPoint(details.localPosition.dx);
@@ -622,6 +703,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   Widget _track(TimelineBoardRow row, double width) {
+    final previews = viewModel.pendingCommentTargetPreviews;
     Widget content = Stack(
       children: [
         for (final clip in row.clips)
@@ -638,6 +720,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
             onCommit: _commitEdit,
             onClear: _clearEdit,
             onCommentAtPoint: _didCommentAtClipPoint,
+            onCommentAtRange: _didCommentAtClipRange,
+            onRegisterSelectedCommentTargets: () =>
+                _didRegisterSelectedCommentTargets(context),
           ),
         for (final clip in row.clips)
           if (clip.poseMarks.isNotEmpty)
@@ -652,8 +737,18 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
             clip: clip,
             marks: viewModel.commentBoardMarks,
             pixelsPerSecond: viewModel.pixelsPerSecond,
-            onSelectMark: viewModel.didSelectCommentBoardMark,
+            onSelectMark: _didSelectCommentBoardMark,
             selectedCommentId: viewModel.selectedCommentId,
+            isMarkSelected: viewModel.isCommentTargetSelectMode
+                ? viewModel.doesPendingCommentTargetContainMark
+                : null,
+            commentLaneExtras: row.commentLaneExtras,
+          ),
+        for (final clip in row.clips)
+          ...buildPendingClipTargetPreviewWidgets(
+            clip: clip,
+            previews: previews,
+            pixelsPerSecond: viewModel.pixelsPerSecond,
             commentLaneExtras: row.commentLaneExtras,
           ),
       ],
@@ -784,6 +879,11 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   }
 
   void _selectClip(TimelineBoardClip clip) {
+    if (viewModel.isCommentTargetSelectMode && clip.clipId.isNotEmpty) {
+      viewModel.didTogglePendingClipTarget(clip.clipId);
+      _didNotifyCommentTargets();
+      return;
+    }
     if (viewModel.isRelationMode && clip.clipId.isNotEmpty) {
       _selectClipForRelation(clip);
       return;
@@ -834,7 +934,9 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
   bool _isClipSelected(TimelineBoardClip clip) {
     if (clip.clipId.isNotEmpty) {
       return clip.clipId == viewModel.selectedClipId ||
-          viewModel.relationSelectedClipIds.contains(clip.clipId);
+          viewModel.relationSelectedClipIds.contains(clip.clipId) ||
+          (viewModel.isCommentTargetSelectMode &&
+              viewModel.doesPendingCommentTargetContainClip(clip.clipId));
     }
     return clip.attachmentId.isNotEmpty &&
         clip.attachmentId == (viewModel.selectedBar?.attachmentId ?? '');
@@ -913,8 +1015,9 @@ class _TimelineRelationLinksPainter extends CustomPainter {
         final centerY = row.isChartExpanded
             ? rowTop + row.height * 0.5
             : rowTop +
-                row.laneTop(clip.laneIndex) +
-                timelineLaneHeight(clip.laneIndex, row.commentLaneExtras) * 0.5;
+                  row.laneTop(clip.laneIndex) +
+                  timelineLaneHeight(clip.laneIndex, row.commentLaneExtras) *
+                      0.5;
         centers[clip.clipId] = Offset(centerX, centerY);
       }
       rowTop += row.height;

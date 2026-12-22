@@ -1,6 +1,8 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/themes/app_theme.dart';
+import '../../screen_comment/screen_comment_session.dart';
 import '../../screen_comment/text_screen_comment_dialog.dart';
 import '../video_caption.dart';
 import '../video_multimodal_view_model.dart';
@@ -39,6 +41,14 @@ class MultimodalVideoStage extends StatelessWidget {
     final resolvedClipId = clipId.isNotEmpty
         ? clipId
         : viewModel.selectedClipId;
+    if (viewModel.isCommentTargetSelectMode) {
+      viewModel.didTogglePendingPointTarget(
+        clipId: resolvedClipId,
+        seconds: viewModel.playheadSeconds,
+      );
+      context.read<ScreenCommentSession>().didChangeCommentTargets();
+      return;
+    }
     viewModel.preparePointCommentContext(
       clipId: resolvedClipId,
       seconds: viewModel.playheadSeconds,
@@ -57,6 +67,11 @@ class MultimodalVideoStage extends StatelessWidget {
     final resolvedClipId = clipId.isNotEmpty
         ? clipId
         : viewModel.selectedClipId;
+    if (viewModel.isCommentTargetSelectMode) {
+      viewModel.didAddPendingStageBoxTarget(clipId: resolvedClipId, box: box);
+      context.read<ScreenCommentSession>().didChangeCommentTargets();
+      return;
+    }
     viewModel.prepareStageBoxCommentContext(
       clipId: resolvedClipId,
       seconds: box.playheadSeconds,

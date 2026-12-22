@@ -243,6 +243,97 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
     return parts.join(' · ');
   }
 
+  Widget _commentTargetEditor() {
+    final targets = widget.session.takeTargets();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '대상 ${targets.length}개',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+            Button(
+              onPressed: _isSaving
+                  ? null
+                  : widget.session.didTapToggleCommentTargetSelect,
+              child: Text(
+                widget.session.isCommentTargetSelectMode ? '대상 선택 중' : '대상 선택',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        if (targets.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 72),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: targets.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 4),
+              itemBuilder: (context, index) {
+                final target = targets[index];
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _commentTargetLabel(target),
+                        style: const TextStyle(fontSize: 11),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(FluentIcons.chrome_close, size: 10),
+                      onPressed: _isSaving
+                          ? null
+                          : () => widget.session.didRemoveCommentTarget(target),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _commentTargetLabel(ScreenCommentTarget target) {
+    final parts = <String>[
+      if (target.clipId.isNotEmpty) '클립 ${target.clipId}',
+      if (target.jobId.isNotEmpty) '작업 ${target.jobId}',
+      if (target.commentId.isNotEmpty) '코멘트 ${target.commentId}',
+      if (target.assetId.isNotEmpty) '파일 ${target.assetId}',
+    ];
+    final startNs = target.startNs;
+    if (startNs != null) {
+      final endNs = target.endNs ?? startNs;
+      parts.add(
+        endNs > startNs
+            ? '구간 ${_playheadTimeLabel(startNs)} ~ ${_playheadTimeLabel(endNs)}'
+            : '시각 ${_playheadTimeLabel(startNs)}',
+      );
+    }
+    final x = target.locator['x'];
+    final y = target.locator['y'];
+    final width = target.locator['width'];
+    final height = target.locator['height'];
+    if (x is num && y is num && width is num && height is num) {
+      parts.add(
+        '영역 ${(x * 100).round()}%,${(y * 100).round()}% '
+        '${(width * 100).round()}x${(height * 100).round()}%',
+      );
+    }
+    if (parts.isEmpty) {
+      return target.kind.name;
+    }
+    return parts.join(' · ');
+  }
+
   String _locatorHint(List<ScreenCommentTarget> targets) {
     for (final target in targets) {
       if (target.kind != ScreenCommentTargetKind.clipRange ||
@@ -413,6 +504,11 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              if (!_isLinkedToRecording &&
+                                  widget.session.canSelectCommentTargets) ...[
+                                const SizedBox(height: 8),
+                                _commentTargetEditor(),
+                              ],
                               const SizedBox(height: 8),
                               Row(
                                 children: [

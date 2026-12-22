@@ -1,5 +1,8 @@
+import '../../../domain/clip_file_position.dart';
+import '../../../domain/entities/job_timeline.dart';
 import '../../../domain/entities/screen_comment.dart';
 import '../../../domain/timeline_time.dart';
+import 'timeline_clip_helpers.dart';
 
 /// 타임라인 코멘트 툴팁 한 줄(항목 · 값).
 class CommentBoardTooltipRow {
@@ -477,24 +480,33 @@ Map<String, List<int>> timeseriesCommentMarkTimesByChannel(
   return byChannel;
 }
 
-/// 클립 구간 [clipStartNs, clipEndNs] 안으로 시점을 클램핑한 clip_range target을 만든다.
+/// 클립 구간 [clipStartNs, clipEndNs] 안으로 시점(또는 [endSeconds]까지 구간)을
+/// 클램핑한 clip_range target을 만든다. 끝이 시작보다 앞이면 순서를 바꾼다.
 ScreenCommentTarget clipRangeCommentTarget({
   required String clipId,
   required double seconds,
+  double? endSeconds,
   String clipStartNs = '',
   String clipEndNs = '',
   Map<String, Object?> locator = const <String, Object?>{},
 }) {
-  var ns = int.tryParse(nanosecondsFromSeconds(seconds)) ?? 0;
-  final start = int.tryParse(clipStartNs);
-  final end = int.tryParse(clipEndNs);
-  if (start != null && end != null && start <= end) {
-    ns = ns.clamp(start, end);
+  var startNs = int.tryParse(nanosecondsFromSeconds(seconds)) ?? 0;
+  var endNs = endSeconds == null
+      ? startNs
+      : int.tryParse(nanosecondsFromSeconds(endSeconds)) ?? startNs;
+  if (endNs < startNs) {
+    (startNs, endNs) = (endNs, startNs);
+  }
+  final clipStart = int.tryParse(clipStartNs);
+  final clipEnd = int.tryParse(clipEndNs);
+  if (clipStart != null && clipEnd != null && clipStart <= clipEnd) {
+    startNs = startNs.clamp(clipStart, clipEnd);
+    endNs = endNs.clamp(clipStart, clipEnd);
   }
   return ScreenCommentTarget.clipRangePoint(
     clipId: clipId,
-    timelineStartNs: ns,
-    timelineEndNs: ns,
+    timelineStartNs: startNs,
+    timelineEndNs: endNs,
     locator: locator,
   );
 }
@@ -522,96 +534,100 @@ class StubVideoCommentBox {
   final String labelText;
 }
 
-/// 서버 코멘트 목록에서 [clipId]의 **placements** 구간과 [playheadSeconds]에
-/// 맞는 `targets[].locator` 박스를 뽑는다.
+/// 서버 코멘트 목록에서 [clip]에 placement가 있는 코멘트의 `targets[].locator`
+/// 박스 중, [playheadSeconds]가 **그 대상의** 시각±[toleranceSeconds] 안인 것만 뽑는다.
 ///
-/// 계약: 멀티모달 표시 자리는 placements. placement가 없거나
-/// playhead가 구간±[toleranceSeconds] 밖이면 포함하지 않는다.
+/// 계약: 멀티모달 표시 자리는 placements. 이 클립 placement가 없는 코멘트는
+/// 그리지 않는다. asset 대상 시각은 파일 축이라 클립 기준 타임라인 초로 바꾼다.
 List<StubVideoCommentBox> stageCommentBoxesFromComments({
   required List<ScreenComment> comments,
-  required String clipId,
+  required TimelineClip clip,
   required double playheadSeconds,
   double toleranceSeconds = 1.0,
   String Function(String labelValueId)? labelTextOf,
 }) {
-  if (clipId.isEmpty) {
+  if (clip.clipId.isEmpty) {
     return const [];
   }
   final result = <StubVideoCommentBox>[];
   for (final comment in comments) {
-    final locator = _firstBoxLocator(comment.targets);
-    if (locator == null) {
-      continue;
-    }
-    final range = _placementRangeForClip(comment, clipId);
-    if (range == null) {
-      continue;
-    }
-    final startSec = secondsFromNanoseconds('${range.startNs}');
-    final endSec = secondsFromNanoseconds('${range.endNs}');
-    if (playheadSeconds < startSec - toleranceSeconds ||
-        playheadSeconds > endSec + toleranceSeconds) {
+    final isPlacedOnClip = comment.placements.any(
+      (placement) => placement.clipId == clip.clipId,
+    );
+    if (!isPlacedOnClip) {
       continue;
     }
     final labelText = labelTextOf?.call(comment.labelValueId) ?? '';
-    result.add(
-      StubVideoCommentBox(
-        left: locator.x,
-        top: locator.y,
-        width: locator.width,
-        height: locator.height,
-        playheadSeconds: startSec,
-        commentId: comment.commentId,
-        labelText: labelText,
-      ),
-    );
+    for (final target in comment.targets) {
+      final range = _targetSecondsOnClip(target, clip);
+      if (range == null ||
+          playheadSeconds < range.startSeconds - toleranceSeconds ||
+          playheadSeconds > range.endSeconds + toleranceSeconds) {
+        continue;
+      }
+      final x = _unitDouble(target.locator['x']);
+      final y = _unitDouble(target.locator['y']);
+      final width = _unitDouble(target.locator['width']);
+      final height = _unitDouble(target.locator['height']);
+      if (x == null || y == null || width == null || height == null) {
+        continue;
+      }
+      if (width <= 0 || height <= 0) {
+        continue;
+      }
+      result.add(
+        StubVideoCommentBox(
+          left: x.clamp(0.0, 1.0),
+          top: y.clamp(0.0, 1.0),
+          width: width.clamp(0.0, 1.0),
+          height: height.clamp(0.0, 1.0),
+          playheadSeconds: range.startSeconds,
+          commentId: comment.commentId,
+          labelText: labelText,
+        ),
+      );
+    }
   }
   return result;
 }
 
-/// 해당 클립의 placements 구간만. 없으면 null (Stage bbox는 폴백하지 않음).
-({int startNs, int endNs})? _placementRangeForClip(
-  ScreenComment comment,
-  String clipId,
+/// [target]이 [clip]에 놓이는 타임라인 구간(초). asset은 파일 축을 바꾸고,
+/// clipRange는 타임라인 축 그대로. 이 클립 대상이 아니거나 시각이 없으면 null.
+({double startSeconds, double endSeconds})? _targetSecondsOnClip(
+  ScreenCommentTarget target,
+  TimelineClip clip,
 ) {
-  for (final placement in comment.placements) {
-    if (placement.clipId != clipId) {
-      continue;
-    }
-    final end = placement.timelineEndNs >= placement.timelineStartNs
-        ? placement.timelineEndNs
-        : placement.timelineStartNs;
-    return (startNs: placement.timelineStartNs, endNs: end);
+  final startNs = target.startNs;
+  if (startNs == null) {
+    return null;
   }
-  return null;
-}
-
-({double x, double y, double width, double height})? _firstBoxLocator(
-  List<ScreenCommentTarget> targets,
-) {
-  for (final target in targets) {
-    if (target.kind != ScreenCommentTargetKind.asset &&
-        target.kind != ScreenCommentTargetKind.clipRange) {
-      continue;
-    }
-    final x = _unitDouble(target.locator['x']);
-    final y = _unitDouble(target.locator['y']);
-    final width = _unitDouble(target.locator['width']);
-    final height = _unitDouble(target.locator['height']);
-    if (x == null || y == null || width == null || height == null) {
-      continue;
-    }
-    if (width <= 0 || height <= 0) {
-      continue;
-    }
+  final rawEndNs = target.endNs ?? startNs;
+  final endNs = rawEndNs >= startNs ? rawEndNs : startNs;
+  if (target.kind == ScreenCommentTargetKind.clipRange &&
+      target.clipId == clip.clipId) {
     return (
-      x: x.clamp(0.0, 1.0),
-      y: y.clamp(0.0, 1.0),
-      width: width.clamp(0.0, 1.0),
-      height: height.clamp(0.0, 1.0),
+      startSeconds: secondsFromNanoseconds('$startNs'),
+      endSeconds: secondsFromNanoseconds('$endNs'),
     );
   }
-  return null;
+  if (target.kind != ScreenCommentTargetKind.asset ||
+      target.assetId != clip.assetId) {
+    return null;
+  }
+  final playbackInput = clipPlaybackInputFrom(clip);
+  final fileStartSeconds = secondsFromNanoseconds(clip.assetStartTimeNs);
+  final startSeconds = playheadSecondsFromFilePosition(
+    clip: playbackInput,
+    fileSeconds: fileStartSeconds + secondsFromNanoseconds('$startNs'),
+  );
+  final endSeconds = playheadSecondsFromFilePosition(
+    clip: playbackInput,
+    fileSeconds: fileStartSeconds + secondsFromNanoseconds('$endNs'),
+  );
+  if (startSeconds == null || endSeconds == null) {
+    return null;
+  }
+  return (startSeconds: startSeconds, endSeconds: endSeconds);
 }
 
 double? _unitDouble(Object? raw) {
