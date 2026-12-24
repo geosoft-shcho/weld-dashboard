@@ -18,6 +18,7 @@ import '../../core/widgets/waveform_material_scope.dart';
 import '../../navigation/app_coordinator.dart';
 import '../auth/auth_session_view_model.dart';
 import 'edit_screen_comment_dialog.dart';
+import 'screen_comment_label_picker.dart';
 import 'screen_comment_session.dart';
 
 Future<bool> showTextScreenCommentDialog(BuildContext context) {
@@ -62,7 +63,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
   late final DateTime _startedAt;
   List<({LabelNode node, String path})> _labelOptions = const [];
   List<AssignableAuthor> _authors = const [];
-  String _selectedLabelValueId = '';
+  List<String> _selectedLabelValueIds = const [];
   String _selectedAuthorAccountId = '';
   bool _isSaving = false;
   String _errorText = '';
@@ -149,9 +150,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         await locator<UpdateScreenCommentUseCase>().execute(
           commentId: widget.commentId,
           body: body,
-          labelValueIds: [
-            if (_selectedLabelValueId.isNotEmpty) _selectedLabelValueId,
-          ],
+          labelValueIds: _selectedLabelValueIds,
           authorAccountId: authorId.isEmpty ? null : authorId,
           updateMask: mask,
         );
@@ -176,9 +175,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         startedAt: contextRows.isEmpty ? null : _startedAt,
         context: contextRows,
         targets: widget.session.takeTargets(),
-        labelValueIds: [
-          if (_selectedLabelValueId.isNotEmpty) _selectedLabelValueId,
-        ],
+        labelValueIds: _selectedLabelValueIds,
         authorAccountId: _authors.isEmpty ? '' : _selectedAuthorAccountId,
       );
       if (!mounted) {
@@ -515,38 +512,26 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
                               ],
                               const SizedBox(height: 8),
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    '라벨',
-                                    style: TextStyle(fontSize: 12),
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 6),
+                                    child: Text(
+                                      '라벨',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: ComboBox<String>(
-                                      isExpanded: true,
-                                      value: _selectedLabelValueId,
-                                      items: [
-                                        const ComboBoxItem<String>(
-                                          value: '',
-                                          child: Text('선택 안 함'),
-                                        ),
-                                        for (final item in _labelOptions)
-                                          ComboBoxItem<String>(
-                                            value: item.node.valueId,
-                                            child: Text(
-                                              item.path,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                      ],
-                                      onChanged: _isSaving
-                                          ? null
-                                          : (value) {
-                                              setState(() {
-                                                _selectedLabelValueId =
-                                                    value ?? '';
-                                              });
-                                            },
+                                    child: ScreenCommentLabelPicker(
+                                      labelOptions: _labelOptions,
+                                      labelValueIds: _selectedLabelValueIds,
+                                      isEnabled: !_isSaving,
+                                      labelValueIdsChangeHandler: (ids) {
+                                        setState(() {
+                                          _selectedLabelValueIds = ids;
+                                        });
+                                      },
                                     ),
                                   ),
                                 ],

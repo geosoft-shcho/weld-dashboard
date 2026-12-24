@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:connectrpc/connect.dart' as connect;
 import 'package:fixnum/fixnum.dart';
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weld_dashboard/src/data/datasources/generated/mediatag/comment/v1/comment.connect.client.dart';
 import 'package:weld_dashboard/src/data/datasources/generated/mediatag/comment/v1/comment.pb.dart'
@@ -17,6 +18,7 @@ import 'package:weld_dashboard/src/data/repositories/remote_asset_upload_reposit
 import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
 import 'package:weld_dashboard/src/domain/entities/job_timeline.dart';
+import 'package:weld_dashboard/src/domain/entities/label_vocab.dart';
 import 'package:weld_dashboard/src/domain/entities/upload_data_type.dart';
 import 'package:weld_dashboard/src/domain/entities/lookup_page.dart';
 import 'package:weld_dashboard/src/domain/entities/screen_comment.dart';
@@ -34,6 +36,7 @@ import 'package:weld_dashboard/src/domain/use_cases/read_camera_preview_handle_u
 import 'package:weld_dashboard/src/domain/use_cases/release_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/start_camera_recording_use_case.dart';
 import 'package:weld_dashboard/src/domain/use_cases/stop_camera_recording_use_case.dart';
+import 'package:weld_dashboard/src/presentation/features/screen_comment/screen_comment_label_picker.dart';
 import 'package:weld_dashboard/src/presentation/features/screen_comment/screen_comment_session.dart';
 import 'package:weld_dashboard/src/presentation/features/video_multimodal/camera_recording_view_model.dart';
 import 'package:weld_dashboard/src/presentation/navigation/app_route_state.dart';
@@ -1547,6 +1550,36 @@ void main() {
     expect(replacePrimaryLabelValueId(const ['a', 'b'], ''), ['b']);
     expect(replacePrimaryLabelValueId(const ['a', 'b'], 'b'), ['b']);
   });
+
+  testWidgets('ScreenCommentLabelPicker shows every label and removes one', (
+    tester,
+  ) async {
+    List<String>? changed;
+    await tester.pumpWidget(
+      fluent.FluentApp(
+        home: fluent.ScaffoldPage(
+          content: ScreenCommentLabelPicker(
+            labelOptions: const [
+              (node: LabelNode(valueId: '216', name: '기공'), path: '결함 > 기공'),
+              (node: LabelNode(valueId: '182', name: '정상'), path: '정상'),
+              (node: LabelNode(valueId: '300', name: '균열'), path: '결함 > 균열'),
+            ],
+            labelValueIds: const ['216', '182'],
+            labelValueIdsChangeHandler: (ids) => changed = ids,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('결함 > 기공'), findsOneWidget);
+    expect(find.text('정상'), findsOneWidget);
+    expect(find.text('결함 > 균열'), findsNothing);
+
+    await tester.tap(find.byIcon(fluent.FluentIcons.chrome_close).first);
+    await tester.pumpAndSettle();
+    expect(changed, ['182']);
+  });
+
   test('create allows video-only source and rejects reply title', () async {
     final upload = _CommentUpload();
     await CreateScreenCommentUseCase(upload).execute(

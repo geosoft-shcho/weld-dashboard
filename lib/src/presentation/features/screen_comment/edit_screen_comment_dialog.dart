@@ -12,6 +12,7 @@ import '../../core/di/locator.dart';
 import '../../core/widgets/author_display.dart';
 import '../../core/widgets/waveform_material_scope.dart';
 import '../auth/auth_session_view_model.dart';
+import 'screen_comment_label_picker.dart';
 
 typedef ScreenCommentEditResult = ({
   String body,
@@ -143,23 +144,18 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
   late final TextEditingController _bodyController;
   List<({LabelNode node, String path})> _labelOptions = const [];
   List<AssignableAuthor> _authors = const [];
-  String _selectedLabelValueId = '';
+  List<String> _selectedLabelValueIds = const [];
   String _selectedAuthorAccountId = '';
   String _initialAuthorAccountId = '';
   String _errorText = '';
 
   bool get _isBodyLocked => widget.isAutoBodyLocked || widget.isSttBodyLocked;
 
-  String get _initialPrimaryLabelValueId =>
-      widget.initialLabelValueIds.isEmpty
-      ? ''
-      : widget.initialLabelValueIds.first;
-
   @override
   void initState() {
     super.initState();
     _bodyController = TextEditingController(text: widget.initialBody);
-    _selectedLabelValueId = _initialPrimaryLabelValueId;
+    _selectedLabelValueIds = widget.initialLabelValueIds;
     _initialAuthorAccountId = widget.initialAuthorAccountId;
     _selectedAuthorAccountId = widget.initialAuthorAccountId;
     if (widget.allowLabel) {
@@ -182,7 +178,7 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
       final visible = [
         for (final item in flat)
           if (!item.node.deprecated ||
-              item.node.valueId == _initialPrimaryLabelValueId)
+              widget.initialLabelValueIds.contains(item.node.valueId))
             item,
       ];
       setState(() {
@@ -248,22 +244,13 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
     }
     Navigator.of(context).pop((
       body: _isBodyLocked ? widget.initialBody : body,
-      labelValueIds: replacePrimaryLabelValueId(
-        widget.initialLabelValueIds,
-        _selectedLabelValueId,
-      ),
+      labelValueIds: _selectedLabelValueIds,
       authorAccountId: authorAccountId,
     ));
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasSelected =
-        _selectedLabelValueId.isEmpty ||
-        _labelOptions.any(
-          (item) => item.node.valueId == _selectedLabelValueId,
-        );
-    final comboValue = hasSelected ? _selectedLabelValueId : '';
     return ContentDialog(
       title: Text(widget.title),
       constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
@@ -294,32 +281,20 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
               if (widget.allowLabel) ...[
                 const SizedBox(height: 12),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('라벨', style: TextStyle(fontSize: 12)),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text('라벨', style: TextStyle(fontSize: 12)),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: ComboBox<String>(
-                        isExpanded: true,
-                        value: comboValue,
-                        items: [
-                          const ComboBoxItem<String>(
-                            value: '',
-                            child: Text('선택 안 함'),
-                          ),
-                          for (final item in _labelOptions)
-                            ComboBoxItem<String>(
-                              value: item.node.valueId,
-                              child: Text(
-                                item.node.deprecated
-                                    ? '${item.path} (숨김)'
-                                    : item.path,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                        ],
-                        onChanged: (value) {
+                      child: ScreenCommentLabelPicker(
+                        labelOptions: _labelOptions,
+                        labelValueIds: _selectedLabelValueIds,
+                        labelValueIdsChangeHandler: (ids) {
                           setState(() {
-                            _selectedLabelValueId = value ?? '';
+                            _selectedLabelValueIds = ids;
                           });
                         },
                       ),
