@@ -288,9 +288,11 @@ class ScreenComment {
   String get primaryLabelValueId =>
       labels.isEmpty ? '' : labels.first.labelValueId;
 
-  /// 첫 라벨 경로를 ` > `로 이은 표시 문자열. 비면 ''.
-  String get labelPathDisplay =>
-      labels.isEmpty ? '' : labels.first.pathDisplay;
+  /// 라벨마다 경로를 ` > `로 잇고(경로가 비면 '#번호') 라벨끼리 ` · `로 잇는다. 없으면 ''.
+  String get labelPathDisplay => [
+    for (final label in labels)
+      label.path.isEmpty ? '#${label.labelValueId}' : label.pathDisplay,
+  ].join(' · ');
 
   /// 표 좁은 칸용. 첫 라벨 이름. 없으면 ''.
   String get labelPathLeaf => labels.isEmpty ? '' : labels.first.leafName;
@@ -397,7 +399,7 @@ class ScreenComment {
     return labelPathLeaf.isNotEmpty ? labelPathLeaf : '코멘트 없음';
   }
 
-  /// 목록 헤더 한 줄용. 삭제 → 제목 → 첫 라벨 경로 → 본문 첫 줄 → '코멘트 #id'.
+  /// 목록 헤더 한 줄용. 삭제 → 제목 → 모든 라벨 경로 → 본문 첫 줄 → '코멘트 #id'.
   String get displayTitle {
     if (isDeleted) {
       return '삭제된 코멘트';

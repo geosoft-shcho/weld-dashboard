@@ -383,6 +383,20 @@ void main() {
         ],
       );
       expect(bodyWithLabel.displayTitle, '상황 > 특이사항 없음');
+      const twoLabels = ScreenComment(
+        commentId: '5',
+        body: '사람 본문',
+        sttLabel: '없음',
+        labels: [
+          ScreenCommentLabel(
+            labelValueId: '182',
+            path: ['판단', '명장 판단', '정상(NORMAL)'],
+          ),
+          ScreenCommentLabel(labelValueId: '89', path: ['코멘트']),
+          ScreenCommentLabel(labelValueId: '300'),
+        ],
+      );
+      expect(twoLabels.displayTitle, '판단 > 명장 판단 > 정상(NORMAL) · 코멘트 · #300');
       const empty = ScreenComment(commentId: '7', body: '', sttLabel: '없음');
       expect(empty.displayTitle, '코멘트 #7');
       final deleted = ScreenComment(
