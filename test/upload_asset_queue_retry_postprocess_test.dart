@@ -216,15 +216,14 @@ class _FakeUploadRepository implements AssetUploadRepository {
   Future<ScreenComment> createScreenComment({
     String jobId = '',
     String passId = '',
-    String audioAssetId = '',
-    String videoAssetId = '',
+    List<String> sourceAssetIds = const [],
+    String title = '',
     String body = '',
     DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
-    List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) {
     throw UnimplementedError();
@@ -277,10 +276,10 @@ class _FakeUploadRepository implements AssetUploadRepository {
   @override
   Future<ScreenComment> updateScreenComment({
     required String commentId,
+    String? title,
     String? body,
-    List<ScreenCommentNote>? notes,
     List<ScreenCommentTarget>? targets,
-    String? labelValueId,
+    List<String>? labelValueIds,
     List<Map<String, Object?>>? context,
     String? authorAccountId,
     List<String> updateMask = const [],

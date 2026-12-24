@@ -554,19 +554,19 @@ void main() {
       final firstParent = await viewModel.didSubmitCitationComment(
         citation: citation,
         comment: '첫 번째 댓글',
-        labelValueId: '88',
+        labelValueIds: const ['88'],
       );
       final secondParent = await viewModel.didSubmitCitationComment(
         citation: citation,
         comment: '두 번째 댓글',
-        labelValueId: '88',
+        labelValueIds: const ['88'],
       );
 
       expect(firstParent, 'c-1');
       expect(secondParent, 'c-1');
       expect(comments.created, hasLength(3));
       expect(comments.created[0].body, '용접 장면');
-      expect(comments.created[0].labelValueId, '88');
+      expect(comments.created[0].labelValueIds, ['88']);
       expect(comments.created[0].targets, hasLength(1));
       expect(comments.created[1].parentCommentId, 'c-1');
       expect(comments.created[1].body, '첫 번째 댓글');
@@ -984,7 +984,7 @@ class _RecordingCommentRepository implements AssetUploadRepository {
       String jobId,
       String body,
       String parentCommentId,
-      String labelValueId,
+      List<String> labelValueIds,
       List<ScreenCommentTarget> targets,
     })
   >
@@ -994,22 +994,21 @@ class _RecordingCommentRepository implements AssetUploadRepository {
   Future<ScreenComment> createScreenComment({
     String jobId = '',
     String passId = '',
-    String audioAssetId = '',
-    String videoAssetId = '',
+    List<String> sourceAssetIds = const [],
+    String title = '',
     String body = '',
     DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
-    List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) async {
     created.add((
       jobId: jobId,
       body: body,
       parentCommentId: parentCommentId,
-      labelValueId: labelValueId,
+      labelValueIds: labelValueIds,
       targets: targets,
     ));
     return ScreenComment(
@@ -1017,7 +1016,6 @@ class _RecordingCommentRepository implements AssetUploadRepository {
       jobId: jobId,
       body: body,
       sttLabel: '',
-      labelValueId: labelValueId,
       parentCommentId: parentCommentId,
       targets: targets,
       startedAt: startedAt,

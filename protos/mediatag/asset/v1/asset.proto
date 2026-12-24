@@ -11,6 +11,7 @@
 // 최초 작성: 2026-09-29
 //
 // 수정 이력:
+//   2026-12-23  geosoft-Server: ListAssets가 코멘트 원본(녹음 · 녹화 · 자막)을 기본으로 뺌 — ListAssetsRequest.include_comment_sources
 //   2026-12-17  geosoft-Server: CommentNote.source에 auto — 오토 태깅이 쓴 설명(서버만 넣음)
 //   2026-12-21  geosoft-Server: 코멘트 RPC · 메시지를 mediatag.comment.v1.CommentService(comment/v1/comment.proto)로 옮김(깨지는 변경) — 아래 12-21 두 줄은 그쪽 이력
 //   2026-12-21  geosoft-Server: 코멘트 구조 정리(깨지는 변경, tacit docs/설계/코멘트 대상 · 스레드 확장 설계.md §4.8) — 작업은 대상에만:
@@ -216,6 +217,7 @@ message ListAssetsRequest {
   bool unattached_only = 7;  // 어느 작업에도 첨부(job_asset)되지 않은 것 — 작업 미지정
   string query = 8;          // 부분 일치(대소문자 무시): DB 글자 칸 전부(Asset.matched에 걸린 칸). 숫자면 그 번호의 Asset도. 비면 전체
   AssetJobFilter job = 9;    // 작업으로 거른다. unattached_only와 함께 줄 수 없다
+  bool include_comment_sources = 11; // 코멘트 원본(녹음 · 녹화)과 그 파생(자막 등)도. 기본은 뺀다 — 작업에 첨부됐거나 parent_asset_id로 펼치면 나온다
   mediatag.run.v1.RunStatus postprocess_status = 10; // 마지막 후처리가 이 상태인 것(FAILED면 다시 돌릴 것). UNSPECIFIED면 거르지 않는다
 }
 

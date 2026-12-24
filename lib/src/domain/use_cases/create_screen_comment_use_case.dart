@@ -10,55 +10,46 @@ class CreateScreenCommentUseCase {
   Future<ScreenComment> execute({
     String jobId = '',
     String passId = '',
-    String audioAssetId = '',
-    String videoAssetId = '',
+    List<String> sourceAssetIds = const [],
+    String title = '',
     String body = '',
     DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
-    List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
     bool allowPending = false,
   }) {
     final trimmedBody = body.trim();
-    final resolvedNotes = notes.isNotEmpty
-        ? notes
-        : (trimmedBody.isEmpty
-              ? const <ScreenCommentNote>[]
-              : [ScreenCommentNote(text: trimmedBody)]);
-    final hasAudio = audioAssetId.isNotEmpty;
-    final hasTypedNotes = resolvedNotes.any(
-      (note) => note.text.trim().isNotEmpty,
-    );
+    final trimmedTitle = title.trim();
+    final hasSources = sourceAssetIds.isNotEmpty;
     final isReply = parentCommentId.isNotEmpty;
     if (isReply && targets.isNotEmpty) {
       throw const AssetUploadException('답글에는 대상을 넣을 수 없습니다.');
     }
+    if (isReply && trimmedTitle.isNotEmpty) {
+      throw const AssetUploadException('답글에는 제목을 넣을 수 없습니다.');
+    }
     if (!allowPending &&
-        !hasAudio &&
+        !isReply &&
+        !hasSources &&
         trimmedBody.isEmpty &&
-        !hasTypedNotes &&
-        !isReply) {
+        trimmedTitle.isEmpty &&
+        labelValueIds.isEmpty) {
       throw const AssetUploadException('녹음이나 글이 없습니다.');
     }
-    if (videoAssetId.isNotEmpty && audioAssetId.isEmpty) {
-      throw const AssetUploadException('영상은 음성과 함께만 올릴 수 있습니다.');
-    }
-    if (hasAudio && context.isEmpty) {
+    if (hasSources && context.isEmpty) {
       throw const AssetUploadException('화면 상태가 없습니다.');
     }
-    final hasTimedNotes = resolvedNotes.any((note) => note.tMs != null);
-    if (startedAt == null &&
-        (hasAudio || context.isNotEmpty || hasTimedNotes)) {
+    if (startedAt == null && (hasSources || context.isNotEmpty)) {
       throw const AssetUploadException('시작 시각이 없습니다.');
     }
     return _repository.createScreenComment(
       jobId: jobId,
       passId: passId,
-      audioAssetId: audioAssetId,
-      videoAssetId: videoAssetId,
+      sourceAssetIds: sourceAssetIds,
+      title: trimmedTitle,
       body: trimmedBody,
       startedAt: startedAt,
       context: context,
@@ -72,9 +63,8 @@ class CreateScreenCommentUseCase {
                 context: context,
               ),
             ),
-      notes: resolvedNotes,
       parentCommentId: parentCommentId,
-      labelValueId: labelValueId,
+      labelValueIds: labelValueIds,
       authorAccountId: authorAccountId,
     );
   }

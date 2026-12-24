@@ -19,6 +19,8 @@
 // 최초 작성: 2026-09-29
 //
 // 수정 이력:
+//   2026-12-23  geosoft-Server: 라벨 트리를 한 단계씩 펼치기 — ListLabelsRequest.parent_value_id, LabelValue.child_count, 순서 고르기 ListLabelsRequest.order(ID · PATH · NAME), 번호로 찾기 value_ids.
+//                order를 안 주면 page_size와 상관없이 만든 순서. 라벨 code 폐기 예정(LabelValue · CreateLabelValueRequest, 지금은 그대로 돎). 안 쓰인 라벨 지우기 DeleteLabelValue, 같은 부모 아래 같은 이름은 ALREADY_EXISTS
 //   2026-12-11  geosoft-Server: CLIP_KIND_TAG · Clip.source_clip_id 폐기 예정 — 새 태그는 판단 라벨을 단 코멘트(AssetService.CreateComment,
 //                근거는 코멘트 대상). 지금은 계속 받음, 막는 때는 FE가 새 화면으로 옮긴 뒤
 //   2026-12-08  geosoft-Server: Clip.source_clip_id(태그 근거 클립). 새로 쓰기 막음 — 태그 source · 설명(레거시 피드백 제외), 배치 클립 라벨 ·
@@ -111,17 +113,23 @@ service MediaComposeService {
   // 관계 종류는 태그처럼 라벨 값(label_value_id)으로 고른다. 지우기·고치기도 DeleteClip·UpdateClip 그대로다.
 }
 
-// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 지우지 않고 deprecated로 숨긴다.
+// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 쓰인 라벨은 deprecated로 숨기고, 안 쓰인 것만 지울 수 있다.
 service LabelService {
   // 라벨 전부. 라벨은 한 그루의 트리다: 상위가 없는 것(parent_value_id = 0)이 맨 위 분류(루트)이고 그 아래로 값이 달린다
-  // (에셋 트리와 같은 모양). 평평한 목록으로 주니 parent_value_id로 엮는다. 수가 적어 페이지를 두지 않는다.
+  // (에셋 트리와 같은 모양). 평평한 목록으로 주니 parent_value_id로 엮거나,
+  // 요청 parent_value_id로 한 단계씩 펼친다(0 = 맨 위부터, child_count가 0보다 크면 더 펼칠 수 있음).
   rpc ListLabels(ListLabelsRequest) returns (ListLabelsResponse);
   // 라벨을 만든다. name 필수. parent_value_id를 주면 그 아래에, 안 주면 맨 위 분류(루트)로 만든다.
+  // 같은 부모 아래 같은 이름(대소문자 · 띄어쓰기 무시, 숨긴 것 포함)이 있으면 AlreadyExists.
   rpc CreateLabelValue(CreateLabelValueRequest) returns (CreateLabelValueResponse);
   // name·deprecated·description·code·unit만 바꿀 수 있다. 이름을 바꿔도 Clip은 value_id로
   // 가리키므로 따로 갱신할 게 없다. code는 비어 있을 때만 채울 수 있고(정한 뒤에는 못 바꾼다 — 내보낸 데이터의 열·값 이름이다),
   // unit은 그 라벨을 쓰는 클립이 있으면 FailedPrecondition(이미 넣은 값의 뜻이 바뀐다).
+  // name은 만들 때와 같은 겹침 규칙(AlreadyExists).
   rpc UpdateLabelValue(UpdateLabelValueRequest) returns (UpdateLabelValueResponse);
+  // 라벨을 지운다(되돌릴 수 없음, delete 권한). 코멘트(지운 것 포함) · 클립이 쓰거나 하위 라벨이 있으면 FailedPrecondition —
+  // 그때는 deprecated로 숨긴다. 없으면 NotFound.
+  rpc DeleteLabelValue(DeleteLabelValueRequest) returns (DeleteLabelValueResponse);
 }
 
 // 타임라인 상태. 화면의 작업 흐름 표시용이고 서버는 이 값으로 아무것도 거르지 않는다(임베딩 대상도 상태와 무관 —
@@ -397,26 +405,43 @@ message LabelValue {
   string description = 5;
   int64 parent_value_id = 6;    // 상위 라벨. 0이면 맨 위 분류(루트). 만든 뒤에는 못 바꾼다
   // 기계가 쓰는 이름(NORMAL·Heat_Control·back_bead_height). 내보낸 데이터의 열·값 이름이 된다 — 화면에는 name을 보인다.
-  // 영문·숫자·밑줄, 같은 부모 아래에서 유일(겹치면 AlreadyExists). 비어 있어도 되지만 내보내기 대상 라벨은 채워 둔다
-  string code = 7;
+  // 영문·숫자·밑줄, 같은 부모 아래에서 유일(겹치면 AlreadyExists). 비어 있어도 된다
+  // 폐기 예정(2026-12-23): 새로 쓰지 않는다. 라벨은 value_id로 가리키고 화면에는 name · path를 보인다. 지금은 그대로 받고 준다.
+  string code = 7 [deprecated = true];
   // 측정 항목 라벨의 단위(mm·°C·A·V·rpm·deg·s). 있으면 이 라벨을 쓰는 태그는 value가 필수다. 판단 라벨과 단위 없는 지표는 비워 둔다
   string unit = 8;
   mediatag.auth.v1.Author created_by = 9; // 응답 전용 — 만든 사람(비면 사람이 아닌 일). 보내도 무시한다
   mediatag.auth.v1.Author updated_by = 10; // 응답 전용 — 마지막으로 고친 사람
-  // 응답 전용, ListLabels에만 — 맨 위 분류부터 이 라벨까지 이름(Comment.label_path와 같음). 평면 목록에서 상위를 보이려고
+  // 응답 전용, ListLabels에만 — 맨 위 분류부터 이 라벨까지 이름(Comment.labels의 path와 같음). 평면 목록에서 상위를 보이려고
   repeated string path = 11;
+  int32 child_count = 12; // 응답 전용, ListLabels에만 — 바로 아래 라벨 수(include_deprecated가 아니면 숨긴 라벨은 뺌, query와 상관없음)
 }
 
-// page_size를 비우면 전체를 value_id 순으로 준다(라벨 고르기 · 트리용, 예전 그대로). 주면 평면 목록 — 경로(path) 순으로 페이지를 나눈다.
+// page_size를 비우면 전체를, 주면 나눠서 준다. 순서는 order만 정한다. 라벨이 많으면 parent_value_id로 한 단계씩 펼치거나 query로 찾는다.
 message ListLabelsRequest {
   bool include_deprecated = 1;
-  string query = 2;    // 부분 일치(대소문자 무시): 이름 · code · 경로(상위 이름). 비면 전체
-  int32 page_size = 3; // 0 = 전체(value_id 순). 주면 최대 200, 경로 순
+  string query = 2;    // 부분 일치(대소문자 · 띄어쓰기 무시): 이름 · code · 경로(상위 이름). 비면 전체
+  int32 page_size = 3; // 0 = 전체. 주면 최대 200
   string page_token = 4;
+  // 주면 그 라벨의 바로 아래 것만(트리를 한 단계 펼칠 때), 0 = 맨 위 분류만. 안 주면 깊이를 가리지 않는다. query와 함께면 그 안에서만 찾는다
+  // (이때 query는 이름 · code만 본다 — 상위 이름까지 보면 자식이 모두 걸린다)
+  optional int64 parent_value_id = 5;
+  LabelOrder order = 6; // 안 주면 ID
+  // 주면 그 번호의 라벨만(번호 → 이름). 숨긴 라벨도 준다 — 옛 기록에 달려 있을 수 있다. 없는 번호는 빠진다(오류 아님).
+  // 차례는 요청 차례가 아니라 order를 따른다. 다른 조건과 함께면 모두 맞는 것만
+  repeated int64 value_ids = 7;
+}
+
+// 라벨 목록 순서.
+enum LabelOrder {
+  LABEL_ORDER_UNSPECIFIED = 0;
+  LABEL_ORDER_ID = 1;   // 만든 순서(value_id)
+  LABEL_ORDER_PATH = 2; // 트리를 위에서부터 펼친 순서, 형제는 이름 가나다순(영문 · 숫자가 앞). 한 단계만 펼치면 이름순
+  LABEL_ORDER_NAME = 3; // 분류와 상관없이 이름 가나다순(영문 · 숫자가 앞), 같은 이름은 만든 순서
 }
 
 message ListLabelsResponse {
-  repeated LabelValue labels = 1; // page_size가 없으면 value_id 순, 있으면 경로 순
+  repeated LabelValue labels = 1;
   string next_page_token = 2;
   int32 total_count = 3;          // 거른 결과 전체 건수
 }
@@ -427,7 +452,7 @@ message CreateLabelValueRequest {
   string name = 2;
   string description = 3;
   int64 parent_value_id = 4;    // 선택. 그 라벨 아래에 단다. 비우면 맨 위 분류(루트)
-  string code = 5;              // 선택. LabelValue.code
+  string code = 5 [deprecated = true]; // 폐기 예정(LabelValue.code). 새 라벨은 비운다
   string unit = 6;              // 선택. LabelValue.unit
 }
 
@@ -443,3 +468,9 @@ message UpdateLabelValueRequest {
 message UpdateLabelValueResponse {
   LabelValue value = 1;
 }
+
+message DeleteLabelValueRequest {
+  int64 value_id = 1;
+}
+
+message DeleteLabelValueResponse {}

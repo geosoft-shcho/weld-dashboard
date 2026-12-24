@@ -115,5 +115,31 @@ class ClipTargetKind extends $pb.ProtobufEnum {
   const ClipTargetKind._(super.value, super.name);
 }
 
+/// 라벨 목록 순서.
+class LabelOrder extends $pb.ProtobufEnum {
+  static const LabelOrder LABEL_ORDER_UNSPECIFIED =
+      LabelOrder._(0, _omitEnumNames ? '' : 'LABEL_ORDER_UNSPECIFIED');
+  static const LabelOrder LABEL_ORDER_ID =
+      LabelOrder._(1, _omitEnumNames ? '' : 'LABEL_ORDER_ID');
+  static const LabelOrder LABEL_ORDER_PATH =
+      LabelOrder._(2, _omitEnumNames ? '' : 'LABEL_ORDER_PATH');
+  static const LabelOrder LABEL_ORDER_NAME =
+      LabelOrder._(3, _omitEnumNames ? '' : 'LABEL_ORDER_NAME');
+
+  static const $core.List<LabelOrder> values = <LabelOrder>[
+    LABEL_ORDER_UNSPECIFIED,
+    LABEL_ORDER_ID,
+    LABEL_ORDER_PATH,
+    LABEL_ORDER_NAME,
+  ];
+
+  static final $core.List<LabelOrder?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static LabelOrder? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const LabelOrder._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

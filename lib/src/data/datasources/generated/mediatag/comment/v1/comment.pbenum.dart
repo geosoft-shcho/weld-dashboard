@@ -14,6 +14,32 @@ import 'dart:core' as $core;
 
 import 'package:protobuf/protobuf.dart' as $pb;
 
+class CommentSourceKind extends $pb.ProtobufEnum {
+  static const CommentSourceKind COMMENT_SOURCE_KIND_UNSPECIFIED =
+      CommentSourceKind._(
+          0, _omitEnumNames ? '' : 'COMMENT_SOURCE_KIND_UNSPECIFIED');
+  static const CommentSourceKind COMMENT_SOURCE_KIND_AUDIO =
+      CommentSourceKind._(1, _omitEnumNames ? '' : 'COMMENT_SOURCE_KIND_AUDIO');
+  static const CommentSourceKind COMMENT_SOURCE_KIND_VIDEO =
+      CommentSourceKind._(2, _omitEnumNames ? '' : 'COMMENT_SOURCE_KIND_VIDEO');
+  static const CommentSourceKind COMMENT_SOURCE_KIND_STT =
+      CommentSourceKind._(3, _omitEnumNames ? '' : 'COMMENT_SOURCE_KIND_STT');
+
+  static const $core.List<CommentSourceKind> values = <CommentSourceKind>[
+    COMMENT_SOURCE_KIND_UNSPECIFIED,
+    COMMENT_SOURCE_KIND_AUDIO,
+    COMMENT_SOURCE_KIND_VIDEO,
+    COMMENT_SOURCE_KIND_STT,
+  ];
+
+  static final $core.List<CommentSourceKind?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static CommentSourceKind? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const CommentSourceKind._(super.value, super.name);
+}
+
 /// 코멘트를 누가 만들었나(Comment.origin). 만든 뒤 바뀌지 않는다.
 class CommentOrigin extends $pb.ProtobufEnum {
   static const CommentOrigin COMMENT_ORIGIN_UNSPECIFIED =

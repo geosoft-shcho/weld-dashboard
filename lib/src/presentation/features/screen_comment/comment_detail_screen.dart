@@ -1,9 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
-import '../../../domain/use_cases/label_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
@@ -46,7 +44,6 @@ class _CommentDetailBody extends StatefulWidget {
 }
 
 class _CommentDetailBodyState extends State<_CommentDetailBody> {
-  List<LabelNode> _labels = const [];
   bool _isLoading = true;
 
   @override
@@ -63,16 +60,6 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
   Future<void> _loadAll() async {
     final viewModel = context.read<ScreenCommentListViewModel>();
     await viewModel.loadComment(commentId: widget.commentId);
-    try {
-      final loadedLabels = await locator<LabelUseCase>().listLabels(
-        includeDeprecated: true,
-      );
-      if (mounted) {
-        _labels = loadedLabels;
-      }
-    } catch (_) {
-      // 라벨 조회 실패 시에도 코멘트 상세는 표시.
-    }
     final parent = _findParent(viewModel.comments);
     if (parent != null && parent.replyCount > 0) {
       await viewModel.loadReplies(parentCommentId: widget.commentId);
@@ -106,9 +93,10 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
     final failure = await context.read<ScreenCommentListViewModel>().updateBody(
       commentId: parent.commentId,
       body: edited.body,
-      labelValueId: edited.labelValueId,
+      labelValueIds: edited.labelValueIds,
       authorAccountId: edited.authorAccountId,
       isAutoOrigin: parent.isAutoOrigin,
+      isSttInProgress: parent.isSttInProgress,
     );
     if (failure != null && mounted) {
       await showScreenCommentUpdateFailureDialog(context, failure);
@@ -151,7 +139,7 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
     await context.read<ScreenCommentListViewModel>().createReply(
       parentCommentId: widget.commentId,
       body: composed.body,
-      labelValueId: composed.labelValueId,
+      labelValueIds: composed.labelValueIds,
       authorAccountId: composed.authorAccountId ?? '',
     );
   }
@@ -169,9 +157,10 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       commentId: reply.commentId,
       body: edited.body,
       parentCommentId: widget.commentId,
-      labelValueId: edited.labelValueId,
+      labelValueIds: edited.labelValueIds,
       authorAccountId: edited.authorAccountId,
       isAutoOrigin: reply.isAutoOrigin,
+      isSttInProgress: reply.isSttInProgress,
     );
     if (failure != null && mounted) {
       await showScreenCommentUpdateFailureDialog(context, failure);
@@ -203,17 +192,6 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
       commentId: reply.commentId,
       parentCommentId: widget.commentId,
     );
-  }
-
-  String _replyLabelName(ScreenComment reply) {
-    if (reply.labelValueId.isEmpty) {
-      return '';
-    }
-    final path = labelPathFrom(_labels, reply.labelValueId);
-    if (path.isNotEmpty) {
-      return path;
-    }
-    return '#${reply.labelValueId}';
   }
 
   @override
@@ -278,9 +256,6 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                 _ParentCommentSection(
                   commentId: widget.commentId,
                   parent: parent,
-                  labelName: parent == null || parent.labelValueId.isEmpty
-                      ? ''
-                      : labelPathFrom(_labels, parent.labelValueId),
                   onOpenAsset: coordinator.didTapOpenAssetDetail,
                 ),
                 const SizedBox(height: 12),
@@ -334,7 +309,7 @@ class _CommentDetailBodyState extends State<_CommentDetailBody> {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: _ReplyRow(
                               reply: reply,
-                              labelName: _replyLabelName(reply),
+                              labelName: reply.labelLeafsDisplay,
                               isBusy: viewModel.isBusy(reply.commentId),
                               failureText: viewModel.failureText(
                                 reply.commentId,
@@ -366,13 +341,11 @@ class _ParentCommentSection extends StatelessWidget {
   const _ParentCommentSection({
     required this.commentId,
     required this.parent,
-    required this.labelName,
     required this.onOpenAsset,
   });
 
   final String commentId;
   final ScreenComment? parent;
-  final String labelName;
   final void Function(String assetId) onOpenAsset;
 
   @override
@@ -394,6 +367,17 @@ class _ParentCommentSection extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (comment.title.isNotEmpty && !comment.isDeleted) ...[
+                    Text(
+                      comment.title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.INK,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -526,13 +510,12 @@ class _ParentCommentSection extends StatelessWidget {
                           ),
                           valueColor: AppTheme.STATUS_ERROR,
                         ),
-                      _MetaItem(
-                        label: '라벨',
-                        value: labelName.isNotEmpty
-                            ? labelName
-                            : (comment.labelValueId.isNotEmpty
-                                  ? '#${comment.labelValueId}'
-                                  : ''),
+                      Tooltip(
+                        message: comment.labelPathsDisplay,
+                        child: _MetaItem(
+                          label: '라벨',
+                          value: comment.labelLeafsDisplay,
+                        ),
                       ),
                       _MetaItem(label: '답글 수', value: '${comment.replyCount}개'),
                       if (comment.sttLabel.isNotEmpty &&
@@ -558,25 +541,6 @@ class _ParentCommentSection extends StatelessWidget {
                       runSpacing: 8,
                       children: _buildRelatedAssetButtons(comment),
                     ),
-                  ],
-                  if (comment.notes.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Divider(),
-                    const SizedBox(height: 10),
-                    Text(
-                      '노트 (${comment.notes.length})',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.INK.withValues(alpha: 0.78),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    for (final note in comment.notes)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: _NoteRow(note: note),
-                      ),
                   ],
                   if (comment.targets.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -607,9 +571,7 @@ class _ParentCommentSection extends StatelessWidget {
   }
 
   bool _hasRelatedAssets(ScreenComment comment) {
-    return comment.videoAssetId.isNotEmpty ||
-        comment.audioAssetId.isNotEmpty ||
-        comment.subtitleAssetId.isNotEmpty ||
+    return comment.sources.any((source) => source.assetId.isNotEmpty) ||
         comment.contextMediaAssetId.isNotEmpty;
   }
 
@@ -639,124 +601,34 @@ class _ParentCommentSection extends StatelessWidget {
       );
     }
 
-    addAsset(
-      assetId: comment.videoAssetId,
-      label: '영상',
-      icon: FluentIcons.video,
-    );
-    addAsset(
-      assetId: comment.audioAssetId,
-      label: '음성',
-      icon: FluentIcons.microphone,
-    );
-    addAsset(
-      assetId: comment.subtitleAssetId,
-      label: '자막',
-      icon: FluentIcons.closed_caption,
-    );
+    for (final source in comment.sources) {
+      switch (source.kind) {
+        case ScreenCommentSourceKind.audio:
+          addAsset(
+            assetId: source.assetId,
+            label: '음성',
+            icon: FluentIcons.microphone,
+          );
+        case ScreenCommentSourceKind.video:
+          addAsset(
+            assetId: source.assetId,
+            label: '영상',
+            icon: FluentIcons.video,
+          );
+        case ScreenCommentSourceKind.stt:
+          addAsset(
+            assetId: source.assetId,
+            label: '자막',
+            icon: FluentIcons.closed_caption,
+          );
+      }
+    }
     addAsset(
       assetId: comment.contextMediaAssetId,
       label: '대상 파일',
       icon: FluentIcons.open_file,
     );
     return buttons;
-  }
-}
-
-class _NoteRow extends StatelessWidget {
-  const _NoteRow({required this.note});
-
-  final ScreenCommentNote note;
-
-  @override
-  Widget build(BuildContext context) {
-    final source = note.source.trim().toLowerCase();
-    final isStt = source == 'stt';
-    final badgeLabel = switch (source) {
-      'stt' => 'STT',
-      'typed' => '작성',
-      _ => note.source.isEmpty ? '노트' : note.source,
-    };
-    final badgeColor = isStt ? AppTheme.ACCENT_STEEL : AppTheme.STATUS_OK;
-    final timeRange = _formatNoteRange(note.tMs, note.endMs);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppTheme.SURFACE,
-        border: Border.all(color: const Color(0xFF3E424A)),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: badgeColor.withValues(alpha: 0.16),
-                border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Text(
-                  badgeLabel,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: badgeColor,
-                  ),
-                ),
-              ),
-            ),
-            if (timeRange.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  timeRange,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: AppTheme.INK.withValues(alpha: 0.65),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                note.text,
-                style: const TextStyle(fontSize: 12.5, color: AppTheme.INK),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatNoteRange(int? startMs, int? endMs) {
-    if (startMs == null) {
-      return '';
-    }
-    final start = _formatMs(startMs);
-    if (endMs == null || endMs <= startMs) {
-      return start;
-    }
-    return '$start ~ ${_formatMs(endMs)}';
-  }
-
-  String _formatMs(int ms) {
-    final totalSeconds = (ms < 0 ? 0 : ms) ~/ 1000;
-    final hours = totalSeconds ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    final seconds = totalSeconds % 60;
-    final mm = minutes.toString().padLeft(2, '0');
-    final ss = seconds.toString().padLeft(2, '0');
-    if (hours > 0) {
-      return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
-    }
-    return '$mm:$ss';
   }
 }
 

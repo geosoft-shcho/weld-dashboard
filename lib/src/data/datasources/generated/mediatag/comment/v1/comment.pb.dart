@@ -19,67 +19,61 @@ import 'package:protobuf/protobuf.dart' as $pb;
 import '../../../google/protobuf/field_mask.pb.dart' as $4;
 import '../../../google/protobuf/struct.pb.dart' as $0;
 import '../../../google/protobuf/timestamp.pb.dart' as $1;
-import '../../auth/v1/auth.pb.dart' as $3;
-import '../../run/v1/run.pb.dart' as $2;
+import '../../auth/v1/auth.pb.dart' as $2;
+import '../../run/v1/run.pb.dart' as $3;
 import 'comment.pbenum.dart';
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
 
 export 'comment.pbenum.dart';
 
-/// 코멘트 = 말(notes · 녹음 · 녹화)과 가리키는 곳(targets). 어느 작업인지도 targets에만 있다.
+/// 코멘트 = 말(body · 녹음 · 녹화)과 가리키는 곳(targets). 어느 작업인지도 targets에만 있다.
 class Comment extends $pb.GeneratedMessage {
   factory Comment({
     $fixnum.Int64? commentId,
-    $fixnum.Int64? audioAssetId,
-    $fixnum.Int64? videoAssetId,
+    $core.String? body,
     $0.ListValue? context,
     $1.Timestamp? startedAt,
     $1.Timestamp? createdAt,
     $1.Timestamp? updatedAt,
-    $2.Run? stt,
-    $fixnum.Int64? subtitleAssetId,
-    $3.Author? createdBy,
-    $3.Author? updatedBy,
-    $core.Iterable<CommentNote>? notes,
+    $2.Author? createdBy,
+    $2.Author? updatedBy,
     $core.Iterable<CommentTarget>? targets,
     $fixnum.Int64? parentCommentId,
     $core.int? replyCount,
     $1.Timestamp? deletedAt,
     $core.Iterable<CommentPlacement>? placements,
-    $fixnum.Int64? labelValueId,
     CommentOrigin? origin,
     $fixnum.Int64? runId,
     $core.String? externalId,
-    $3.Author? author,
+    $2.Author? author,
     $core.double? confidence,
-    $core.Iterable<$core.String>? labelPath,
+    $core.Iterable<CommentLabel>? labels,
+    $core.String? title,
+    $core.Iterable<CommentSource>? sources,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
-    if (audioAssetId != null) result.audioAssetId = audioAssetId;
-    if (videoAssetId != null) result.videoAssetId = videoAssetId;
+    if (body != null) result.body = body;
     if (context != null) result.context = context;
     if (startedAt != null) result.startedAt = startedAt;
     if (createdAt != null) result.createdAt = createdAt;
     if (updatedAt != null) result.updatedAt = updatedAt;
-    if (stt != null) result.stt = stt;
-    if (subtitleAssetId != null) result.subtitleAssetId = subtitleAssetId;
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
-    if (notes != null) result.notes.addAll(notes);
     if (targets != null) result.targets.addAll(targets);
     if (parentCommentId != null) result.parentCommentId = parentCommentId;
     if (replyCount != null) result.replyCount = replyCount;
     if (deletedAt != null) result.deletedAt = deletedAt;
     if (placements != null) result.placements.addAll(placements);
-    if (labelValueId != null) result.labelValueId = labelValueId;
     if (origin != null) result.origin = origin;
     if (runId != null) result.runId = runId;
     if (externalId != null) result.externalId = externalId;
     if (author != null) result.author = author;
     if (confidence != null) result.confidence = confidence;
-    if (labelPath != null) result.labelPath.addAll(labelPath);
+    if (labels != null) result.labels.addAll(labels);
+    if (title != null) result.title = title;
+    if (sources != null) result.sources.addAll(sources);
     return result;
   }
 
@@ -98,8 +92,7 @@ class Comment extends $pb.GeneratedMessage {
           const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
       createEmptyInstance: create)
     ..aInt64(1, _omitFieldNames ? '' : 'commentId')
-    ..aInt64(5, _omitFieldNames ? '' : 'audioAssetId')
-    ..aInt64(6, _omitFieldNames ? '' : 'videoAssetId')
+    ..aOS(4, _omitFieldNames ? '' : 'body')
     ..aOM<$0.ListValue>(7, _omitFieldNames ? '' : 'context',
         subBuilder: $0.ListValue.create)
     ..aOM<$1.Timestamp>(8, _omitFieldNames ? '' : 'startedAt',
@@ -108,14 +101,10 @@ class Comment extends $pb.GeneratedMessage {
         subBuilder: $1.Timestamp.create)
     ..aOM<$1.Timestamp>(10, _omitFieldNames ? '' : 'updatedAt',
         subBuilder: $1.Timestamp.create)
-    ..aOM<$2.Run>(11, _omitFieldNames ? '' : 'stt', subBuilder: $2.Run.create)
-    ..aInt64(12, _omitFieldNames ? '' : 'subtitleAssetId')
-    ..aOM<$3.Author>(13, _omitFieldNames ? '' : 'createdBy',
-        subBuilder: $3.Author.create)
-    ..aOM<$3.Author>(14, _omitFieldNames ? '' : 'updatedBy',
-        subBuilder: $3.Author.create)
-    ..pc<CommentNote>(15, _omitFieldNames ? '' : 'notes', $pb.PbFieldType.PM,
-        subBuilder: CommentNote.create)
+    ..aOM<$2.Author>(13, _omitFieldNames ? '' : 'createdBy',
+        subBuilder: $2.Author.create)
+    ..aOM<$2.Author>(14, _omitFieldNames ? '' : 'updatedBy',
+        subBuilder: $2.Author.create)
     ..pc<CommentTarget>(
         16, _omitFieldNames ? '' : 'targets', $pb.PbFieldType.PM,
         subBuilder: CommentTarget.create)
@@ -126,18 +115,22 @@ class Comment extends $pb.GeneratedMessage {
     ..pc<CommentPlacement>(
         20, _omitFieldNames ? '' : 'placements', $pb.PbFieldType.PM,
         subBuilder: CommentPlacement.create)
-    ..aInt64(21, _omitFieldNames ? '' : 'labelValueId')
     ..e<CommentOrigin>(22, _omitFieldNames ? '' : 'origin', $pb.PbFieldType.OE,
         defaultOrMaker: CommentOrigin.COMMENT_ORIGIN_UNSPECIFIED,
         valueOf: CommentOrigin.valueOf,
         enumValues: CommentOrigin.values)
     ..aInt64(23, _omitFieldNames ? '' : 'runId')
     ..aOS(24, _omitFieldNames ? '' : 'externalId')
-    ..aOM<$3.Author>(25, _omitFieldNames ? '' : 'author',
-        subBuilder: $3.Author.create)
+    ..aOM<$2.Author>(25, _omitFieldNames ? '' : 'author',
+        subBuilder: $2.Author.create)
     ..a<$core.double>(
         26, _omitFieldNames ? '' : 'confidence', $pb.PbFieldType.OD)
-    ..pPS(27, _omitFieldNames ? '' : 'labelPath')
+    ..pc<CommentLabel>(28, _omitFieldNames ? '' : 'labels', $pb.PbFieldType.PM,
+        subBuilder: CommentLabel.create)
+    ..aOS(29, _omitFieldNames ? '' : 'title')
+    ..pc<CommentSource>(
+        30, _omitFieldNames ? '' : 'sources', $pb.PbFieldType.PM,
+        subBuilder: CommentSource.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -159,6 +152,7 @@ class Comment extends $pb.GeneratedMessage {
       _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Comment>(create);
   static Comment? _defaultInstance;
 
+  /// 바뀌고, 사람이 고친 뒤면 그대로 둔다). AUTO면 도구가 쓴 설명(누가 썼는지는 origin). 없으면 빈 글
   @$pb.TagNumber(1)
   $fixnum.Int64 get commentId => $_getI64(0);
   @$pb.TagNumber(1)
@@ -168,310 +162,349 @@ class Comment extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearCommentId() => $_clearField(1);
 
-  @$pb.TagNumber(5)
-  $fixnum.Int64 get audioAssetId => $_getI64(1);
-  @$pb.TagNumber(5)
-  set audioAssetId($fixnum.Int64 value) => $_setInt64(1, value);
-  @$pb.TagNumber(5)
-  $core.bool hasAudioAssetId() => $_has(1);
-  @$pb.TagNumber(5)
-  void clearAudioAssetId() => $_clearField(5);
-
-  @$pb.TagNumber(6)
-  $fixnum.Int64 get videoAssetId => $_getI64(2);
-  @$pb.TagNumber(6)
-  set videoAssetId($fixnum.Int64 value) => $_setInt64(2, value);
-  @$pb.TagNumber(6)
-  $core.bool hasVideoAssetId() => $_has(2);
-  @$pb.TagNumber(6)
-  void clearVideoAssetId() => $_clearField(6);
+  @$pb.TagNumber(4)
+  $core.String get body => $_getSZ(1);
+  @$pb.TagNumber(4)
+  set body($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(4)
+  $core.bool hasBody() => $_has(1);
+  @$pb.TagNumber(4)
+  void clearBody() => $_clearField(4);
 
   /// 녹화 중(글만이면 쓰는 동안) 보던 페이지 상태의 줄들. 줄마다 {t_ms, screen, job_id?, pass_id?, media?, range?, selected?, view?}
   /// — t_ms(녹화 기준 ms, 첫 줄 0) · screen(quality | pass | multimodal …)은 필수. media = {asset_id, locator}(locator는
   /// Clip source_locator와 같은 규칙), range = {start_ns, end_ns}(작업 시간축), selected = [{clip_id} | {inspection:{table, id}} | {comment_id}],
   /// view = 보여 준 방식. 화면별 screen · selected · view 예시는 설계 §2 "화면별 예(전체)". 서버는 selected · view를 검사하지 않는다.
   @$pb.TagNumber(7)
-  $0.ListValue get context => $_getN(3);
+  $0.ListValue get context => $_getN(2);
   @$pb.TagNumber(7)
   set context($0.ListValue value) => $_setField(7, value);
   @$pb.TagNumber(7)
-  $core.bool hasContext() => $_has(3);
+  $core.bool hasContext() => $_has(2);
   @$pb.TagNumber(7)
   void clearContext() => $_clearField(7);
   @$pb.TagNumber(7)
-  $0.ListValue ensureContext() => $_ensure(3);
+  $0.ListValue ensureContext() => $_ensure(2);
 
   @$pb.TagNumber(8)
-  $1.Timestamp get startedAt => $_getN(4);
+  $1.Timestamp get startedAt => $_getN(3);
   @$pb.TagNumber(8)
   set startedAt($1.Timestamp value) => $_setField(8, value);
   @$pb.TagNumber(8)
-  $core.bool hasStartedAt() => $_has(4);
+  $core.bool hasStartedAt() => $_has(3);
   @$pb.TagNumber(8)
   void clearStartedAt() => $_clearField(8);
   @$pb.TagNumber(8)
-  $1.Timestamp ensureStartedAt() => $_ensure(4);
+  $1.Timestamp ensureStartedAt() => $_ensure(3);
 
   @$pb.TagNumber(9)
-  $1.Timestamp get createdAt => $_getN(5);
+  $1.Timestamp get createdAt => $_getN(4);
   @$pb.TagNumber(9)
   set createdAt($1.Timestamp value) => $_setField(9, value);
   @$pb.TagNumber(9)
-  $core.bool hasCreatedAt() => $_has(5);
+  $core.bool hasCreatedAt() => $_has(4);
   @$pb.TagNumber(9)
   void clearCreatedAt() => $_clearField(9);
   @$pb.TagNumber(9)
-  $1.Timestamp ensureCreatedAt() => $_ensure(5);
+  $1.Timestamp ensureCreatedAt() => $_ensure(4);
 
   @$pb.TagNumber(10)
-  $1.Timestamp get updatedAt => $_getN(6);
+  $1.Timestamp get updatedAt => $_getN(5);
   @$pb.TagNumber(10)
   set updatedAt($1.Timestamp value) => $_setField(10, value);
   @$pb.TagNumber(10)
-  $core.bool hasUpdatedAt() => $_has(6);
+  $core.bool hasUpdatedAt() => $_has(5);
   @$pb.TagNumber(10)
   void clearUpdatedAt() => $_clearField(10);
   @$pb.TagNumber(10)
-  $1.Timestamp ensureUpdatedAt() => $_ensure(6);
-
-  /// 응답 전용: 만들 때 건 STT run(요약 — run_id · tool_id · status · error_message, 자세한 것은 RunService.GetRun). 못 맡겼으면 비어 있다.
-  @$pb.TagNumber(11)
-  $2.Run get stt => $_getN(7);
-  @$pb.TagNumber(11)
-  set stt($2.Run value) => $_setField(11, value);
-  @$pb.TagNumber(11)
-  $core.bool hasStt() => $_has(7);
-  @$pb.TagNumber(11)
-  void clearStt() => $_clearField(11);
-  @$pb.TagNumber(11)
-  $2.Run ensureStt() => $_ensure(7);
-
-  @$pb.TagNumber(12)
-  $fixnum.Int64 get subtitleAssetId => $_getI64(8);
-  @$pb.TagNumber(12)
-  set subtitleAssetId($fixnum.Int64 value) => $_setInt64(8, value);
-  @$pb.TagNumber(12)
-  $core.bool hasSubtitleAssetId() => $_has(8);
-  @$pb.TagNumber(12)
-  void clearSubtitleAssetId() => $_clearField(12);
+  $1.Timestamp ensureUpdatedAt() => $_ensure(5);
 
   @$pb.TagNumber(13)
-  $3.Author get createdBy => $_getN(9);
+  $2.Author get createdBy => $_getN(6);
   @$pb.TagNumber(13)
-  set createdBy($3.Author value) => $_setField(13, value);
+  set createdBy($2.Author value) => $_setField(13, value);
   @$pb.TagNumber(13)
-  $core.bool hasCreatedBy() => $_has(9);
+  $core.bool hasCreatedBy() => $_has(6);
   @$pb.TagNumber(13)
   void clearCreatedBy() => $_clearField(13);
   @$pb.TagNumber(13)
-  $3.Author ensureCreatedBy() => $_ensure(9);
+  $2.Author ensureCreatedBy() => $_ensure(6);
 
   @$pb.TagNumber(14)
-  $3.Author get updatedBy => $_getN(10);
+  $2.Author get updatedBy => $_getN(7);
   @$pb.TagNumber(14)
-  set updatedBy($3.Author value) => $_setField(14, value);
+  set updatedBy($2.Author value) => $_setField(14, value);
   @$pb.TagNumber(14)
-  $core.bool hasUpdatedBy() => $_has(10);
+  $core.bool hasUpdatedBy() => $_has(7);
   @$pb.TagNumber(14)
   void clearUpdatedBy() => $_clearField(14);
   @$pb.TagNumber(14)
-  $3.Author ensureUpdatedBy() => $_ensure(10);
-
-  @$pb.TagNumber(15)
-  $pb.PbList<CommentNote> get notes => $_getList(11);
+  $2.Author ensureUpdatedBy() => $_ensure(7);
 
   @$pb.TagNumber(16)
-  $pb.PbList<CommentTarget> get targets => $_getList(12);
+  $pb.PbList<CommentTarget> get targets => $_getList(8);
 
   @$pb.TagNumber(17)
-  $fixnum.Int64 get parentCommentId => $_getI64(13);
+  $fixnum.Int64 get parentCommentId => $_getI64(9);
   @$pb.TagNumber(17)
-  set parentCommentId($fixnum.Int64 value) => $_setInt64(13, value);
+  set parentCommentId($fixnum.Int64 value) => $_setInt64(9, value);
   @$pb.TagNumber(17)
-  $core.bool hasParentCommentId() => $_has(13);
+  $core.bool hasParentCommentId() => $_has(9);
   @$pb.TagNumber(17)
   void clearParentCommentId() => $_clearField(17);
 
   @$pb.TagNumber(18)
-  $core.int get replyCount => $_getIZ(14);
+  $core.int get replyCount => $_getIZ(10);
   @$pb.TagNumber(18)
-  set replyCount($core.int value) => $_setSignedInt32(14, value);
+  set replyCount($core.int value) => $_setSignedInt32(10, value);
   @$pb.TagNumber(18)
-  $core.bool hasReplyCount() => $_has(14);
+  $core.bool hasReplyCount() => $_has(10);
   @$pb.TagNumber(18)
   void clearReplyCount() => $_clearField(18);
 
   @$pb.TagNumber(19)
-  $1.Timestamp get deletedAt => $_getN(15);
+  $1.Timestamp get deletedAt => $_getN(11);
   @$pb.TagNumber(19)
   set deletedAt($1.Timestamp value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasDeletedAt() => $_has(15);
+  $core.bool hasDeletedAt() => $_has(11);
   @$pb.TagNumber(19)
   void clearDeletedAt() => $_clearField(19);
   @$pb.TagNumber(19)
-  $1.Timestamp ensureDeletedAt() => $_ensure(15);
+  $1.Timestamp ensureDeletedAt() => $_ensure(11);
 
   @$pb.TagNumber(20)
-  $pb.PbList<CommentPlacement> get placements => $_getList(16);
-
-  @$pb.TagNumber(21)
-  $fixnum.Int64 get labelValueId => $_getI64(17);
-  @$pb.TagNumber(21)
-  set labelValueId($fixnum.Int64 value) => $_setInt64(17, value);
-  @$pb.TagNumber(21)
-  $core.bool hasLabelValueId() => $_has(17);
-  @$pb.TagNumber(21)
-  void clearLabelValueId() => $_clearField(21);
+  $pb.PbList<CommentPlacement> get placements => $_getList(12);
 
   /// 응답 전용 — 누가 만들었나. AUTO = 도구(오토 태깅)가 만든 것(run_id 있음), 고쳐도 바뀌지 않는다. 사람이 고쳤는지는 updated_by
   @$pb.TagNumber(22)
-  CommentOrigin get origin => $_getN(18);
+  CommentOrigin get origin => $_getN(13);
   @$pb.TagNumber(22)
   set origin(CommentOrigin value) => $_setField(22, value);
   @$pb.TagNumber(22)
-  $core.bool hasOrigin() => $_has(18);
+  $core.bool hasOrigin() => $_has(13);
   @$pb.TagNumber(22)
   void clearOrigin() => $_clearField(22);
 
   @$pb.TagNumber(23)
-  $fixnum.Int64 get runId => $_getI64(19);
+  $fixnum.Int64 get runId => $_getI64(14);
   @$pb.TagNumber(23)
-  set runId($fixnum.Int64 value) => $_setInt64(19, value);
+  set runId($fixnum.Int64 value) => $_setInt64(14, value);
   @$pb.TagNumber(23)
-  $core.bool hasRunId() => $_has(19);
+  $core.bool hasRunId() => $_has(14);
   @$pb.TagNumber(23)
   void clearRunId() => $_clearField(23);
 
   @$pb.TagNumber(24)
-  $core.String get externalId => $_getSZ(20);
+  $core.String get externalId => $_getSZ(15);
   @$pb.TagNumber(24)
-  set externalId($core.String value) => $_setString(20, value);
+  set externalId($core.String value) => $_setString(15, value);
   @$pb.TagNumber(24)
-  $core.bool hasExternalId() => $_has(20);
+  $core.bool hasExternalId() => $_has(15);
   @$pb.TagNumber(24)
   void clearExternalId() => $_clearField(24);
 
   /// 응답 전용 — 화면에 보일 작성자. 지정한 계정, 없으면 created_by와 같다(도구가 만든 것이면 빔). created_by는 늘 실제로 입력한 사람 —
   /// 둘의 account_id가 다르면 대신 남긴 코멘트다.
   @$pb.TagNumber(25)
-  $3.Author get author => $_getN(21);
+  $2.Author get author => $_getN(16);
   @$pb.TagNumber(25)
-  set author($3.Author value) => $_setField(25, value);
+  set author($2.Author value) => $_setField(25, value);
   @$pb.TagNumber(25)
-  $core.bool hasAuthor() => $_has(21);
+  $core.bool hasAuthor() => $_has(16);
   @$pb.TagNumber(25)
   void clearAuthor() => $_clearField(25);
   @$pb.TagNumber(25)
-  $3.Author ensureAuthor() => $_ensure(21);
+  $2.Author ensureAuthor() => $_ensure(16);
 
   /// 응답 전용 — 도구가 처음 낸 결과의 신뢰도 0~1(AUTO만, 도구가 안 주면 없음). 사람이 라벨 · 대상을 고쳐도 그대로라 고친 태그(updated_by)에는 뜻이 없다
   @$pb.TagNumber(26)
-  $core.double get confidence => $_getN(22);
+  $core.double get confidence => $_getN(17);
   @$pb.TagNumber(26)
-  set confidence($core.double value) => $_setDouble(22, value);
+  set confidence($core.double value) => $_setDouble(17, value);
   @$pb.TagNumber(26)
-  $core.bool hasConfidence() => $_has(22);
+  $core.bool hasConfidence() => $_has(17);
   @$pb.TagNumber(26)
   void clearConfidence() => $_clearField(26);
 
-  /// 응답 전용 — label_value_id 라벨의 이름을 맨 위 분류부터 차례로(예: ["용접 판정", "NORMAL"]). 라벨이 없으면 빔. 목록에서 ListLabels 없이 보이려고
-  @$pb.TagNumber(27)
-  $pb.PbList<$core.String> get labelPath => $_getList(23);
+  @$pb.TagNumber(28)
+  $pb.PbList<CommentLabel> get labels => $_getList(18);
+
+  @$pb.TagNumber(29)
+  $core.String get title => $_getSZ(19);
+  @$pb.TagNumber(29)
+  set title($core.String value) => $_setString(19, value);
+  @$pb.TagNumber(29)
+  $core.bool hasTitle() => $_has(19);
+  @$pb.TagNumber(29)
+  void clearTitle() => $_clearField(29);
+
+  /// 응답 전용 — body의 원본(음성 · 영상 · STT), 종류마다 몇 개든. 올린 순서이고 STT는 그 음성 · 영상 바로 다음. 글만이면 빔
+  @$pb.TagNumber(30)
+  $pb.PbList<CommentSource> get sources => $_getList(20);
 }
 
-/// notes 한 줄. t_ms가 없으면 전체에 대한 글(0은 "녹화 시작 때 쓴 글"이라 다름). end_ms는 stt 줄의 문장 끝.
-/// source: typed(사람) · stt(서버가 채움) · auto(오토 태깅이 쓴 설명, AUTO 코멘트에만 — 서버가 채움, 만들 때 보내면 InvalidArgument). 보낸 stt 줄이 저장된 stt 줄과 글자 그대로 같지 않으면 서버가 typed로 바꾼다.
-class CommentNote extends $pb.GeneratedMessage {
-  factory CommentNote({
-    $fixnum.Int64? tMs,
-    $fixnum.Int64? endMs,
-    $core.String? text,
-    $core.String? source,
+/// 코멘트 원본 하나. 파일은 AssetService.GetAsset(asset_id)로 연다. 에셋 목록(ListAssets)에는 나오지 않는다.
+class CommentSource extends $pb.GeneratedMessage {
+  factory CommentSource({
+    CommentSourceKind? kind,
+    $fixnum.Int64? assetId,
+    $fixnum.Int64? fromAssetId,
+    $3.Run? run,
   }) {
     final result = create();
-    if (tMs != null) result.tMs = tMs;
-    if (endMs != null) result.endMs = endMs;
-    if (text != null) result.text = text;
-    if (source != null) result.source = source;
+    if (kind != null) result.kind = kind;
+    if (assetId != null) result.assetId = assetId;
+    if (fromAssetId != null) result.fromAssetId = fromAssetId;
+    if (run != null) result.run = run;
     return result;
   }
 
-  CommentNote._();
+  CommentSource._();
 
-  factory CommentNote.fromBuffer($core.List<$core.int> data,
+  factory CommentSource.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       create()..mergeFromBuffer(data, registry);
-  factory CommentNote.fromJson($core.String json,
+  factory CommentSource.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       create()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'CommentNote',
+      _omitMessageNames ? '' : 'CommentSource',
       package:
           const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
       createEmptyInstance: create)
-    ..aInt64(1, _omitFieldNames ? '' : 'tMs')
-    ..aInt64(2, _omitFieldNames ? '' : 'endMs')
-    ..aOS(3, _omitFieldNames ? '' : 'text')
-    ..aOS(4, _omitFieldNames ? '' : 'source')
+    ..e<CommentSourceKind>(1, _omitFieldNames ? '' : 'kind', $pb.PbFieldType.OE,
+        defaultOrMaker: CommentSourceKind.COMMENT_SOURCE_KIND_UNSPECIFIED,
+        valueOf: CommentSourceKind.valueOf,
+        enumValues: CommentSourceKind.values)
+    ..aInt64(2, _omitFieldNames ? '' : 'assetId')
+    ..aInt64(3, _omitFieldNames ? '' : 'fromAssetId')
+    ..aOM<$3.Run>(4, _omitFieldNames ? '' : 'run', subBuilder: $3.Run.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  CommentNote clone() => CommentNote()..mergeFromMessage(this);
+  CommentSource clone() => CommentSource()..mergeFromMessage(this);
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  CommentNote copyWith(void Function(CommentNote) updates) =>
-      super.copyWith((message) => updates(message as CommentNote))
-          as CommentNote;
+  CommentSource copyWith(void Function(CommentSource) updates) =>
+      super.copyWith((message) => updates(message as CommentSource))
+          as CommentSource;
 
   @$core.override
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
-  static CommentNote create() => CommentNote._();
+  static CommentSource create() => CommentSource._();
   @$core.override
-  CommentNote createEmptyInstance() => create();
-  static $pb.PbList<CommentNote> createRepeated() => $pb.PbList<CommentNote>();
+  CommentSource createEmptyInstance() => create();
+  static $pb.PbList<CommentSource> createRepeated() =>
+      $pb.PbList<CommentSource>();
   @$core.pragma('dart2js:noInline')
-  static CommentNote getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<CommentNote>(create);
-  static CommentNote? _defaultInstance;
+  static CommentSource getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CommentSource>(create);
+  static CommentSource? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $fixnum.Int64 get tMs => $_getI64(0);
+  CommentSourceKind get kind => $_getN(0);
   @$pb.TagNumber(1)
-  set tMs($fixnum.Int64 value) => $_setInt64(0, value);
+  set kind(CommentSourceKind value) => $_setField(1, value);
   @$pb.TagNumber(1)
-  $core.bool hasTMs() => $_has(0);
+  $core.bool hasKind() => $_has(0);
   @$pb.TagNumber(1)
-  void clearTMs() => $_clearField(1);
+  void clearKind() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get endMs => $_getI64(1);
+  $fixnum.Int64 get assetId => $_getI64(1);
   @$pb.TagNumber(2)
-  set endMs($fixnum.Int64 value) => $_setInt64(1, value);
+  set assetId($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasEndMs() => $_has(1);
+  $core.bool hasAssetId() => $_has(1);
   @$pb.TagNumber(2)
-  void clearEndMs() => $_clearField(2);
+  void clearAssetId() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $core.String get text => $_getSZ(2);
+  $fixnum.Int64 get fromAssetId => $_getI64(2);
   @$pb.TagNumber(3)
-  set text($core.String value) => $_setString(2, value);
+  set fromAssetId($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasText() => $_has(2);
+  $core.bool hasFromAssetId() => $_has(2);
   @$pb.TagNumber(3)
-  void clearText() => $_clearField(3);
+  void clearFromAssetId() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $core.String get source => $_getSZ(3);
+  $3.Run get run => $_getN(3);
   @$pb.TagNumber(4)
-  set source($core.String value) => $_setString(3, value);
+  set run($3.Run value) => $_setField(4, value);
   @$pb.TagNumber(4)
-  $core.bool hasSource() => $_has(3);
+  $core.bool hasRun() => $_has(3);
   @$pb.TagNumber(4)
-  void clearSource() => $_clearField(4);
+  void clearRun() => $_clearField(4);
+  @$pb.TagNumber(4)
+  $3.Run ensureRun() => $_ensure(3);
+}
+
+/// 코멘트에 달린 라벨 하나.
+class CommentLabel extends $pb.GeneratedMessage {
+  factory CommentLabel({
+    $fixnum.Int64? labelValueId,
+    $core.Iterable<$core.String>? path,
+  }) {
+    final result = create();
+    if (labelValueId != null) result.labelValueId = labelValueId;
+    if (path != null) result.path.addAll(path);
+    return result;
+  }
+
+  CommentLabel._();
+
+  factory CommentLabel.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory CommentLabel.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CommentLabel',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'labelValueId')
+    ..pPS(2, _omitFieldNames ? '' : 'path')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentLabel clone() => CommentLabel()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CommentLabel copyWith(void Function(CommentLabel) updates) =>
+      super.copyWith((message) => updates(message as CommentLabel))
+          as CommentLabel;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static CommentLabel create() => CommentLabel._();
+  @$core.override
+  CommentLabel createEmptyInstance() => create();
+  static $pb.PbList<CommentLabel> createRepeated() =>
+      $pb.PbList<CommentLabel>();
+  @$core.pragma('dart2js:noInline')
+  static CommentLabel getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CommentLabel>(create);
+  static CommentLabel? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get labelValueId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set labelValueId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLabelValueId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLabelValueId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get path => $_getList(1);
 }
 
 enum CommentTarget_Target {
@@ -1113,26 +1146,26 @@ class ClipRange extends $pb.GeneratedMessage {
 
 class CreateCommentRequest extends $pb.GeneratedMessage {
   factory CreateCommentRequest({
-    $fixnum.Int64? audioAssetId,
-    $fixnum.Int64? videoAssetId,
+    $core.String? body,
     $0.ListValue? context,
     $1.Timestamp? startedAt,
-    $core.Iterable<CommentNote>? notes,
     $core.Iterable<CommentTarget>? targets,
     $fixnum.Int64? parentCommentId,
-    $fixnum.Int64? labelValueId,
     $fixnum.Int64? authorAccountId,
+    $core.Iterable<$fixnum.Int64>? labelValueIds,
+    $core.String? title,
+    $core.Iterable<$fixnum.Int64>? sourceAssetIds,
   }) {
     final result = create();
-    if (audioAssetId != null) result.audioAssetId = audioAssetId;
-    if (videoAssetId != null) result.videoAssetId = videoAssetId;
+    if (body != null) result.body = body;
     if (context != null) result.context = context;
     if (startedAt != null) result.startedAt = startedAt;
-    if (notes != null) result.notes.addAll(notes);
     if (targets != null) result.targets.addAll(targets);
     if (parentCommentId != null) result.parentCommentId = parentCommentId;
-    if (labelValueId != null) result.labelValueId = labelValueId;
     if (authorAccountId != null) result.authorAccountId = authorAccountId;
+    if (labelValueIds != null) result.labelValueIds.addAll(labelValueIds);
+    if (title != null) result.title = title;
+    if (sourceAssetIds != null) result.sourceAssetIds.addAll(sourceAssetIds);
     return result;
   }
 
@@ -1150,19 +1183,20 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
       package:
           const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
       createEmptyInstance: create)
-    ..aInt64(4, _omitFieldNames ? '' : 'audioAssetId')
-    ..aInt64(5, _omitFieldNames ? '' : 'videoAssetId')
+    ..aOS(3, _omitFieldNames ? '' : 'body')
     ..aOM<$0.ListValue>(6, _omitFieldNames ? '' : 'context',
         subBuilder: $0.ListValue.create)
     ..aOM<$1.Timestamp>(7, _omitFieldNames ? '' : 'startedAt',
         subBuilder: $1.Timestamp.create)
-    ..pc<CommentNote>(8, _omitFieldNames ? '' : 'notes', $pb.PbFieldType.PM,
-        subBuilder: CommentNote.create)
     ..pc<CommentTarget>(9, _omitFieldNames ? '' : 'targets', $pb.PbFieldType.PM,
         subBuilder: CommentTarget.create)
     ..aInt64(10, _omitFieldNames ? '' : 'parentCommentId')
-    ..aInt64(11, _omitFieldNames ? '' : 'labelValueId')
     ..aInt64(12, _omitFieldNames ? '' : 'authorAccountId')
+    ..p<$fixnum.Int64>(
+        13, _omitFieldNames ? '' : 'labelValueIds', $pb.PbFieldType.K6)
+    ..aOS(14, _omitFieldNames ? '' : 'title')
+    ..p<$fixnum.Int64>(
+        15, _omitFieldNames ? '' : 'sourceAssetIds', $pb.PbFieldType.K6)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1187,79 +1221,74 @@ class CreateCommentRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<CreateCommentRequest>(create);
   static CreateCommentRequest? _defaultInstance;
 
-  @$pb.TagNumber(4)
-  $fixnum.Int64 get audioAssetId => $_getI64(0);
-  @$pb.TagNumber(4)
-  set audioAssetId($fixnum.Int64 value) => $_setInt64(0, value);
-  @$pb.TagNumber(4)
-  $core.bool hasAudioAssetId() => $_has(0);
-  @$pb.TagNumber(4)
-  void clearAudioAssetId() => $_clearField(4);
-
-  @$pb.TagNumber(5)
-  $fixnum.Int64 get videoAssetId => $_getI64(1);
-  @$pb.TagNumber(5)
-  set videoAssetId($fixnum.Int64 value) => $_setInt64(1, value);
-  @$pb.TagNumber(5)
-  $core.bool hasVideoAssetId() => $_has(1);
-  @$pb.TagNumber(5)
-  void clearVideoAssetId() => $_clearField(5);
+  @$pb.TagNumber(3)
+  $core.String get body => $_getSZ(0);
+  @$pb.TagNumber(3)
+  set body($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(3)
+  $core.bool hasBody() => $_has(0);
+  @$pb.TagNumber(3)
+  void clearBody() => $_clearField(3);
 
   @$pb.TagNumber(6)
-  $0.ListValue get context => $_getN(2);
+  $0.ListValue get context => $_getN(1);
   @$pb.TagNumber(6)
   set context($0.ListValue value) => $_setField(6, value);
   @$pb.TagNumber(6)
-  $core.bool hasContext() => $_has(2);
+  $core.bool hasContext() => $_has(1);
   @$pb.TagNumber(6)
   void clearContext() => $_clearField(6);
   @$pb.TagNumber(6)
-  $0.ListValue ensureContext() => $_ensure(2);
+  $0.ListValue ensureContext() => $_ensure(1);
 
   @$pb.TagNumber(7)
-  $1.Timestamp get startedAt => $_getN(3);
+  $1.Timestamp get startedAt => $_getN(2);
   @$pb.TagNumber(7)
   set startedAt($1.Timestamp value) => $_setField(7, value);
   @$pb.TagNumber(7)
-  $core.bool hasStartedAt() => $_has(3);
+  $core.bool hasStartedAt() => $_has(2);
   @$pb.TagNumber(7)
   void clearStartedAt() => $_clearField(7);
   @$pb.TagNumber(7)
-  $1.Timestamp ensureStartedAt() => $_ensure(3);
-
-  @$pb.TagNumber(8)
-  $pb.PbList<CommentNote> get notes => $_getList(4);
+  $1.Timestamp ensureStartedAt() => $_ensure(2);
 
   @$pb.TagNumber(9)
-  $pb.PbList<CommentTarget> get targets => $_getList(5);
+  $pb.PbList<CommentTarget> get targets => $_getList(3);
 
   @$pb.TagNumber(10)
-  $fixnum.Int64 get parentCommentId => $_getI64(6);
+  $fixnum.Int64 get parentCommentId => $_getI64(4);
   @$pb.TagNumber(10)
-  set parentCommentId($fixnum.Int64 value) => $_setInt64(6, value);
+  set parentCommentId($fixnum.Int64 value) => $_setInt64(4, value);
   @$pb.TagNumber(10)
-  $core.bool hasParentCommentId() => $_has(6);
+  $core.bool hasParentCommentId() => $_has(4);
   @$pb.TagNumber(10)
   void clearParentCommentId() => $_clearField(10);
 
-  @$pb.TagNumber(11)
-  $fixnum.Int64 get labelValueId => $_getI64(7);
-  @$pb.TagNumber(11)
-  set labelValueId($fixnum.Int64 value) => $_setInt64(7, value);
-  @$pb.TagNumber(11)
-  $core.bool hasLabelValueId() => $_has(7);
-  @$pb.TagNumber(11)
-  void clearLabelValueId() => $_clearField(11);
-
   /// 작성자로 지정할 계정(AuthService.ListAssignableAuthors). 0이나 내 계정이면 내가 작성자. 다른 계정이면 권한 comment.author가 필요(없으면 PermissionDenied).
   @$pb.TagNumber(12)
-  $fixnum.Int64 get authorAccountId => $_getI64(8);
+  $fixnum.Int64 get authorAccountId => $_getI64(5);
   @$pb.TagNumber(12)
-  set authorAccountId($fixnum.Int64 value) => $_setInt64(8, value);
+  set authorAccountId($fixnum.Int64 value) => $_setInt64(5, value);
   @$pb.TagNumber(12)
-  $core.bool hasAuthorAccountId() => $_has(8);
+  $core.bool hasAuthorAccountId() => $_has(5);
   @$pb.TagNumber(12)
   void clearAuthorAccountId() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $pb.PbList<$fixnum.Int64> get labelValueIds => $_getList(6);
+
+  @$pb.TagNumber(14)
+  $core.String get title => $_getSZ(7);
+  @$pb.TagNumber(14)
+  set title($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(14)
+  $core.bool hasTitle() => $_has(7);
+  @$pb.TagNumber(14)
+  void clearTitle() => $_clearField(14);
+
+  /// 선택 — 이미 올린 음성 · 영상 에셋, 몇 개든. 보통은 비우고 업로드 metadata의 commentId로 붙인다
+  @$pb.TagNumber(15)
+  $pb.PbList<$fixnum.Int64> get sourceAssetIds => $_getList(8);
 }
 
 class CreateCommentResponse extends $pb.GeneratedMessage {
@@ -1327,21 +1356,23 @@ class CreateCommentResponse extends $pb.GeneratedMessage {
 class UpdateCommentRequest extends $pb.GeneratedMessage {
   factory UpdateCommentRequest({
     $fixnum.Int64? commentId,
-    $core.Iterable<CommentNote>? notes,
+    $core.String? body,
     $core.Iterable<CommentTarget>? targets,
-    $fixnum.Int64? labelValueId,
     $0.ListValue? context,
     $4.FieldMask? updateMask,
     $fixnum.Int64? authorAccountId,
+    $core.Iterable<$fixnum.Int64>? labelValueIds,
+    $core.String? title,
   }) {
     final result = create();
     if (commentId != null) result.commentId = commentId;
-    if (notes != null) result.notes.addAll(notes);
+    if (body != null) result.body = body;
     if (targets != null) result.targets.addAll(targets);
-    if (labelValueId != null) result.labelValueId = labelValueId;
     if (context != null) result.context = context;
     if (updateMask != null) result.updateMask = updateMask;
     if (authorAccountId != null) result.authorAccountId = authorAccountId;
+    if (labelValueIds != null) result.labelValueIds.addAll(labelValueIds);
+    if (title != null) result.title = title;
     return result;
   }
 
@@ -1360,16 +1391,17 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
           const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
       createEmptyInstance: create)
     ..aInt64(1, _omitFieldNames ? '' : 'commentId')
-    ..pc<CommentNote>(3, _omitFieldNames ? '' : 'notes', $pb.PbFieldType.PM,
-        subBuilder: CommentNote.create)
+    ..aOS(2, _omitFieldNames ? '' : 'body')
     ..pc<CommentTarget>(4, _omitFieldNames ? '' : 'targets', $pb.PbFieldType.PM,
         subBuilder: CommentTarget.create)
-    ..aInt64(5, _omitFieldNames ? '' : 'labelValueId')
     ..aOM<$0.ListValue>(6, _omitFieldNames ? '' : 'context',
         subBuilder: $0.ListValue.create)
     ..aOM<$4.FieldMask>(7, _omitFieldNames ? '' : 'updateMask',
         subBuilder: $4.FieldMask.create)
     ..aInt64(8, _omitFieldNames ? '' : 'authorAccountId')
+    ..p<$fixnum.Int64>(
+        9, _omitFieldNames ? '' : 'labelValueIds', $pb.PbFieldType.K6)
+    ..aOS(10, _omitFieldNames ? '' : 'title')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1403,51 +1435,60 @@ class UpdateCommentRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearCommentId() => $_clearField(1);
 
-  @$pb.TagNumber(3)
-  $pb.PbList<CommentNote> get notes => $_getList(1);
+  @$pb.TagNumber(2)
+  $core.String get body => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set body($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBody() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBody() => $_clearField(2);
 
   @$pb.TagNumber(4)
   $pb.PbList<CommentTarget> get targets => $_getList(2);
 
-  @$pb.TagNumber(5)
-  $fixnum.Int64 get labelValueId => $_getI64(3);
-  @$pb.TagNumber(5)
-  set labelValueId($fixnum.Int64 value) => $_setInt64(3, value);
-  @$pb.TagNumber(5)
-  $core.bool hasLabelValueId() => $_has(3);
-  @$pb.TagNumber(5)
-  void clearLabelValueId() => $_clearField(5);
-
   @$pb.TagNumber(6)
-  $0.ListValue get context => $_getN(4);
+  $0.ListValue get context => $_getN(3);
   @$pb.TagNumber(6)
   set context($0.ListValue value) => $_setField(6, value);
   @$pb.TagNumber(6)
-  $core.bool hasContext() => $_has(4);
+  $core.bool hasContext() => $_has(3);
   @$pb.TagNumber(6)
   void clearContext() => $_clearField(6);
   @$pb.TagNumber(6)
-  $0.ListValue ensureContext() => $_ensure(4);
+  $0.ListValue ensureContext() => $_ensure(3);
 
   @$pb.TagNumber(7)
-  $4.FieldMask get updateMask => $_getN(5);
+  $4.FieldMask get updateMask => $_getN(4);
   @$pb.TagNumber(7)
   set updateMask($4.FieldMask value) => $_setField(7, value);
   @$pb.TagNumber(7)
-  $core.bool hasUpdateMask() => $_has(5);
+  $core.bool hasUpdateMask() => $_has(4);
   @$pb.TagNumber(7)
   void clearUpdateMask() => $_clearField(7);
   @$pb.TagNumber(7)
-  $4.FieldMask ensureUpdateMask() => $_ensure(5);
+  $4.FieldMask ensureUpdateMask() => $_ensure(4);
 
   @$pb.TagNumber(8)
-  $fixnum.Int64 get authorAccountId => $_getI64(6);
+  $fixnum.Int64 get authorAccountId => $_getI64(5);
   @$pb.TagNumber(8)
-  set authorAccountId($fixnum.Int64 value) => $_setInt64(6, value);
+  set authorAccountId($fixnum.Int64 value) => $_setInt64(5, value);
   @$pb.TagNumber(8)
-  $core.bool hasAuthorAccountId() => $_has(6);
+  $core.bool hasAuthorAccountId() => $_has(5);
   @$pb.TagNumber(8)
   void clearAuthorAccountId() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $pb.PbList<$fixnum.Int64> get labelValueIds => $_getList(6);
+
+  @$pb.TagNumber(10)
+  $core.String get title => $_getSZ(7);
+  @$pb.TagNumber(10)
+  set title($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(10)
+  $core.bool hasTitle() => $_has(7);
+  @$pb.TagNumber(10)
+  void clearTitle() => $_clearField(10);
 }
 
 class UpdateCommentResponse extends $pb.GeneratedMessage {
@@ -1853,7 +1894,7 @@ class ListCommentsRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(13)
   void clearIncludePending() => $_clearField(13);
 
-  /// 이 라벨들이나 그 아래 라벨이 달린 것만(태그 트랙 = 판단 묶음 context · reasoning · action · result의 맨 위 id들). 비면 거르지 않음
+  /// 이 라벨들이나 그 아래 라벨이 하나라도 달린 것만(태그 트랙 = 판단 묶음 context · reasoning · action · result의 맨 위 id들). 비면 거르지 않음
   @$pb.TagNumber(15)
   $pb.PbList<$fixnum.Int64> get labelValueIds => $_getList(13);
 
@@ -2332,24 +2373,284 @@ class RemoveCommentTargetsResponse extends $pb.GeneratedMessage {
   Comment ensureComment() => $_ensure(0);
 }
 
+class AddCommentSourcesRequest extends $pb.GeneratedMessage {
+  factory AddCommentSourcesRequest({
+    $fixnum.Int64? commentId,
+    $core.Iterable<$fixnum.Int64>? assetIds,
+  }) {
+    final result = create();
+    if (commentId != null) result.commentId = commentId;
+    if (assetIds != null) result.assetIds.addAll(assetIds);
+    return result;
+  }
+
+  AddCommentSourcesRequest._();
+
+  factory AddCommentSourcesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AddCommentSourcesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AddCommentSourcesRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'commentId')
+    ..p<$fixnum.Int64>(2, _omitFieldNames ? '' : 'assetIds', $pb.PbFieldType.K6)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddCommentSourcesRequest clone() =>
+      AddCommentSourcesRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddCommentSourcesRequest copyWith(
+          void Function(AddCommentSourcesRequest) updates) =>
+      super.copyWith((message) => updates(message as AddCommentSourcesRequest))
+          as AddCommentSourcesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AddCommentSourcesRequest create() => AddCommentSourcesRequest._();
+  @$core.override
+  AddCommentSourcesRequest createEmptyInstance() => create();
+  static $pb.PbList<AddCommentSourcesRequest> createRepeated() =>
+      $pb.PbList<AddCommentSourcesRequest>();
+  @$core.pragma('dart2js:noInline')
+  static AddCommentSourcesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AddCommentSourcesRequest>(create);
+  static AddCommentSourcesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get commentId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set commentId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCommentId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCommentId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$fixnum.Int64> get assetIds => $_getList(1);
+}
+
+class AddCommentSourcesResponse extends $pb.GeneratedMessage {
+  factory AddCommentSourcesResponse({
+    Comment? comment,
+  }) {
+    final result = create();
+    if (comment != null) result.comment = comment;
+    return result;
+  }
+
+  AddCommentSourcesResponse._();
+
+  factory AddCommentSourcesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AddCommentSourcesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AddCommentSourcesResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
+      createEmptyInstance: create)
+    ..aOM<Comment>(1, _omitFieldNames ? '' : 'comment',
+        subBuilder: Comment.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddCommentSourcesResponse clone() =>
+      AddCommentSourcesResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddCommentSourcesResponse copyWith(
+          void Function(AddCommentSourcesResponse) updates) =>
+      super.copyWith((message) => updates(message as AddCommentSourcesResponse))
+          as AddCommentSourcesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AddCommentSourcesResponse create() => AddCommentSourcesResponse._();
+  @$core.override
+  AddCommentSourcesResponse createEmptyInstance() => create();
+  static $pb.PbList<AddCommentSourcesResponse> createRepeated() =>
+      $pb.PbList<AddCommentSourcesResponse>();
+  @$core.pragma('dart2js:noInline')
+  static AddCommentSourcesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AddCommentSourcesResponse>(create);
+  static AddCommentSourcesResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Comment get comment => $_getN(0);
+  @$pb.TagNumber(1)
+  set comment(Comment value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasComment() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearComment() => $_clearField(1);
+  @$pb.TagNumber(1)
+  Comment ensureComment() => $_ensure(0);
+}
+
+class RemoveCommentSourcesRequest extends $pb.GeneratedMessage {
+  factory RemoveCommentSourcesRequest({
+    $fixnum.Int64? commentId,
+    $core.Iterable<$fixnum.Int64>? assetIds,
+  }) {
+    final result = create();
+    if (commentId != null) result.commentId = commentId;
+    if (assetIds != null) result.assetIds.addAll(assetIds);
+    return result;
+  }
+
+  RemoveCommentSourcesRequest._();
+
+  factory RemoveCommentSourcesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveCommentSourcesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveCommentSourcesRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'commentId')
+    ..p<$fixnum.Int64>(2, _omitFieldNames ? '' : 'assetIds', $pb.PbFieldType.K6)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveCommentSourcesRequest clone() =>
+      RemoveCommentSourcesRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveCommentSourcesRequest copyWith(
+          void Function(RemoveCommentSourcesRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as RemoveCommentSourcesRequest))
+          as RemoveCommentSourcesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveCommentSourcesRequest create() =>
+      RemoveCommentSourcesRequest._();
+  @$core.override
+  RemoveCommentSourcesRequest createEmptyInstance() => create();
+  static $pb.PbList<RemoveCommentSourcesRequest> createRepeated() =>
+      $pb.PbList<RemoveCommentSourcesRequest>();
+  @$core.pragma('dart2js:noInline')
+  static RemoveCommentSourcesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveCommentSourcesRequest>(create);
+  static RemoveCommentSourcesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get commentId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set commentId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCommentId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCommentId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$fixnum.Int64> get assetIds => $_getList(1);
+}
+
+class RemoveCommentSourcesResponse extends $pb.GeneratedMessage {
+  factory RemoveCommentSourcesResponse({
+    Comment? comment,
+  }) {
+    final result = create();
+    if (comment != null) result.comment = comment;
+    return result;
+  }
+
+  RemoveCommentSourcesResponse._();
+
+  factory RemoveCommentSourcesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveCommentSourcesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveCommentSourcesResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.comment.v1'),
+      createEmptyInstance: create)
+    ..aOM<Comment>(1, _omitFieldNames ? '' : 'comment',
+        subBuilder: Comment.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveCommentSourcesResponse clone() =>
+      RemoveCommentSourcesResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveCommentSourcesResponse copyWith(
+          void Function(RemoveCommentSourcesResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as RemoveCommentSourcesResponse))
+          as RemoveCommentSourcesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveCommentSourcesResponse create() =>
+      RemoveCommentSourcesResponse._();
+  @$core.override
+  RemoveCommentSourcesResponse createEmptyInstance() => create();
+  static $pb.PbList<RemoveCommentSourcesResponse> createRepeated() =>
+      $pb.PbList<RemoveCommentSourcesResponse>();
+  @$core.pragma('dart2js:noInline')
+  static RemoveCommentSourcesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveCommentSourcesResponse>(create);
+  static RemoveCommentSourcesResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Comment get comment => $_getN(0);
+  @$pb.TagNumber(1)
+  set comment(Comment value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasComment() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearComment() => $_clearField(1);
+  @$pb.TagNumber(1)
+  Comment ensureComment() => $_ensure(0);
+}
+
 class CommentServiceApi {
   final $pb.RpcClient _client;
 
   CommentServiceApi(this._client);
 
-  /// 코멘트를 만든다. 녹화가 있으면(audio_asset_id) 서버가 음성에 STT를 건다(Comment.stt) — 화면은 기다리지 않고 목록의 stt로 상태를 본다.
+  /// 코멘트를 만든다. 원본이 있으면(source_asset_ids) 서버가 STT를 걸고 끝나면 받아쓴 글을 body 아래에 이어 붙인다 — 화면은 기다리지 않고 sources의 STT 줄로 상태를 본다.
+  /// STT는 음성마다, 영상은 그 코멘트에 음성이 없을 때만(같은 녹화의 음성 · 영상을 둘 다 올려도 글이 두 번 붙지 않게). 소리 트랙이 없는 영상은
+  /// 건너뛴다(sources에 STT 줄이 없음). 소리는 있는데 말이 없으면 STT는 SUCCEEDED이고 body는 그대로다.
   /// 글도 녹화도 없이 만들 수 있다(녹화 대기 — 녹화 시작 때 만들고 업로드 commentId로 붙인다). 답글은 parent_comment_id(대상은 InvalidArgument, 라벨은 받음).
   /// 작업 · 패스 화면에서 단 말은 job · pass 대상으로 보낸다. 서버는 context로 대상 · 답글을 정하지 않는다.
-  /// InvalidArgument: 영상만 있음, 음성 · 영상 종류가 틀림, 녹화가 있는데 context가 비었거나 모양이 틀림, started_at이 필요한데 없음,
-  ///   같은 대상 두 번 · 대상이 그 작업의 것이 아님, 없는 라벨.
+  /// InvalidArgument: 원본이 음성 · 영상이 아님 · 같은 원본 두 번, 녹화가 있는데 context가 비었거나 모양이 틀림, started_at이 필요한데 없음,
+  ///   같은 대상 두 번 · 대상이 그 작업의 것이 아님, 없는 라벨 · 같은 라벨 두 번, 제목이 여러 줄이거나 200자를 넘음 · 답글에 제목.
   $async.Future<CreateCommentResponse> createComment(
           $pb.ClientContext? ctx, CreateCommentRequest request) =>
       _client.invoke<CreateCommentResponse>(ctx, 'CommentService',
           'CreateComment', request, CreateCommentResponse());
 
-  /// update_mask(필수)의 칸만 고친다: notes · targets(통째 바꾸기 — 순서 바꾸기용, 빈 목록은 InvalidArgument) · label_value_id · context ·
+  /// update_mask(필수)의 칸만 고친다: title(답글은 InvalidArgument) · body · targets(통째 바꾸기 — 순서 바꾸기용, 빈 목록은 InvalidArgument) · label_value_ids(통째 바꾸기, 빈 목록 = 다 뗌) · context ·
   /// author_account_id(권한 comment.author). 녹화는 고치지 않는다. 답글의 targets는 InvalidArgument(라벨은 받음).
-  /// 도구가 만든 코멘트(origin AUTO)의 notes는 InvalidArgument — 고칠 수 있는 것은 라벨 · 대상(= 정정), 사람의 말은 답글로.
+  /// 도구가 만든 코멘트(origin AUTO)의 title · body는 InvalidArgument — 고칠 수 있는 것은 라벨 · 대상(= 정정), 사람의 말은 답글로.
   $async.Future<UpdateCommentResponse> updateComment(
           $pb.ClientContext? ctx, UpdateCommentRequest request) =>
       _client.invoke<UpdateCommentResponse>(ctx, 'CommentService',
@@ -2367,6 +2668,22 @@ class CommentServiceApi {
       _client.invoke<RemoveCommentTargetsResponse>(ctx, 'CommentService',
           'RemoveCommentTargets', request, RemoveCommentTargetsResponse());
 
+  /// 이미 올린 음성 · 영상을 코멘트 원본에 더한다(모두 아니면 아무것도). 새로 올리는 파일은 업로드 metadata의 commentId로 — 이것은 업로드의 붙이기만
+  /// 실패했을 때나 있던 에셋을 쓸 때. 빈 장비 · 주제 · 상황 채우기와 STT는 업로드로 붙일 때와 같다.
+  /// InvalidArgument: 비었음 · 음성 · 영상이 아님 · 없는 에셋. FailedPrecondition: 이미 그 코멘트의 원본 · 없거나 지운 코멘트.
+  $async.Future<AddCommentSourcesResponse> addCommentSources(
+          $pb.ClientContext? ctx, AddCommentSourcesRequest request) =>
+      _client.invoke<AddCommentSourcesResponse>(ctx, 'CommentService',
+          'AddCommentSources', request, AddCommentSourcesResponse());
+
+  /// 원본을 음성 · 영상 에셋 번호로 뺀다. 이 코멘트의 원본이 아닌 번호가 하나라도 있으면 InvalidArgument(아무것도 안 뺌).
+  /// 그 파일을 받아쓴 글도 body에서 지운다 — 사람이 고쳤으면 남긴다. 파일은 지우지 않는다(에셋 목록에 나옴, 지우려면 AssetService.DeleteAsset).
+  /// 도는 중이던 STT는 끝나도 이 코멘트에 붙지 않는다. 다 빼서 글 · 제목 · 라벨도 없으면 녹화 대기가 되어 목록에서 빠진다.
+  $async.Future<RemoveCommentSourcesResponse> removeCommentSources(
+          $pb.ClientContext? ctx, RemoveCommentSourcesRequest request) =>
+      _client.invoke<RemoveCommentSourcesResponse>(ctx, 'CommentService',
+          'RemoveCommentSources', request, RemoveCommentSourcesResponse());
+
   /// 코멘트 한 건(답글 · 녹화 대기 · 지운 코멘트도). 없으면 NotFound. placements는 비어 있다(ListComments include_placements로).
   $async.Future<GetCommentResponse> getComment(
           $pb.ClientContext? ctx, GetCommentRequest request) =>
@@ -2380,7 +2697,7 @@ class CommentServiceApi {
       _client.invoke<ListCommentsResponse>(ctx, 'CommentService',
           'ListComments', request, ListCommentsResponse());
 
-  /// 코멘트를 지운다. 답글이 있거나 다른 코멘트의 대상이면 행을 남기고 deleted_at을 채운 뒤 글 · 녹화 연결을 비운다. 녹화 에셋은 남는다.
+  /// 코멘트를 지운다. 답글이 있거나 다른 코멘트의 대상이면 행을 남기고 deleted_at을 채운 뒤 글 · 녹화 연결을 비운다. 녹화 에셋은 남는다(원본이 아니게 되어 에셋 목록에 나온다).
   /// AssetService DeleteAsset · DetachAsset은 코멘트가 쓰는 녹화면 FailedPrecondition이다.
   $async.Future<DeleteCommentResponse> deleteComment(
           $pb.ClientContext? ctx, DeleteCommentRequest request) =>

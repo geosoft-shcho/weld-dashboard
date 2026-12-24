@@ -15,9 +15,12 @@ import '../auth/auth_session_view_model.dart';
 
 typedef ScreenCommentEditResult = ({
   String body,
-  String labelValueId,
+  List<String> labelValueIds,
   String? authorAccountId,
 });
+
+const String STT_BODY_LOCKED_MESSAGE =
+    '받아쓰는 중에는 본문을 고칠 수 없습니다. 끝난 뒤 다시 여세요.';
 
 /// 코멘트 수정 Dialog. 확정된 값을 돌려주고, 저장 API는 호출하지 않는다.
 Future<ScreenCommentEditResult?> showEditScreenCommentDialog(
@@ -40,11 +43,12 @@ Future<ScreenCommentEditResult?> showEditScreenCommentDialog(
     context,
     title: '코멘트 수정',
     initialBody: comment.body,
-    initialLabelValueId: comment.labelValueId,
+    initialLabelValueIds: comment.labelValueIds,
     initialAuthorAccountId: authorId == 0 ? '' : '$authorId',
     allowLabel: allowLabel,
     contextHint: parts.join(' · '),
     isAutoBodyLocked: comment.isAutoOrigin,
+    isSttBodyLocked: comment.isSttInProgress,
     requireBody: true,
     returnAuthorOnlyIfChanged: true,
   );
@@ -60,7 +64,6 @@ Future<ScreenCommentEditResult?> showComposeReplyDialog(
     context,
     title: title,
     initialBody: '',
-    initialLabelValueId: '',
     initialAuthorAccountId: '',
     allowLabel: true,
     contextHint: contextHint ?? '',
@@ -76,11 +79,12 @@ Future<ScreenCommentEditResult?> showScreenCommentFormDialog(
   BuildContext context, {
   required String title,
   String initialBody = '',
-  String initialLabelValueId = '',
+  List<String> initialLabelValueIds = const [],
   String initialAuthorAccountId = '',
   bool allowLabel = false,
   String contextHint = '',
   bool isAutoBodyLocked = false,
+  bool isSttBodyLocked = false,
   bool requireBody = true,
   bool returnAuthorOnlyIfChanged = true,
   bool preferSelfAuthorDefault = false,
@@ -90,11 +94,12 @@ Future<ScreenCommentEditResult?> showScreenCommentFormDialog(
     builder: (_) => _ScreenCommentFormDialog(
       title: title,
       initialBody: initialBody,
-      initialLabelValueId: initialLabelValueId,
+      initialLabelValueIds: initialLabelValueIds,
       initialAuthorAccountId: initialAuthorAccountId,
       allowLabel: allowLabel,
       contextHint: contextHint,
       isAutoBodyLocked: isAutoBodyLocked,
+      isSttBodyLocked: isSttBodyLocked,
       requireBody: requireBody,
       returnAuthorOnlyIfChanged: returnAuthorOnlyIfChanged,
       preferSelfAuthorDefault: preferSelfAuthorDefault,
@@ -106,11 +111,12 @@ class _ScreenCommentFormDialog extends StatefulWidget {
   const _ScreenCommentFormDialog({
     required this.title,
     required this.initialBody,
-    required this.initialLabelValueId,
+    required this.initialLabelValueIds,
     required this.initialAuthorAccountId,
     required this.allowLabel,
     required this.contextHint,
     required this.isAutoBodyLocked,
+    required this.isSttBodyLocked,
     required this.requireBody,
     required this.returnAuthorOnlyIfChanged,
     required this.preferSelfAuthorDefault,
@@ -118,11 +124,12 @@ class _ScreenCommentFormDialog extends StatefulWidget {
 
   final String title;
   final String initialBody;
-  final String initialLabelValueId;
+  final List<String> initialLabelValueIds;
   final String initialAuthorAccountId;
   final bool allowLabel;
   final String contextHint;
   final bool isAutoBodyLocked;
+  final bool isSttBodyLocked;
   final bool requireBody;
   final bool returnAuthorOnlyIfChanged;
   final bool preferSelfAuthorDefault;
@@ -141,11 +148,18 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
   String _initialAuthorAccountId = '';
   String _errorText = '';
 
+  bool get _isBodyLocked => widget.isAutoBodyLocked || widget.isSttBodyLocked;
+
+  String get _initialPrimaryLabelValueId =>
+      widget.initialLabelValueIds.isEmpty
+      ? ''
+      : widget.initialLabelValueIds.first;
+
   @override
   void initState() {
     super.initState();
     _bodyController = TextEditingController(text: widget.initialBody);
-    _selectedLabelValueId = widget.initialLabelValueId;
+    _selectedLabelValueId = _initialPrimaryLabelValueId;
     _initialAuthorAccountId = widget.initialAuthorAccountId;
     _selectedAuthorAccountId = widget.initialAuthorAccountId;
     if (widget.allowLabel) {
@@ -168,7 +182,7 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
       final visible = [
         for (final item in flat)
           if (!item.node.deprecated ||
-              item.node.valueId == widget.initialLabelValueId)
+              item.node.valueId == _initialPrimaryLabelValueId)
             item,
       ];
       setState(() {
@@ -216,7 +230,7 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
 
   void _didTapSave() {
     final body = _bodyController.text.trim();
-    if (widget.requireBody && !widget.isAutoBodyLocked && body.isEmpty) {
+    if (widget.requireBody && !_isBodyLocked && body.isEmpty) {
       setState(() {
         _errorText = '글을 입력하세요.';
       });
@@ -233,8 +247,11 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
       authorAccountId = _selectedAuthorAccountId;
     }
     Navigator.of(context).pop((
-      body: widget.isAutoBodyLocked ? widget.initialBody : body,
-      labelValueId: _selectedLabelValueId,
+      body: _isBodyLocked ? widget.initialBody : body,
+      labelValueIds: replacePrimaryLabelValueId(
+        widget.initialLabelValueIds,
+        _selectedLabelValueId,
+      ),
       authorAccountId: authorAccountId,
     ));
   }
@@ -264,6 +281,13 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
                 const SizedBox(height: 8),
                 const Text(
                   'AI가 만든 코멘트의 글은 고칠 수 없습니다. 라벨·작성자만 바꾸거나 답글로 남겨 주세요.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+              if (widget.isSttBodyLocked && !widget.isAutoBodyLocked) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  STT_BODY_LOCKED_MESSAGE,
                   style: TextStyle(fontSize: 12),
                 ),
               ],
@@ -340,11 +364,13 @@ class _ScreenCommentFormDialogState extends State<_ScreenCommentFormDialog> {
                 child: TextField(
                   controller: _bodyController,
                   maxLines: 10,
-                  enabled: !widget.isAutoBodyLocked,
+                  enabled: !_isBodyLocked,
                   decoration: InputDecoration(
                     hintText: widget.isAutoBodyLocked
                         ? 'AI 코멘트 글은 수정할 수 없습니다'
-                        : '내용을 입력하세요',
+                        : (widget.isSttBodyLocked
+                              ? STT_BODY_LOCKED_MESSAGE
+                              : '내용을 입력하세요'),
                     border: const OutlineInputBorder(),
                   ),
                 ),

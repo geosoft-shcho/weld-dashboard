@@ -299,6 +299,13 @@ const ListAssetsRequest$json = {
       '10': 'job'
     },
     {
+      '1': 'include_comment_sources',
+      '3': 11,
+      '4': 1,
+      '5': 8,
+      '10': 'includeCommentSources'
+    },
+    {
       '1': 'postprocess_status',
       '3': 10,
       '4': 1,
@@ -317,8 +324,9 @@ final $typed_data.Uint8List listAssetsRequestDescriptor = $convert.base64Decode(
     'RJZBIbCglmaWxlX25hbWUYBSABKAlSCGZpbGVOYW1lEiEKDGVxdWlwbWVudF9pZBgGIAEoA1IL'
     'ZXF1aXBtZW50SWQSJwoPdW5hdHRhY2hlZF9vbmx5GAcgASgIUg51bmF0dGFjaGVkT25seRIUCg'
     'VxdWVyeRgIIAEoCVIFcXVlcnkSMwoDam9iGAkgASgLMiEubWVkaWF0YWcuYXNzZXQudjEuQXNz'
-    'ZXRKb2JGaWx0ZXJSA2pvYhJJChJwb3N0cHJvY2Vzc19zdGF0dXMYCiABKA4yGi5tZWRpYXRhZy'
-    '5ydW4udjEuUnVuU3RhdHVzUhFwb3N0cHJvY2Vzc1N0YXR1cw==');
+    'ZXRKb2JGaWx0ZXJSA2pvYhI2ChdpbmNsdWRlX2NvbW1lbnRfc291cmNlcxgLIAEoCFIVaW5jbH'
+    'VkZUNvbW1lbnRTb3VyY2VzEkkKEnBvc3Rwcm9jZXNzX3N0YXR1cxgKIAEoDjIaLm1lZGlhdGFn'
+    'LnJ1bi52MS5SdW5TdGF0dXNSEXBvc3Rwcm9jZXNzU3RhdHVz');
 
 @$core.Deprecated('Use assetJobFilterDescriptor instead')
 const AssetJobFilter$json = {

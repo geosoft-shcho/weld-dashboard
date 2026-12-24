@@ -2593,11 +2593,12 @@ class LabelValue extends $pb.GeneratedMessage {
     $core.bool? deprecated,
     $core.String? description,
     $fixnum.Int64? parentValueId,
-    $core.String? code,
+    @$core.Deprecated('This field is deprecated.') $core.String? code,
     $core.String? unit,
     $1.Author? createdBy,
     $1.Author? updatedBy,
     $core.Iterable<$core.String>? path,
+    $core.int? childCount,
   }) {
     final result = create();
     if (valueId != null) result.valueId = valueId;
@@ -2610,6 +2611,7 @@ class LabelValue extends $pb.GeneratedMessage {
     if (createdBy != null) result.createdBy = createdBy;
     if (updatedBy != null) result.updatedBy = updatedBy;
     if (path != null) result.path.addAll(path);
+    if (childCount != null) result.childCount = childCount;
     return result;
   }
 
@@ -2639,6 +2641,7 @@ class LabelValue extends $pb.GeneratedMessage {
     ..aOM<$1.Author>(10, _omitFieldNames ? '' : 'updatedBy',
         subBuilder: $1.Author.create)
     ..pPS(11, _omitFieldNames ? '' : 'path')
+    ..a<$core.int>(12, _omitFieldNames ? '' : 'childCount', $pb.PbFieldType.O3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2706,13 +2709,18 @@ class LabelValue extends $pb.GeneratedMessage {
   void clearParentValueId() => $_clearField(6);
 
   /// 기계가 쓰는 이름(NORMAL·Heat_Control·back_bead_height). 내보낸 데이터의 열·값 이름이 된다 — 화면에는 name을 보인다.
-  /// 영문·숫자·밑줄, 같은 부모 아래에서 유일(겹치면 AlreadyExists). 비어 있어도 되지만 내보내기 대상 라벨은 채워 둔다
+  /// 영문·숫자·밑줄, 같은 부모 아래에서 유일(겹치면 AlreadyExists). 비어 있어도 된다
+  /// 폐기 예정(2026-12-23): 새로 쓰지 않는다. 라벨은 value_id로 가리키고 화면에는 name · path를 보인다. 지금은 그대로 받고 준다.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(7)
   $core.String get code => $_getSZ(5);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(7)
   set code($core.String value) => $_setString(5, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(7)
   $core.bool hasCode() => $_has(5);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(7)
   void clearCode() => $_clearField(7);
 
@@ -2748,24 +2756,39 @@ class LabelValue extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   $1.Author ensureUpdatedBy() => $_ensure(8);
 
-  /// 응답 전용, ListLabels에만 — 맨 위 분류부터 이 라벨까지 이름(Comment.label_path와 같음). 평면 목록에서 상위를 보이려고
+  /// 응답 전용, ListLabels에만 — 맨 위 분류부터 이 라벨까지 이름(Comment.labels의 path와 같음). 평면 목록에서 상위를 보이려고
   @$pb.TagNumber(11)
   $pb.PbList<$core.String> get path => $_getList(9);
+
+  @$pb.TagNumber(12)
+  $core.int get childCount => $_getIZ(10);
+  @$pb.TagNumber(12)
+  set childCount($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(12)
+  $core.bool hasChildCount() => $_has(10);
+  @$pb.TagNumber(12)
+  void clearChildCount() => $_clearField(12);
 }
 
-/// page_size를 비우면 전체를 value_id 순으로 준다(라벨 고르기 · 트리용, 예전 그대로). 주면 평면 목록 — 경로(path) 순으로 페이지를 나눈다.
+/// page_size를 비우면 전체를, 주면 나눠서 준다. 순서는 order만 정한다. 라벨이 많으면 parent_value_id로 한 단계씩 펼치거나 query로 찾는다.
 class ListLabelsRequest extends $pb.GeneratedMessage {
   factory ListLabelsRequest({
     $core.bool? includeDeprecated,
     $core.String? query,
     $core.int? pageSize,
     $core.String? pageToken,
+    $fixnum.Int64? parentValueId,
+    LabelOrder? order,
+    $core.Iterable<$fixnum.Int64>? valueIds,
   }) {
     final result = create();
     if (includeDeprecated != null) result.includeDeprecated = includeDeprecated;
     if (query != null) result.query = query;
     if (pageSize != null) result.pageSize = pageSize;
     if (pageToken != null) result.pageToken = pageToken;
+    if (parentValueId != null) result.parentValueId = parentValueId;
+    if (order != null) result.order = order;
+    if (valueIds != null) result.valueIds.addAll(valueIds);
     return result;
   }
 
@@ -2787,6 +2810,12 @@ class ListLabelsRequest extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'query')
     ..a<$core.int>(3, _omitFieldNames ? '' : 'pageSize', $pb.PbFieldType.O3)
     ..aOS(4, _omitFieldNames ? '' : 'pageToken')
+    ..aInt64(5, _omitFieldNames ? '' : 'parentValueId')
+    ..e<LabelOrder>(6, _omitFieldNames ? '' : 'order', $pb.PbFieldType.OE,
+        defaultOrMaker: LabelOrder.LABEL_ORDER_UNSPECIFIED,
+        valueOf: LabelOrder.valueOf,
+        enumValues: LabelOrder.values)
+    ..p<$fixnum.Int64>(7, _omitFieldNames ? '' : 'valueIds', $pb.PbFieldType.K6)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2845,6 +2874,31 @@ class ListLabelsRequest extends $pb.GeneratedMessage {
   $core.bool hasPageToken() => $_has(3);
   @$pb.TagNumber(4)
   void clearPageToken() => $_clearField(4);
+
+  /// 주면 그 라벨의 바로 아래 것만(트리를 한 단계 펼칠 때), 0 = 맨 위 분류만. 안 주면 깊이를 가리지 않는다. query와 함께면 그 안에서만 찾는다
+  /// (이때 query는 이름 · code만 본다 — 상위 이름까지 보면 자식이 모두 걸린다)
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get parentValueId => $_getI64(4);
+  @$pb.TagNumber(5)
+  set parentValueId($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasParentValueId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearParentValueId() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  LabelOrder get order => $_getN(5);
+  @$pb.TagNumber(6)
+  set order(LabelOrder value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasOrder() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearOrder() => $_clearField(6);
+
+  /// 주면 그 번호의 라벨만(번호 → 이름). 숨긴 라벨도 준다 — 옛 기록에 달려 있을 수 있다. 없는 번호는 빠진다(오류 아님).
+  /// 차례는 요청 차례가 아니라 order를 따른다. 다른 조건과 함께면 모두 맞는 것만
+  @$pb.TagNumber(7)
+  $pb.PbList<$fixnum.Int64> get valueIds => $_getList(6);
 }
 
 class ListLabelsResponse extends $pb.GeneratedMessage {
@@ -2928,7 +2982,7 @@ class CreateLabelValueRequest extends $pb.GeneratedMessage {
     $core.String? name,
     $core.String? description,
     $fixnum.Int64? parentValueId,
-    $core.String? code,
+    @$core.Deprecated('This field is deprecated.') $core.String? code,
     $core.String? unit,
   }) {
     final result = create();
@@ -3011,12 +3065,16 @@ class CreateLabelValueRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearParentValueId() => $_clearField(4);
 
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(5)
   $core.String get code => $_getSZ(3);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(5)
   set code($core.String value) => $_setString(3, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(5)
   $core.bool hasCode() => $_has(3);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(5)
   void clearCode() => $_clearField(5);
 
@@ -3231,6 +3289,108 @@ class UpdateLabelValueResponse extends $pb.GeneratedMessage {
   LabelValue ensureValue() => $_ensure(0);
 }
 
+class DeleteLabelValueRequest extends $pb.GeneratedMessage {
+  factory DeleteLabelValueRequest({
+    $fixnum.Int64? valueId,
+  }) {
+    final result = create();
+    if (valueId != null) result.valueId = valueId;
+    return result;
+  }
+
+  DeleteLabelValueRequest._();
+
+  factory DeleteLabelValueRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DeleteLabelValueRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteLabelValueRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.compose.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'valueId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteLabelValueRequest clone() =>
+      DeleteLabelValueRequest()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteLabelValueRequest copyWith(
+          void Function(DeleteLabelValueRequest) updates) =>
+      super.copyWith((message) => updates(message as DeleteLabelValueRequest))
+          as DeleteLabelValueRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DeleteLabelValueRequest create() => DeleteLabelValueRequest._();
+  @$core.override
+  DeleteLabelValueRequest createEmptyInstance() => create();
+  static $pb.PbList<DeleteLabelValueRequest> createRepeated() =>
+      $pb.PbList<DeleteLabelValueRequest>();
+  @$core.pragma('dart2js:noInline')
+  static DeleteLabelValueRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteLabelValueRequest>(create);
+  static DeleteLabelValueRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get valueId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set valueId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasValueId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearValueId() => $_clearField(1);
+}
+
+class DeleteLabelValueResponse extends $pb.GeneratedMessage {
+  factory DeleteLabelValueResponse() => create();
+
+  DeleteLabelValueResponse._();
+
+  factory DeleteLabelValueResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DeleteLabelValueResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteLabelValueResponse',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mediatag.compose.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteLabelValueResponse clone() =>
+      DeleteLabelValueResponse()..mergeFromMessage(this);
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteLabelValueResponse copyWith(
+          void Function(DeleteLabelValueResponse) updates) =>
+      super.copyWith((message) => updates(message as DeleteLabelValueResponse))
+          as DeleteLabelValueResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DeleteLabelValueResponse create() => DeleteLabelValueResponse._();
+  @$core.override
+  DeleteLabelValueResponse createEmptyInstance() => create();
+  static $pb.PbList<DeleteLabelValueResponse> createRepeated() =>
+      $pb.PbList<DeleteLabelValueResponse>();
+  @$core.pragma('dart2js:noInline')
+  static DeleteLabelValueResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteLabelValueResponse>(create);
+  static DeleteLabelValueResponse? _defaultInstance;
+}
+
 class MediaComposeServiceApi {
   final $pb.RpcClient _client;
 
@@ -3311,20 +3471,22 @@ class MediaComposeServiceApi {
           'ReviewClips', request, ReviewClipsResponse());
 }
 
-/// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 지우지 않고 deprecated로 숨긴다.
+/// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 쓰인 라벨은 deprecated로 숨기고, 안 쓰인 것만 지울 수 있다.
 class LabelServiceApi {
   final $pb.RpcClient _client;
 
   LabelServiceApi(this._client);
 
   /// 라벨 전부. 라벨은 한 그루의 트리다: 상위가 없는 것(parent_value_id = 0)이 맨 위 분류(루트)이고 그 아래로 값이 달린다
-  /// (에셋 트리와 같은 모양). 평평한 목록으로 주니 parent_value_id로 엮는다. 수가 적어 페이지를 두지 않는다.
+  /// (에셋 트리와 같은 모양). 평평한 목록으로 주니 parent_value_id로 엮거나,
+  /// 요청 parent_value_id로 한 단계씩 펼친다(0 = 맨 위부터, child_count가 0보다 크면 더 펼칠 수 있음).
   $async.Future<ListLabelsResponse> listLabels(
           $pb.ClientContext? ctx, ListLabelsRequest request) =>
       _client.invoke<ListLabelsResponse>(
           ctx, 'LabelService', 'ListLabels', request, ListLabelsResponse());
 
   /// 라벨을 만든다. name 필수. parent_value_id를 주면 그 아래에, 안 주면 맨 위 분류(루트)로 만든다.
+  /// 같은 부모 아래 같은 이름(대소문자 · 띄어쓰기 무시, 숨긴 것 포함)이 있으면 AlreadyExists.
   $async.Future<CreateLabelValueResponse> createLabelValue(
           $pb.ClientContext? ctx, CreateLabelValueRequest request) =>
       _client.invoke<CreateLabelValueResponse>(ctx, 'LabelService',
@@ -3333,10 +3495,18 @@ class LabelServiceApi {
   /// name·deprecated·description·code·unit만 바꿀 수 있다. 이름을 바꿔도 Clip은 value_id로
   /// 가리키므로 따로 갱신할 게 없다. code는 비어 있을 때만 채울 수 있고(정한 뒤에는 못 바꾼다 — 내보낸 데이터의 열·값 이름이다),
   /// unit은 그 라벨을 쓰는 클립이 있으면 FailedPrecondition(이미 넣은 값의 뜻이 바뀐다).
+  /// name은 만들 때와 같은 겹침 규칙(AlreadyExists).
   $async.Future<UpdateLabelValueResponse> updateLabelValue(
           $pb.ClientContext? ctx, UpdateLabelValueRequest request) =>
       _client.invoke<UpdateLabelValueResponse>(ctx, 'LabelService',
           'UpdateLabelValue', request, UpdateLabelValueResponse());
+
+  /// 라벨을 지운다(되돌릴 수 없음, delete 권한). 코멘트(지운 것 포함) · 클립이 쓰거나 하위 라벨이 있으면 FailedPrecondition —
+  /// 그때는 deprecated로 숨긴다. 없으면 NotFound.
+  $async.Future<DeleteLabelValueResponse> deleteLabelValue(
+          $pb.ClientContext? ctx, DeleteLabelValueRequest request) =>
+      _client.invoke<DeleteLabelValueResponse>(ctx, 'LabelService',
+          'DeleteLabelValue', request, DeleteLabelValueResponse());
 }
 
 const $core.bool _omitFieldNames =

@@ -518,8 +518,7 @@ class CameraRecordingViewModel extends ChangeNotifier {
       await _createScreenCommentUseCase.execute(
         jobId: jobId,
         passId: passId,
-        audioAssetId: audioAssetId,
-        videoAssetId: videoAssetId,
+        sourceAssetIds: [audioAssetId, if (videoAssetId.isNotEmpty) videoAssetId],
         body: commentBody.trim(),
         startedAt: startedAt,
         context: context,

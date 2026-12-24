@@ -110,13 +110,14 @@ abstract final class MediaComposeService {
     mediatagcomposev1compose.ReviewClipsResponse.new,
   );
 }
-/// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 지우지 않고 deprecated로 숨긴다.
+/// 라벨(통제 어휘). 모든 공사가 같이 쓴다. 쓰인 라벨은 deprecated로 숨기고, 안 쓰인 것만 지울 수 있다.
 abstract final class LabelService {
   /// Fully-qualified name of the LabelService service.
   static const name = 'mediatag.compose.v1.LabelService';
 
   /// 라벨 전부. 라벨은 한 그루의 트리다: 상위가 없는 것(parent_value_id = 0)이 맨 위 분류(루트)이고 그 아래로 값이 달린다
-  /// (에셋 트리와 같은 모양). 평평한 목록으로 주니 parent_value_id로 엮는다. 수가 적어 페이지를 두지 않는다.
+  /// (에셋 트리와 같은 모양). 평평한 목록으로 주니 parent_value_id로 엮거나,
+  /// 요청 parent_value_id로 한 단계씩 펼친다(0 = 맨 위부터, child_count가 0보다 크면 더 펼칠 수 있음).
   static const listLabels = connect.Spec(
     '/$name/ListLabels',
     connect.StreamType.unary,
@@ -125,6 +126,7 @@ abstract final class LabelService {
   );
 
   /// 라벨을 만든다. name 필수. parent_value_id를 주면 그 아래에, 안 주면 맨 위 분류(루트)로 만든다.
+  /// 같은 부모 아래 같은 이름(대소문자 · 띄어쓰기 무시, 숨긴 것 포함)이 있으면 AlreadyExists.
   static const createLabelValue = connect.Spec(
     '/$name/CreateLabelValue',
     connect.StreamType.unary,
@@ -135,10 +137,20 @@ abstract final class LabelService {
   /// name·deprecated·description·code·unit만 바꿀 수 있다. 이름을 바꿔도 Clip은 value_id로
   /// 가리키므로 따로 갱신할 게 없다. code는 비어 있을 때만 채울 수 있고(정한 뒤에는 못 바꾼다 — 내보낸 데이터의 열·값 이름이다),
   /// unit은 그 라벨을 쓰는 클립이 있으면 FailedPrecondition(이미 넣은 값의 뜻이 바뀐다).
+  /// name은 만들 때와 같은 겹침 규칙(AlreadyExists).
   static const updateLabelValue = connect.Spec(
     '/$name/UpdateLabelValue',
     connect.StreamType.unary,
     mediatagcomposev1compose.UpdateLabelValueRequest.new,
     mediatagcomposev1compose.UpdateLabelValueResponse.new,
+  );
+
+  /// 라벨을 지운다(되돌릴 수 없음, delete 권한). 코멘트(지운 것 포함) · 클립이 쓰거나 하위 라벨이 있으면 FailedPrecondition —
+  /// 그때는 deprecated로 숨긴다. 없으면 NotFound.
+  static const deleteLabelValue = connect.Spec(
+    '/$name/DeleteLabelValue',
+    connect.StreamType.unary,
+    mediatagcomposev1compose.DeleteLabelValueRequest.new,
+    mediatagcomposev1compose.DeleteLabelValueResponse.new,
   );
 }

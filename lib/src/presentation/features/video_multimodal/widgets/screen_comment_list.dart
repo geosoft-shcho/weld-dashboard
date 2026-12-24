@@ -182,7 +182,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     await context.read<ScreenCommentListViewModel>().createReply(
       parentCommentId: widget.comment.commentId,
       body: composed.body,
-      labelValueId: composed.labelValueId,
+      labelValueIds: composed.labelValueIds,
       authorAccountId: composed.authorAccountId ?? '',
     );
   }
@@ -208,7 +208,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     );
     final canPlay = widget.onPlay != null && hasTargetClip;
     final replies = viewModel.repliesFor(widget.comment.commentId);
-    final commentLabelName = _commentLabelName();
+    final commentLabelName = widget.comment.labelLeafsDisplay;
     final locationParts = _locationParts(widget.comment);
     final tile = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -370,21 +370,17 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
                     ),
                   ),
                 ],
-                if (widget.comment.notes.isNotEmpty) ...[
+                if (widget.comment.body.isNotEmpty && !isDeleted) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    '노트 (${widget.comment.notes.length})',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  const Text(
+                    '본문',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
-                  for (final note in widget.comment.notes)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: _CommentNoteRow(note: note),
-                    ),
+                  Text(
+                    widget.comment.body,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ],
                 const SizedBox(height: 8),
                 const Text(
@@ -451,7 +447,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     ScreenCommentListViewModel viewModel,
     ScreenComment reply,
   ) {
-    final labelName = _replyLabelName(reply);
+    final labelName = reply.labelLeafsDisplay;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -521,25 +517,6 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
     );
   }
 
-  String _commentLabelName() {
-    return _labelNameFor(widget.comment.labelValueId);
-  }
-
-  String _replyLabelName(ScreenComment reply) {
-    return _labelNameFor(reply.labelValueId);
-  }
-
-  String _labelNameFor(String labelValueId) {
-    if (labelValueId.isEmpty) {
-      return '';
-    }
-    final path = labelPathFrom(widget.labelRoots, labelValueId);
-    if (path.isNotEmpty) {
-      return path;
-    }
-    return '#$labelValueId';
-  }
-
   Future<void> _didTapEditReply(ScreenComment reply) async {
     final edited = await showEditScreenCommentDialog(
       _fluentDialogContext(context),
@@ -553,9 +530,10 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       commentId: reply.commentId,
       body: edited.body,
       parentCommentId: widget.comment.commentId,
-      labelValueId: edited.labelValueId,
+      labelValueIds: edited.labelValueIds,
       authorAccountId: edited.authorAccountId,
       isAutoOrigin: reply.isAutoOrigin,
+      isSttInProgress: reply.isSttInProgress,
     );
     if (failure != null && mounted) {
       await showScreenCommentUpdateFailureDialog(
@@ -678,9 +656,7 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
   }
 
   bool _hasRelatedAssets(ScreenComment comment) {
-    return comment.videoAssetId.isNotEmpty ||
-        comment.audioAssetId.isNotEmpty ||
-        comment.subtitleAssetId.isNotEmpty ||
+    return comment.sources.any((source) => source.assetId.isNotEmpty) ||
         comment.contextMediaAssetId.isNotEmpty;
   }
 
@@ -716,120 +692,34 @@ class _ScreenCommentTileState extends State<_ScreenCommentTile> {
       );
     }
 
-    addAsset(
-      assetId: comment.videoAssetId,
-      label: '영상',
-      icon: FluentIcons.video,
-    );
-    addAsset(
-      assetId: comment.audioAssetId,
-      label: '음성',
-      icon: FluentIcons.microphone,
-    );
-    addAsset(
-      assetId: comment.subtitleAssetId,
-      label: '자막',
-      icon: FluentIcons.closed_caption,
-    );
+    for (final source in comment.sources) {
+      switch (source.kind) {
+        case ScreenCommentSourceKind.audio:
+          addAsset(
+            assetId: source.assetId,
+            label: '음성',
+            icon: FluentIcons.microphone,
+          );
+        case ScreenCommentSourceKind.video:
+          addAsset(
+            assetId: source.assetId,
+            label: '영상',
+            icon: FluentIcons.video,
+          );
+        case ScreenCommentSourceKind.stt:
+          addAsset(
+            assetId: source.assetId,
+            label: '자막',
+            icon: FluentIcons.closed_caption,
+          );
+      }
+    }
     addAsset(
       assetId: comment.contextMediaAssetId,
       label: '파일',
       icon: FluentIcons.open_file,
     );
     return buttons;
-  }
-}
-
-class _CommentNoteRow extends StatelessWidget {
-  const _CommentNoteRow({required this.note});
-
-  final ScreenCommentNote note;
-
-  @override
-  Widget build(BuildContext context) {
-    final source = note.source.trim().toLowerCase();
-    final isStt = source == 'stt';
-    final badgeLabel = switch (source) {
-      'stt' => 'STT',
-      'typed' => '작성',
-      _ => note.source.isEmpty ? '노트' : note.source,
-    };
-    final badgeColor = isStt ? AppTheme.ACCENT_STEEL : AppTheme.STATUS_OK;
-    final timeRange = _formatNoteRange(note.tMs, note.endMs);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppTheme.SURFACE,
-        border: Border.all(color: const Color(0xFF3E424A)),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: badgeColor.withValues(alpha: 0.16),
-                border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                child: Text(
-                  badgeLabel,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: badgeColor,
-                  ),
-                ),
-              ),
-            ),
-            if (timeRange.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Text(
-                timeRange,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  color: AppTheme.INK.withValues(alpha: 0.65),
-                ),
-              ),
-            ],
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                note.text,
-                style: const TextStyle(fontSize: 11.5, color: AppTheme.INK),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatNoteRange(int? startMs, int? endMs) {
-    if (startMs == null) {
-      return '';
-    }
-    final start = _formatMs(startMs);
-    if (endMs == null || endMs <= startMs) {
-      return start;
-    }
-    return '$start ~ ${_formatMs(endMs)}';
-  }
-
-  String _formatMs(int ms) {
-    final totalSeconds = (ms < 0 ? 0 : ms) ~/ 1000;
-    final hours = totalSeconds ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    final seconds = totalSeconds % 60;
-    final mm = minutes.toString().padLeft(2, '0');
-    final ss = seconds.toString().padLeft(2, '0');
-    if (hours > 0) {
-      return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
-    }
-    return '$mm:$ss';
   }
 }
 
@@ -864,8 +754,6 @@ Color _statusColor(String label) {
     case '취소':
       return AppTheme.STATUS_ERROR;
     case '없음':
-      return AppTheme.STATUS_OFF;
-    case '맡기지 못함':
       return AppTheme.STATUS_OFF;
     default:
       return AppTheme.STATUS_OFF;

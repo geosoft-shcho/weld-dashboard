@@ -2832,7 +2832,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   Future<String?> didSubmitCitationComment({
     required AskCitation citation,
     required String comment,
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) async {
     final text = comment.trim();
@@ -2866,7 +2866,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
           body: citationBody,
           startedAt: DateTime.now(),
           targets: targets,
-          labelValueId: labelValueId,
+          labelValueIds: labelValueIds,
         );
         if (_isClosed) {
           return null;
@@ -4673,7 +4673,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
   Future<void> didConfirmRelationComment({
     required RelationCommentDraft draft,
     required String body,
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) async {
     final trimmedBody = body.trim();
@@ -4691,7 +4691,7 @@ class VideoMultimodalViewModel extends ChangeNotifier {
         ],
         body: trimmedBody,
         startedAt: DateTime.now(),
-        labelValueId: labelValueId,
+        labelValueIds: labelValueIds,
         authorAccountId: authorAccountId,
       );
       _boardComments = [

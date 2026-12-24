@@ -122,6 +122,8 @@ abstract class LabelServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $6.CreateLabelValueRequest request);
   $async.Future<$6.UpdateLabelValueResponse> updateLabelValue(
       $pb.ServerContext ctx, $6.UpdateLabelValueRequest request);
+  $async.Future<$6.DeleteLabelValueResponse> deleteLabelValue(
+      $pb.ServerContext ctx, $6.DeleteLabelValueRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -131,6 +133,8 @@ abstract class LabelServiceBase extends $pb.GeneratedService {
         return $6.CreateLabelValueRequest();
       case 'UpdateLabelValue':
         return $6.UpdateLabelValueRequest();
+      case 'DeleteLabelValue':
+        return $6.DeleteLabelValueRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -145,6 +149,8 @@ abstract class LabelServiceBase extends $pb.GeneratedService {
         return createLabelValue(ctx, request as $6.CreateLabelValueRequest);
       case 'UpdateLabelValue':
         return updateLabelValue(ctx, request as $6.UpdateLabelValueRequest);
+      case 'DeleteLabelValue':
+        return deleteLabelValue(ctx, request as $6.DeleteLabelValueRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

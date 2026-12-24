@@ -9,10 +9,10 @@ class UpdateScreenCommentUseCase {
 
   Future<ScreenComment> execute({
     required String commentId,
+    String? title,
     String? body,
-    List<ScreenCommentNote>? notes,
     List<ScreenCommentTarget>? targets,
-    String? labelValueId,
+    List<String>? labelValueIds,
     List<Map<String, Object?>>? context,
     String? authorAccountId,
     bool isAutoOrigin = false,
@@ -21,7 +21,7 @@ class UpdateScreenCommentUseCase {
     if (commentId.isEmpty) {
       throw const AssetUploadException('코멘트를 찾지 못했습니다.');
     }
-    if (isAutoOrigin && (body != null || notes != null)) {
+    if (isAutoOrigin && (body != null || title != null)) {
       throw const AssetUploadException(
         'AI가 만든 코멘트의 글은 고칠 수 없습니다. 답글로 남겨 주세요.',
       );
@@ -32,21 +32,15 @@ class UpdateScreenCommentUseCase {
     if (targets != null && targets.isEmpty) {
       throw const AssetUploadException('대상은 비울 수 없습니다.');
     }
-    final mask = [
-      for (final path in updateMask) path == 'body' ? 'notes' : path,
-    ];
-    final resolvedNotes =
-        notes ??
-        (body == null ? null : [ScreenCommentNote(text: body.trim())]);
     return _repository.updateScreenComment(
       commentId: commentId,
+      title: title,
       body: body,
-      notes: resolvedNotes,
       targets: targets,
-      labelValueId: labelValueId,
+      labelValueIds: labelValueIds,
       context: context,
       authorAccountId: authorAccountId,
-      updateMask: mask,
+      updateMask: updateMask,
     );
   }
 }

@@ -330,7 +330,7 @@ class ScreenCommentListViewModel extends ChangeNotifier {
   Future<void> createReply({
     required String parentCommentId,
     required String body,
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) async {
     final trimmed = body.trim();
@@ -346,7 +346,7 @@ class ScreenCommentListViewModel extends ChangeNotifier {
       await _createScreenCommentUseCase.execute(
         body: trimmed,
         parentCommentId: parentCommentId,
-        labelValueId: labelValueId,
+        labelValueIds: labelValueIds,
         authorAccountId: authorAccountId,
       );
       failureByCommentId.remove(parentCommentId);
@@ -373,13 +373,15 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     if (_isClosed || isBusy(commentId)) {
       return null;
     }
+    final index = comments.indexWhere((c) => c.commentId == commentId);
+    final current = index >= 0 ? comments[index].labelValueIds : <String>[];
     busyCommentId = commentId;
     notifyListeners();
     try {
       final updated = await _updateScreenCommentUseCase.execute(
         commentId: commentId,
-        labelValueId: labelValueId,
-        updateMask: const ['label_value_id'],
+        labelValueIds: replacePrimaryLabelValueId(current, labelValueId),
+        updateMask: const ['label_value_ids'],
       );
       failureByCommentId.remove(commentId);
       final index = comments.indexWhere((c) => c.commentId == commentId);
@@ -415,9 +417,10 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     required String commentId,
     required String body,
     String parentCommentId = '',
-    String? labelValueId,
+    List<String>? labelValueIds,
     String? authorAccountId,
     bool isAutoOrigin = false,
+    bool isSttInProgress = false,
   }) async {
     if (_isClosed || isBusy(commentId)) {
       return null;
@@ -425,15 +428,16 @@ class ScreenCommentListViewModel extends ChangeNotifier {
     busyCommentId = commentId;
     notifyListeners();
     try {
+      final isBodyLocked = isAutoOrigin || isSttInProgress;
       final mask = <String>[
-        if (!isAutoOrigin) 'notes',
-        if (labelValueId != null) 'label_value_id',
+        if (!isBodyLocked) 'body',
+        if (labelValueIds != null) 'label_value_ids',
         if (authorAccountId != null) 'author_account_id',
       ];
       final updated = await _updateScreenCommentUseCase.execute(
         commentId: commentId,
-        body: isAutoOrigin ? null : body,
-        labelValueId: labelValueId,
+        body: isBodyLocked ? null : body,
+        labelValueIds: labelValueIds,
         authorAccountId: authorAccountId,
         isAutoOrigin: isAutoOrigin,
         updateMask: mask,

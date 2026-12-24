@@ -925,7 +925,7 @@ class _MultimodalTimelineBoardState extends State<MultimodalTimelineBoard> {
     await viewModel.didConfirmRelationComment(
       draft: draft,
       body: composed.body,
-      labelValueId: composed.labelValueId,
+      labelValueIds: composed.labelValueIds,
       authorAccountId: composed.authorAccountId ?? '',
     );
     await _showCreatedClipNotice();

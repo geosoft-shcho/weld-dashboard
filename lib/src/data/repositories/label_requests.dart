@@ -9,8 +9,12 @@ compose_pb.ListLabelsRequest buildListLabelsRequest({
   String query = '',
   int pageSize = 0,
   String pageToken = '',
+  compose_pb.LabelOrder? order,
 }) {
   final request = compose_pb.ListLabelsRequest();
+  if (order != null) {
+    request.order = order;
+  }
   if (includeDeprecated) {
     request.includeDeprecated = true;
   }

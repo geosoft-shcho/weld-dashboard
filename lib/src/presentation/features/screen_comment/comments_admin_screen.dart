@@ -448,25 +448,17 @@ class _AllCommentsTableBodyState extends State<_AllCommentsTableBody> {
 }
 
 Widget _labelPathCell(ScreenComment comment) {
-  final full = comment.labelPathDisplay;
-  if (full.isNotEmpty) {
-    return Tooltip(
-      message: full,
-      child: Text(
-        full,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 13),
-      ),
-    );
+  final leafs = comment.labelLeafsDisplay;
+  if (leafs.isEmpty) {
+    return const Text('—', style: TextStyle(fontSize: 13));
   }
-  if (comment.labelValueId.isNotEmpty) {
-    return Text(
-      '#${comment.labelValueId}',
+  return Tooltip(
+    message: comment.labelPathsDisplay,
+    child: Text(
+      leafs,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(fontSize: 13),
-    );
-  }
-  return const Text('—', style: TextStyle(fontSize: 13));
+    ),
+  );
 }

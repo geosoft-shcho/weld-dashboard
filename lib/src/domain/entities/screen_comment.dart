@@ -1,8 +1,6 @@
 enum ScreenCommentSttKind {
-  /// 글만 등 — STT를 걸지 않음.
+  /// 글만 · 소리 없는 영상 등 — STT 줄이 없음.
   notRun,
-  /// 음성은 있으나 STT run을 맡기지 못함.
-  missing,
   queued,
   running,
   succeeded,
@@ -139,18 +137,44 @@ double? _locatorNumber(Object? value) {
   return null;
 }
 
-class ScreenCommentNote {
-  const ScreenCommentNote({
-    required this.text,
-    this.tMs,
-    this.endMs,
-    this.source = 'typed',
+/// 코멘트에 달린 라벨 하나. path는 맨 위 분류부터 이 라벨 이름까지.
+class ScreenCommentLabel {
+  const ScreenCommentLabel({
+    required this.labelValueId,
+    this.path = const [],
   });
 
-  final int? tMs;
-  final int? endMs;
-  final String text;
-  final String source;
+  final String labelValueId;
+  final List<String> path;
+
+  String get pathDisplay => path.join(' > ');
+
+  String get leafName => path.isEmpty ? '' : path.last;
+}
+
+enum ScreenCommentSourceKind {
+  audio,
+  video,
+  stt,
+}
+
+/// 코멘트 원본 하나(음성 · 영상 · STT). STT면 assetId는 자막 파일(끝나기 전이면 '').
+class ScreenCommentSource {
+  const ScreenCommentSource({
+    required this.kind,
+    this.assetId = '',
+    this.fromAssetId = '',
+    this.runId = '',
+    this.sttKind = ScreenCommentSttKind.notRun,
+    this.errorMessage = '',
+  });
+
+  final ScreenCommentSourceKind kind;
+  final String assetId;
+  final String fromAssetId;
+  final String runId;
+  final ScreenCommentSttKind sttKind;
+  final String errorMessage;
 }
 
 class ScreenCommentPlacement {
@@ -183,9 +207,8 @@ class ScreenComment {
     this.sttMessage = '',
     this.playClipId = '',
     this.playheadNs,
-    this.audioAssetId = '',
-    this.videoAssetId = '',
-    this.subtitleAssetId = '',
+    this.title = '',
+    this.sources = const [],
     this.createdByDisplayName = '',
     this.updatedByDisplayName = '',
     this.createdByAccountId = 0,
@@ -204,14 +227,12 @@ class ScreenComment {
     this.startedAt,
     this.createdAt,
     this.updatedAt,
-    this.notes = const [],
     this.targets = const [],
     this.placements = const [],
     this.parentCommentId = '',
     this.replyCount = 0,
     this.deletedAt,
-    this.labelValueId = '',
-    this.labelPath = const [],
+    this.labels = const [],
   });
 
   final String commentId;
@@ -222,9 +243,10 @@ class ScreenComment {
   final String sttMessage;
   final String playClipId;
   final int? playheadNs;
-  final String audioAssetId;
-  final String videoAssetId;
-  final String subtitleAssetId;
+  /// 제목(선택). 없으면 ''.
+  final String title;
+  /// 응답 전용. 음성 · 영상 · STT 원본, 서버 순서(STT는 받아쓴 파일 바로 다음).
+  final List<ScreenCommentSource> sources;
   final String createdByDisplayName;
   final String updatedByDisplayName;
   final int createdByAccountId;
@@ -248,33 +270,73 @@ class ScreenComment {
   final DateTime? startedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
-  final List<ScreenCommentNote> notes;
   final List<ScreenCommentTarget> targets;
   final List<ScreenCommentPlacement> placements;
   final String parentCommentId;
   final int replyCount;
   final DateTime? deletedAt;
-  final String labelValueId;
-  /// 응답 전용. labelValueId 라벨 이름을 맨 위부터. 없으면 빈 목록.
-  final List<String> labelPath;
+  /// 응답 전용. 달린 라벨 전부, 단 순서.
+  final List<ScreenCommentLabel> labels;
 
   bool get isDeleted => deletedAt != null;
 
-  /// `labelPath`를 ` > `로 이은 표시 문자열. 비면 ''.
-  String get labelPathDisplay {
-    if (labelPath.isEmpty) {
-      return '';
+  List<String> get labelValueIds => [
+    for (final label in labels) label.labelValueId,
+  ];
+
+  /// 첫 라벨 번호. 라벨 하나 고르기 UI의 값. 없으면 ''.
+  String get primaryLabelValueId =>
+      labels.isEmpty ? '' : labels.first.labelValueId;
+
+  /// 첫 라벨 경로를 ` > `로 이은 표시 문자열. 비면 ''.
+  String get labelPathDisplay =>
+      labels.isEmpty ? '' : labels.first.pathDisplay;
+
+  /// 표 좁은 칸용. 첫 라벨 이름. 없으면 ''.
+  String get labelPathLeaf => labels.isEmpty ? '' : labels.first.leafName;
+
+  /// 라벨 칩용. 라벨마다 이름(경로가 비면 '#번호').
+  List<String> get labelLeafs => [
+    for (final label in labels)
+      label.leafName.isNotEmpty ? label.leafName : '#${label.labelValueId}',
+  ];
+
+  /// 라벨 칸 문자열. 라벨마다 이름을 ` · `로 잇는다. 없으면 ''.
+  String get labelLeafsDisplay => labelLeafs.join(' · ');
+
+  /// 라벨 칸 툴팁. 라벨마다 전체 경로를 줄바꿈으로 잇는다. 없으면 ''.
+  String get labelPathsDisplay => [
+    for (final label in labels)
+      label.path.isEmpty ? '#${label.labelValueId}' : label.pathDisplay,
+  ].join('\n');
+
+  List<String> labelValueIdsWithPrimary(String valueId) =>
+      replacePrimaryLabelValueId(labelValueIds, valueId);
+
+  String get audioAssetId => _firstSourceAssetId(ScreenCommentSourceKind.audio);
+
+  String get videoAssetId => _firstSourceAssetId(ScreenCommentSourceKind.video);
+
+  /// 끝난 STT의 자막 파일. 없으면 ''.
+  String get subtitleAssetId =>
+      _firstSourceAssetId(ScreenCommentSourceKind.stt);
+
+  String _firstSourceAssetId(ScreenCommentSourceKind kind) {
+    for (final source in sources) {
+      if (source.kind == kind && source.assetId.isNotEmpty) {
+        return source.assetId;
+      }
     }
-    return labelPath.join(' > ');
+    return '';
   }
 
-  /// 표 좁은 칸용. path 마지막 구간. 없으면 ''.
-  String get labelPathLeaf {
-    if (labelPath.isEmpty) {
-      return '';
-    }
-    return labelPath.last;
-  }
+  /// STT가 기다리거나 도는 중이면 true — 그동안 본문을 저장하면 붙던 글이 지워질 수 있다.
+  bool get isSttInProgress => sources.any(
+    (source) =>
+        source.kind == ScreenCommentSourceKind.stt &&
+        (source.sttKind == ScreenCommentSttKind.queued ||
+            source.sttKind == ScreenCommentSttKind.running),
+  );
 
   bool get canPlay => playClipId.isNotEmpty || videoAssetId.isNotEmpty;
 
@@ -324,43 +386,29 @@ class ScreenComment {
     }
   }
 
-  /// 표시용 본문. soft-delete면 고정 문구, 그 외 typed 노트 → body →
-  /// 다른 source 노트(auto·stt) 첫 문장 → 라벨 마지막 구간 → '코멘트 없음'.
+  /// 표시용 본문. 삭제 → body → 첫 라벨 이름 → '코멘트 없음'.
   String get displayBody {
     if (isDeleted) {
       return '삭제된 코멘트';
     }
-    final typed = notes
-        .where((note) => note.source == 'typed' && note.text.trim().isNotEmpty)
-        .map((note) => note.text.trim())
-        .join('\n');
-    if (typed.isNotEmpty) {
-      return typed;
-    }
     if (body.trim().isNotEmpty) {
       return body.trim();
-    }
-    for (final note in notes) {
-      if (note.text.trim().isNotEmpty) {
-        return note.text.trim();
-      }
     }
     return labelPathLeaf.isNotEmpty ? labelPathLeaf : '코멘트 없음';
   }
 
-  /// 목록 헤더 한 줄용. 삭제 → 라벨 경로 → 사람이 쓴 본문 첫 줄 →
-  /// '코멘트 #id'. auto·stt 노트 문장은 쓰지 않는다.
+  /// 목록 헤더 한 줄용. 삭제 → 제목 → 첫 라벨 경로 → 본문 첫 줄 → '코멘트 #id'.
   String get displayTitle {
     if (isDeleted) {
       return '삭제된 코멘트';
     }
+    if (title.trim().isNotEmpty) {
+      return title.trim();
+    }
     if (labelPathDisplay.isNotEmpty) {
       return labelPathDisplay;
     }
-    final typed = notes
-        .where((note) => note.source == 'typed' && note.text.trim().isNotEmpty)
-        .map((note) => note.text.trim());
-    final written = typed.isNotEmpty ? typed.first : body.trim();
+    final written = body.trim();
     if (written.isNotEmpty) {
       return written.split('\n').first.trim();
     }
@@ -376,12 +424,25 @@ class ScreenComment {
   }
 }
 
+/// 첫 라벨만 [valueId]로 바꾸고 나머지는 순서대로 남긴다. [valueId]가 비면 첫 라벨만 뺀다.
+/// UpdateComment의 label_value_ids는 통째로 바뀌므로 라벨 하나 고르기 UI도 이것으로 보낸다.
+List<String> replacePrimaryLabelValueId(
+  List<String> labelValueIds,
+  String valueId,
+) {
+  final next = <String>[];
+  for (final id in [if (valueId.isNotEmpty) valueId, ...labelValueIds.skip(1)]) {
+    if (id.isNotEmpty && !next.contains(id)) {
+      next.add(id);
+    }
+  }
+  return next;
+}
+
 String screenCommentSttLabel(ScreenCommentSttKind kind) {
   switch (kind) {
     case ScreenCommentSttKind.notRun:
       return '없음';
-    case ScreenCommentSttKind.missing:
-      return '맡기지 못함';
     case ScreenCommentSttKind.queued:
     case ScreenCommentSttKind.running:
       return '처리 중';

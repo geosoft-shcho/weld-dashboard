@@ -1,6 +1,19 @@
 import 'dart:typed_data';
 
+import 'package:connectrpc/connect.dart' as connect;
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/comment/v1/comment.connect.client.dart';
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/comment/v1/comment.pb.dart'
+    as comment_pb;
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/comment/v1/comment.pbenum.dart'
+    as comment_enum;
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/run/v1/run.pb.dart'
+    as run_pb;
+import 'package:weld_dashboard/src/data/datasources/generated/mediatag/run/v1/run.pbenum.dart'
+    as run_enum;
+import 'package:weld_dashboard/src/data/datasources/remote/media_tag_data_source.dart';
+import 'package:weld_dashboard/src/data/repositories/remote_asset_upload_repository.dart';
 import 'package:weld_dashboard/src/domain/entities/asset_upload.dart';
 import 'package:weld_dashboard/src/domain/entities/camera_recording.dart';
 import 'package:weld_dashboard/src/domain/entities/job_timeline.dart';
@@ -80,7 +93,7 @@ void main() {
       upload,
     ).execute(body: '글만', startedAt: DateTime.utc(2026, 11, 27));
     expect(created.commentId, '1');
-    expect(upload.createdAudioAssetId, '');
+    expect(upload.createdSourceAssetIds, isEmpty);
     expect(upload.createdBody, '글만');
     expect(upload.createdContext, isEmpty);
   });
@@ -191,7 +204,7 @@ void main() {
     final upload = _CommentUpload();
     await CreateScreenCommentUseCase(upload).execute(
       body: '가리킴',
-      labelValueId: '9',
+      labelValueIds: const ['9'],
       targets: const [
         ScreenCommentTarget(
           kind: ScreenCommentTargetKind.commentId,
@@ -206,7 +219,7 @@ void main() {
     );
     expect(upload.createdTargets.single.commentId, '77');
     expect(upload.createdTargets.single.jobId, isEmpty);
-    expect(upload.createdLabelValueId, '9');
+    expect(upload.createdLabelValueIds, ['9']);
     expect(upload.createdParentCommentId, isEmpty);
   });
 
@@ -238,7 +251,6 @@ void main() {
 
   test('screen comment stt labels', () {
     expect(screenCommentSttLabel(ScreenCommentSttKind.notRun), '없음');
-    expect(screenCommentSttLabel(ScreenCommentSttKind.missing), '맡기지 못함');
     expect(screenCommentSttLabel(ScreenCommentSttKind.queued), '처리 중');
     expect(screenCommentSttLabel(ScreenCommentSttKind.failed), '실패');
     expect(screenCommentSttLabel(ScreenCommentSttKind.succeeded), '완료');
@@ -298,8 +310,12 @@ void main() {
       commentId: '1',
       body: '',
       sttLabel: '없음',
-      labelValueId: '197',
-      labelPath: ['상황', '이상 유형', '특이사항 없음'],
+      labels: [
+        ScreenCommentLabel(
+          labelValueId: '197',
+          path: ['상황', '이상 유형', '특이사항 없음'],
+        ),
+      ],
     );
     expect(comment.labelPathDisplay, '상황 > 이상 유형 > 특이사항 없음');
     expect(comment.labelPathLeaf, '특이사항 없음');
@@ -308,83 +324,73 @@ void main() {
     expect(empty.labelPathLeaf, '');
   });
 
-  test(
-    'displayBody falls back to auto note, then label leaf, when body is empty',
-    () {
-      const autoNote = ScreenComment(
-        commentId: '318',
-        body: '',
-        sttLabel: '없음',
-        notes: [ScreenCommentNote(text: ' 아크 안정 ', source: 'auto')],
-        labelPath: ['상황', '이상 유형', '특이사항 없음'],
-      );
-      expect(autoNote.displayBody, '아크 안정');
-      const withBody = ScreenComment(
-        commentId: '1',
-        body: '본문',
-        sttLabel: '없음',
-        notes: [ScreenCommentNote(text: '자동', source: 'auto')],
-      );
-      expect(withBody.displayBody, '본문');
-      const labelOnly = ScreenComment(
-        commentId: '2',
-        body: '',
-        sttLabel: '없음',
-        labelPath: ['상황', '특이사항 없음'],
-      );
-      expect(labelOnly.displayBody, '특이사항 없음');
-      const empty = ScreenComment(commentId: '3', body: '', sttLabel: '없음');
-      expect(empty.displayBody, '코멘트 없음');
-    },
-  );
-
-  test('displayTitle prefers label path, then written first line, then id', () {
-    const autoWithLabel = ScreenComment(
-      commentId: '318',
-      body: '',
-      sttLabel: '없음',
-      notes: [ScreenCommentNote(text: '용접 아크가 안정적', source: 'auto')],
-      labelPath: ['상황', '이상 유형', '특이사항 없음'],
-    );
-    expect(autoWithLabel.displayTitle, '상황 > 이상 유형 > 특이사항 없음');
-    const withBody = ScreenComment(
-      commentId: '1',
-      body: '첫 줄\n둘째 줄',
-      sttLabel: '없음',
-    );
-    expect(withBody.displayTitle, '첫 줄');
-    const bodyWithLabel = ScreenComment(
-      commentId: '4',
-      body: '사람 본문',
-      sttLabel: '없음',
-      labelPath: ['상황', '특이사항 없음'],
-    );
-    expect(bodyWithLabel.displayTitle, '상황 > 특이사항 없음');
-    const typedLines = ScreenComment(
+  test('displayBody falls back to label leaf when body is empty', () {
+    const withBody = ScreenComment(commentId: '1', body: '본문', sttLabel: '없음');
+    expect(withBody.displayBody, '본문');
+    const labelOnly = ScreenComment(
       commentId: '2',
       body: '',
       sttLabel: '없음',
-      notes: [
-        ScreenCommentNote(text: '타이핑 첫 줄\n다음'),
-        ScreenCommentNote(text: '두번째'),
+      labels: [
+        ScreenCommentLabel(labelValueId: '5', path: ['상황', '특이사항 없음']),
       ],
     );
-    expect(typedLines.displayTitle, '타이핑 첫 줄');
-    const autoOnly = ScreenComment(
-      commentId: '7',
-      body: '',
-      sttLabel: '없음',
-      notes: [ScreenCommentNote(text: '긴 노트', source: 'auto')],
-    );
-    expect(autoOnly.displayTitle, '코멘트 #7');
-    final deleted = ScreenComment(
-      commentId: '8',
-      body: '본문',
-      sttLabel: '없음',
-      deletedAt: DateTime(2026),
-    );
-    expect(deleted.displayTitle, '삭제된 코멘트');
+    expect(labelOnly.displayBody, '특이사항 없음');
+    const empty = ScreenComment(commentId: '3', body: '', sttLabel: '없음');
+    expect(empty.displayBody, '코멘트 없음');
   });
+
+  test(
+    'displayTitle prefers title, then label path, then first line, then id',
+    () {
+      const titled = ScreenComment(
+        commentId: '9',
+        title: '제목',
+        body: '본문',
+        sttLabel: '없음',
+        labels: [
+          ScreenCommentLabel(labelValueId: '5', path: ['상황', '특이사항 없음']),
+        ],
+      );
+      expect(titled.displayTitle, '제목');
+      const autoWithLabel = ScreenComment(
+        commentId: '318',
+        body: '용접 아크가 안정적',
+        sttLabel: '없음',
+        labels: [
+          ScreenCommentLabel(
+            labelValueId: '528',
+            path: ['상황', '이상 유형', '특이사항 없음'],
+          ),
+        ],
+      );
+      expect(autoWithLabel.displayTitle, '상황 > 이상 유형 > 특이사항 없음');
+      const withBody = ScreenComment(
+        commentId: '1',
+        body: '첫 줄\n둘째 줄',
+        sttLabel: '없음',
+      );
+      expect(withBody.displayTitle, '첫 줄');
+      const bodyWithLabel = ScreenComment(
+        commentId: '4',
+        body: '사람 본문',
+        sttLabel: '없음',
+        labels: [
+          ScreenCommentLabel(labelValueId: '5', path: ['상황', '특이사항 없음']),
+        ],
+      );
+      expect(bodyWithLabel.displayTitle, '상황 > 특이사항 없음');
+      const empty = ScreenComment(commentId: '7', body: '', sttLabel: '없음');
+      expect(empty.displayTitle, '코멘트 #7');
+      final deleted = ScreenComment(
+        commentId: '8',
+        body: '본문',
+        sttLabel: '없음',
+        deletedAt: DateTime(2026),
+      );
+      expect(deleted.displayTitle, '삭제된 코멘트');
+    },
+  );
 
   test('comment playback reads the selected clip and its time', () {
     final playback = screenCommentPlayback([
@@ -480,8 +486,12 @@ void main() {
         body: '',
         sttLabel: '없음',
         origin: ScreenCommentOrigin.auto,
-        labelValueId: '528',
-        labelPath: ['상황', '이상 유형', '특이사항 없음'],
+        labels: [
+          ScreenCommentLabel(
+            labelValueId: '528',
+            path: ['상황', '이상 유형', '특이사항 없음'],
+          ),
+        ],
         placements: [
           ScreenCommentPlacement(
             clipId: '19290',
@@ -1463,6 +1473,126 @@ void main() {
     },
   );
 
+  test('GetComment maps body, title, labels, and sources', () async {
+    final repository = RemoteAssetUploadRepository(
+      _CommentDataSource(
+        comment_pb.Comment(
+          commentId: Int64(5),
+          body: '첫 줄\n둘째 줄',
+          title: '제목',
+          labels: [
+            comment_pb.CommentLabel(
+              labelValueId: Int64(11),
+              path: ['상황', '정상'],
+            ),
+            comment_pb.CommentLabel(
+              labelValueId: Int64(12),
+              path: ['공정', '용접'],
+            ),
+          ],
+          sources: [
+            comment_pb.CommentSource(
+              kind: comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_VIDEO,
+              assetId: Int64(21),
+            ),
+            comment_pb.CommentSource(
+              kind: comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_STT,
+              assetId: Int64(31),
+              fromAssetId: Int64(21),
+              run: run_pb.Run(
+                runId: Int64(41),
+                status: run_enum.RunStatus.RUN_STATUS_SUCCEEDED,
+              ),
+            ),
+            comment_pb.CommentSource(
+              kind: comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_AUDIO,
+              assetId: Int64(22),
+            ),
+            comment_pb.CommentSource(
+              kind: comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_STT,
+              fromAssetId: Int64(22),
+              run: run_pb.Run(
+                runId: Int64(42),
+                status: run_enum.RunStatus.RUN_STATUS_RUNNING,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final comment = (await repository.getScreenComment(commentId: '5'))!;
+
+    expect(comment.body, '첫 줄\n둘째 줄');
+    expect(comment.title, '제목');
+    expect(comment.displayTitle, '제목');
+    expect(comment.labelValueIds, ['11', '12']);
+    expect(comment.labelLeafsDisplay, '정상 · 용접');
+    expect(comment.sources.map((source) => source.kind), [
+      ScreenCommentSourceKind.video,
+      ScreenCommentSourceKind.stt,
+      ScreenCommentSourceKind.audio,
+      ScreenCommentSourceKind.stt,
+    ]);
+    expect(comment.sttLabel, '처리 중');
+    expect(comment.isSttInProgress, isTrue);
+    expect(comment.videoAssetId, '21');
+    expect(comment.audioAssetId, '22');
+    expect(comment.subtitleAssetId, '31');
+  });
+
+  test('replacePrimaryLabelValueId swaps the first label and keeps others', () {
+    expect(replacePrimaryLabelValueId(const [], 'x'), ['x']);
+    expect(replacePrimaryLabelValueId(const ['a', 'b'], 'x'), ['x', 'b']);
+    expect(replacePrimaryLabelValueId(const ['a', 'b'], ''), ['b']);
+    expect(replacePrimaryLabelValueId(const ['a', 'b'], 'b'), ['b']);
+  });
+  test('create allows video-only source and rejects reply title', () async {
+    final upload = _CommentUpload();
+    await CreateScreenCommentUseCase(upload).execute(
+      jobId: '10',
+      sourceAssetIds: const ['55'],
+      startedAt: DateTime.utc(2026, 12, 24),
+      context: const [
+        {'screen': 'multimodal'},
+      ],
+    );
+    expect(upload.createdSourceAssetIds, ['55']);
+
+    expect(
+      () => CreateScreenCommentUseCase(
+        upload,
+      ).execute(parentCommentId: '1', title: '제목', body: '답글'),
+      throwsA(isA<AssetUploadException>()),
+    );
+  });
+
+  test('update passes body mask unchanged', () async {
+    final upload = _CommentUpload();
+    await UpdateScreenCommentUseCase(
+      upload,
+    ).execute(commentId: '1', body: '고친 글', updateMask: const ['body']);
+    expect(upload.updatedMask, ['body']);
+  });
+
+  test('updateBody omits body from mask while STT is running', () async {
+    final upload = _CommentUpload();
+    final viewModel = ScreenCommentListViewModel(
+      listScreenCommentsUseCase: ListScreenCommentsUseCase(upload),
+      createScreenCommentUseCase: CreateScreenCommentUseCase(upload),
+      updateScreenCommentUseCase: UpdateScreenCommentUseCase(upload),
+      deleteScreenCommentUseCase: DeleteScreenCommentUseCase(upload),
+      args: const ScreenCommentListArgs(jobId: '128'),
+    );
+    await viewModel.updateBody(
+      commentId: '1',
+      body: '받아쓰는 중',
+      labelValueIds: const ['9', '10'],
+      isSttInProgress: true,
+    );
+    expect(upload.updatedMask, ['label_value_ids']);
+  });
+
   test('AppRouteState parses and serializes /comments/:commentId', () {
     final list = AppRouteState.tryParse(Uri.parse('/comments'));
     expect(list?.pane, AppPane.comments);
@@ -1637,16 +1767,17 @@ class _CommentUpload implements AssetUploadRepository {
   int getCommentCount = 0;
   List<Map<String, Object?>> createdContext = const [];
   List<ScreenCommentTarget> createdTargets = const [];
-  String createdAudioAssetId = '';
-  String createdVideoAssetId = '';
+  List<String> createdSourceAssetIds = const [];
+  String createdTitle = '';
   String createdBody = '';
   String createdJobId = '';
   String createdParentCommentId = '';
   String createdPassId = '';
-  String createdLabelValueId = '';
+  List<String> createdLabelValueIds = const [];
   DateTime? createdStartedAt;
   String updatedCommentId = '';
   String updatedBody = '';
+  List<String> updatedMask = const [];
   String deletedCommentId = '';
   int deleteCount = 0;
   List<ScreenComment> stored = const [
@@ -1657,27 +1788,26 @@ class _CommentUpload implements AssetUploadRepository {
   Future<ScreenComment> createScreenComment({
     String jobId = '',
     String passId = '',
-    String audioAssetId = '',
-    String videoAssetId = '',
+    List<String> sourceAssetIds = const [],
+    String title = '',
     String body = '',
     DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
-    List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) async {
     createCount += 1;
-    createdAudioAssetId = audioAssetId;
-    createdVideoAssetId = videoAssetId;
+    createdSourceAssetIds = sourceAssetIds;
+    createdTitle = title;
     createdBody = body;
     createdJobId = jobId;
     createdParentCommentId = parentCommentId;
     createdPassId = passId;
     createdContext = context;
     createdTargets = targets;
-    createdLabelValueId = labelValueId;
+    createdLabelValueIds = labelValueIds;
     createdStartedAt = startedAt;
     return ScreenComment(
       commentId: '1',
@@ -1685,7 +1815,9 @@ class _CommentUpload implements AssetUploadRepository {
       sttLabel: '처리 중',
       targets: targets,
       startedAt: startedAt,
-      labelValueId: labelValueId,
+      labels: [
+        for (final id in labelValueIds) ScreenCommentLabel(labelValueId: id),
+      ],
     );
   }
 
@@ -1777,15 +1909,16 @@ class _CommentUpload implements AssetUploadRepository {
   @override
   Future<ScreenComment> updateScreenComment({
     required String commentId,
+    String? title,
     String? body,
-    List<ScreenCommentNote>? notes,
     List<ScreenCommentTarget>? targets,
-    String? labelValueId,
+    List<String>? labelValueIds,
     List<Map<String, Object?>>? context,
     String? authorAccountId,
     List<String> updateMask = const [],
   }) async {
     updatedCommentId = commentId;
+    updatedMask = updateMask;
     final nextBody = (body ?? updatedBody).trim();
     updatedBody = nextBody;
     final next = ScreenComment(
@@ -1922,4 +2055,38 @@ class _IdleCamera implements CameraRecordingRepository {
 
   @override
   Future<CameraRecording> stop() => throw UnimplementedError();
+}
+
+class _CommentDataSource extends MediaTagDataSource {
+  _CommentDataSource(comment_pb.Comment comment)
+    : _commentService = CommentServiceClient(_CommentTransport(comment)),
+      super(baseUrl: 'http://media.example/api/');
+
+  final CommentServiceClient _commentService;
+
+  @override
+  CommentServiceClient get commentService => _commentService;
+}
+
+class _CommentTransport implements connect.Transport {
+  _CommentTransport(this.comment);
+
+  final comment_pb.Comment comment;
+
+  @override
+  Future<connect.UnaryResponse<I, O>> unary<I extends Object, O extends Object>(
+    connect.Spec<I, O> spec,
+    I input, [
+    connect.CallOptions? options,
+  ]) async {
+    return connect.UnaryResponse(
+      spec,
+      connect.Headers(),
+      comment_pb.GetCommentResponse(comment: comment) as O,
+      connect.Headers(),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

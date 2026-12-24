@@ -716,6 +716,7 @@ class ListAssetsRequest extends $pb.GeneratedMessage {
     $core.String? query,
     AssetJobFilter? job,
     $2.RunStatus? postprocessStatus,
+    $core.bool? includeCommentSources,
   }) {
     final result = create();
     if (pageSize != null) result.pageSize = pageSize;
@@ -728,6 +729,8 @@ class ListAssetsRequest extends $pb.GeneratedMessage {
     if (query != null) result.query = query;
     if (job != null) result.job = job;
     if (postprocessStatus != null) result.postprocessStatus = postprocessStatus;
+    if (includeCommentSources != null)
+      result.includeCommentSources = includeCommentSources;
     return result;
   }
 
@@ -763,6 +766,7 @@ class ListAssetsRequest extends $pb.GeneratedMessage {
         defaultOrMaker: $2.RunStatus.RUN_STATUS_UNSPECIFIED,
         valueOf: $2.RunStatus.valueOf,
         enumValues: $2.RunStatus.values)
+    ..aOB(11, _omitFieldNames ? '' : 'includeCommentSources')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -877,6 +881,15 @@ class ListAssetsRequest extends $pb.GeneratedMessage {
   $core.bool hasPostprocessStatus() => $_has(9);
   @$pb.TagNumber(10)
   void clearPostprocessStatus() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get includeCommentSources => $_getBF(10);
+  @$pb.TagNumber(11)
+  set includeCommentSources($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasIncludeCommentSources() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearIncludeCommentSources() => $_clearField(11);
 }
 
 /// 이 조건에 맞는 작업에 직접 첨부(job_asset)된 Asset. 부모만 붙은 파생은 안 나온다(ListJobs.asset_id와 같은 기준).

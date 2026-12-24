@@ -305,17 +305,10 @@ List<CommentBoardMark> commentBoardMarksFromComments(
 }
 
 String _commentLabelText(ScreenComment comment) {
-  final path = comment.labelPath
-      .map((part) => part.trim())
-      .where((part) => part.isNotEmpty)
-      .join(' › ');
-  if (path.isNotEmpty) {
-    return path;
-  }
-  if (comment.labelValueId.trim().isNotEmpty) {
-    return '#${comment.labelValueId.trim()}';
-  }
-  return '';
+  return [
+    for (final label in comment.labels)
+      label.path.isEmpty ? '#${label.labelValueId}' : label.path.join(' › '),
+  ].join(' · ');
 }
 
 List<CommentBoardTooltipRow> commentBoardMarkTooltipRows({
@@ -557,7 +550,7 @@ List<StubVideoCommentBox> stageCommentBoxesFromComments({
     if (!isPlacedOnClip) {
       continue;
     }
-    final labelText = labelTextOf?.call(comment.labelValueId) ?? '';
+    final labelText = labelTextOf?.call(comment.primaryLabelValueId) ?? '';
     for (final target in comment.targets) {
       final range = _targetSecondsOnClip(target, clip);
       if (range == null ||

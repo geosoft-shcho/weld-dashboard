@@ -10,6 +10,7 @@
 
 앱 조회는 mediatag v1 `WorkService`와 `AssetService`를 Connect 프로토콜로 호출합니다.
 코멘트는 `CommentService`를 호출합니다.
+코멘트의 글은 `body`, 녹음·녹화·STT는 `sources`, 라벨은 `labels`(여러 개)로 주고받습니다.
 앱은 시작 시 `.env`의 `MEDIA_TAG_BASE_URL`을 읽습니다. 값이 비어 있으면
 `http://192.168.100.3:33210`을 사용합니다. 주소에는 `http://`가 있어야 합니다.
 

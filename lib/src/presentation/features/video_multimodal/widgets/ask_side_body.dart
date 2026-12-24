@@ -332,7 +332,7 @@ class _AskCitationCardState extends State<_AskCitationCard> {
     final parentCommentId = await widget.viewModel.didSubmitCitationComment(
       citation: citation,
       comment: composed.body,
-      labelValueId: composed.labelValueId,
+      labelValueIds: composed.labelValueIds,
       authorAccountId: composed.authorAccountId ?? '',
     );
     if (!mounted) {

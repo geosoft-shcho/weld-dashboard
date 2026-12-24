@@ -29,6 +29,10 @@ abstract class CommentServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $5.AddCommentTargetsRequest request);
   $async.Future<$5.RemoveCommentTargetsResponse> removeCommentTargets(
       $pb.ServerContext ctx, $5.RemoveCommentTargetsRequest request);
+  $async.Future<$5.AddCommentSourcesResponse> addCommentSources(
+      $pb.ServerContext ctx, $5.AddCommentSourcesRequest request);
+  $async.Future<$5.RemoveCommentSourcesResponse> removeCommentSources(
+      $pb.ServerContext ctx, $5.RemoveCommentSourcesRequest request);
   $async.Future<$5.GetCommentResponse> getComment(
       $pb.ServerContext ctx, $5.GetCommentRequest request);
   $async.Future<$5.ListCommentsResponse> listComments(
@@ -46,6 +50,10 @@ abstract class CommentServiceBase extends $pb.GeneratedService {
         return $5.AddCommentTargetsRequest();
       case 'RemoveCommentTargets':
         return $5.RemoveCommentTargetsRequest();
+      case 'AddCommentSources':
+        return $5.AddCommentSourcesRequest();
+      case 'RemoveCommentSources':
+        return $5.RemoveCommentSourcesRequest();
       case 'GetComment':
         return $5.GetCommentRequest();
       case 'ListComments':
@@ -69,6 +77,11 @@ abstract class CommentServiceBase extends $pb.GeneratedService {
       case 'RemoveCommentTargets':
         return removeCommentTargets(
             ctx, request as $5.RemoveCommentTargetsRequest);
+      case 'AddCommentSources':
+        return addCommentSources(ctx, request as $5.AddCommentSourcesRequest);
+      case 'RemoveCommentSources':
+        return removeCommentSources(
+            ctx, request as $5.RemoveCommentSourcesRequest);
       case 'GetComment':
         return getComment(ctx, request as $5.GetCommentRequest);
       case 'ListComments':

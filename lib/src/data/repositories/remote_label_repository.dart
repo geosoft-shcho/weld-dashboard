@@ -3,6 +3,8 @@ import 'package:connectrpc/connect.dart';
 import '../../domain/entities/label_vocab.dart';
 import '../../domain/entities/lookup_page.dart';
 import '../../domain/repositories/label_repository.dart';
+import '../datasources/generated/mediatag/compose/v1/compose.pb.dart'
+    as compose_pb;
 import '../datasources/remote/media_tag_data_source.dart';
 import 'label_requests.dart';
 
@@ -43,6 +45,7 @@ class RemoteLabelRepository implements LabelRepository {
             query: query,
             pageSize: pageSize,
             pageToken: pageToken,
+            order: compose_pb.LabelOrder.LABEL_ORDER_PATH,
           ),
         );
         final items = <LabelNode>[];

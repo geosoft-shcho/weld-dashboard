@@ -453,25 +453,35 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   Future<ScreenComment> createScreenComment({
     String jobId = '',
     String passId = '',
-    String audioAssetId = '',
-    String videoAssetId = '',
+    List<String> sourceAssetIds = const [],
+    String title = '',
     String body = '',
     DateTime? startedAt,
     List<Map<String, Object?>> context = const [],
     List<ScreenCommentTarget> targets = const [],
-    List<ScreenCommentNote> notes = const [],
     String parentCommentId = '',
-    String labelValueId = '',
+    List<String> labelValueIds = const [],
     String authorAccountId = '',
   }) async {
     try {
       final request = comment_pb.CreateCommentRequest(
-        audioAssetId: protoId(audioAssetId),
-        videoAssetId: protoId(videoAssetId),
         parentCommentId: protoId(parentCommentId),
-        labelValueId: protoId(labelValueId),
         authorAccountId: protoId(authorAccountId),
       );
+      request.sourceAssetIds.addAll([
+        for (final id in sourceAssetIds)
+          if (_hasId(id)) protoId(id),
+      ]);
+      request.labelValueIds.addAll([
+        for (final id in labelValueIds)
+          if (_hasId(id)) protoId(id),
+      ]);
+      if (title.trim().isNotEmpty) {
+        request.title = title.trim();
+      }
+      if (body.trim().isNotEmpty) {
+        request.body = body.trim();
+      }
       if (startedAt != null) {
         request.startedAt = Timestamp.fromDateTime(startedAt.toUtc());
       }
@@ -483,16 +493,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       if (targets.isNotEmpty) {
         request.targets.addAll([
           for (final target in targets) _protoTarget(target),
-        ]);
-      }
-      final resolvedNotes = notes.isNotEmpty
-          ? notes
-          : (body.trim().isEmpty
-                ? const <ScreenCommentNote>[]
-                : [ScreenCommentNote(text: body.trim())]);
-      if (resolvedNotes.isNotEmpty) {
-        request.notes.addAll([
-          for (final note in resolvedNotes) _protoNote(note),
         ]);
       }
       final response = await _mediaTag.commentService.createComment(request);
@@ -632,10 +632,10 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   @override
   Future<ScreenComment> updateScreenComment({
     required String commentId,
+    String? title,
     String? body,
-    List<ScreenCommentNote>? notes,
     List<ScreenCommentTarget>? targets,
-    String? labelValueId,
+    List<String>? labelValueIds,
     List<Map<String, Object?>>? context,
     String? authorAccountId,
     List<String> updateMask = const [],
@@ -651,21 +651,22 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
         commentId: protoId(commentId),
         updateMask: FieldMask(paths: updateMask),
       );
-      final resolvedNotes =
-          notes ??
-          (body == null ? null : [ScreenCommentNote(text: body.trim())]);
-      if (resolvedNotes != null) {
-        request.notes.addAll([
-          for (final note in resolvedNotes) _protoNote(note),
-        ]);
+      if (title != null) {
+        request.title = title.trim();
+      }
+      if (body != null) {
+        request.body = body.trim();
       }
       if (targets != null) {
         request.targets.addAll([
           for (final target in targets) _protoTarget(target),
         ]);
       }
-      if (labelValueId != null) {
-        request.labelValueId = protoId(labelValueId);
+      if (labelValueIds != null) {
+        request.labelValueIds.addAll([
+          for (final id in labelValueIds)
+            if (_hasId(id)) protoId(id),
+        ]);
       }
       if (context != null) {
         final rows = ListValue();
@@ -703,16 +704,12 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
   }
 
   ScreenComment _screenComment(comment_pb.Comment comment) {
-    final hasRun = comment.hasStt() && comment.stt.runId != Int64.ZERO;
-    final hasAudio = comment.audioAssetId != Int64.ZERO;
-    final sttKind = hasRun
-        ? _sttKind(comment.stt.status)
-        : (hasAudio
-              ? ScreenCommentSttKind.missing
-              : ScreenCommentSttKind.notRun);
+    final sources = <ScreenCommentSource>[
+      for (final source in comment.sources) ?_domainSource(source),
+    ];
+    final stt = _sttSummary(sources);
     final rawContext = comment.context.toProto3Json();
     final contextRows = rawContext is List ? rawContext : const <Object?>[];
-    final notes = [for (final note in comment.notes) _domainNote(note)];
     final targets = [
       for (final target in comment.targets) _domainTarget(target),
     ];
@@ -731,14 +728,13 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       commentId: idText(comment.commentId),
       jobId: jobPass.jobId,
       passId: jobPass.passId,
-      body: _bodyFromNotes(notes),
-      sttLabel: screenCommentSttLabel(sttKind),
-      sttMessage: hasRun ? comment.stt.errorMessage.trim() : '',
+      body: comment.body.trim(),
+      title: comment.title.trim(),
+      sttLabel: screenCommentSttLabel(stt.kind),
+      sttMessage: stt.message,
       playClipId: playback.clipId,
       playheadNs: playback.playheadNs,
-      audioAssetId: idText(comment.audioAssetId),
-      videoAssetId: idText(comment.videoAssetId),
-      subtitleAssetId: idText(comment.subtitleAssetId),
+      sources: sources,
       createdByDisplayName:
           comment.hasCreatedBy() ? comment.createdBy.displayName : '',
       updatedByDisplayName:
@@ -769,7 +765,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       updatedAt: comment.hasUpdatedAt()
           ? comment.updatedAt.toDateTime().toLocal()
           : null,
-      notes: notes,
       targets: targets,
       placements: placements,
       parentCommentId: idText(comment.parentCommentId),
@@ -777,10 +772,15 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       deletedAt: comment.hasDeletedAt()
           ? comment.deletedAt.toDateTime().toLocal()
           : null,
-      labelValueId: idText(comment.labelValueId),
-      labelPath: [
-        for (final segment in comment.labelPath)
-          if (segment.trim().isNotEmpty) segment.trim(),
+      labels: [
+        for (final label in comment.labels)
+          ScreenCommentLabel(
+            labelValueId: idText(label.labelValueId),
+            path: [
+              for (final segment in label.path)
+                if (segment.trim().isNotEmpty) segment.trim(),
+            ],
+          ),
       ],
     );
   }
@@ -844,29 +844,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       case ScreenCommentTargetKind.commentId:
         return comment_pb.CommentTarget(commentId: protoId(target.commentId));
     }
-  }
-
-  comment_pb.CommentNote _protoNote(ScreenCommentNote note) {
-    final proto = comment_pb.CommentNote(
-      text: note.text.trim(),
-      source: note.source.trim().isEmpty ? 'typed' : note.source.trim(),
-    );
-    if (note.tMs != null) {
-      proto.tMs = Int64(note.tMs!);
-    }
-    if (note.endMs != null) {
-      proto.endMs = Int64(note.endMs!);
-    }
-    return proto;
-  }
-
-  ScreenCommentNote _domainNote(comment_pb.CommentNote note) {
-    return ScreenCommentNote(
-      text: note.text.trim(),
-      tMs: note.hasTMs() ? note.tMs.toInt() : null,
-      endMs: note.hasEndMs() ? note.endMs.toInt() : null,
-      source: note.source.trim().isEmpty ? 'typed' : note.source.trim(),
-    );
   }
 
   ScreenCommentPlacement _domainPlacement(
@@ -992,22 +969,6 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
     return (jobId: jobId, passId: passId);
   }
 
-  String _bodyFromNotes(List<ScreenCommentNote> notes) {
-    final typed = notes
-        .where((note) => note.source == 'typed' && note.text.trim().isNotEmpty)
-        .map((note) => note.text.trim())
-        .join('\n');
-    if (typed.isNotEmpty) {
-      return typed;
-    }
-    for (final note in notes) {
-      if (note.text.trim().isNotEmpty) {
-        return note.text.trim();
-      }
-    }
-    return '';
-  }
-
   Map<String, Object?> _locatorMap(Struct locator) {
     final raw = locator.toProto3Json();
     if (raw is! Map) {
@@ -1068,9 +1029,60 @@ class RemoteAssetUploadRepository implements AssetUploadRepository {
       case run_pb.RunStatus.RUN_STATUS_CANCELED:
         return ScreenCommentSttKind.canceled;
       case run_pb.RunStatus.RUN_STATUS_UNSPECIFIED:
-        return ScreenCommentSttKind.missing;
+        return ScreenCommentSttKind.notRun;
     }
-    return ScreenCommentSttKind.missing;
+    return ScreenCommentSttKind.notRun;
+  }
+
+  ScreenCommentSource? _domainSource(comment_pb.CommentSource source) {
+    final ScreenCommentSourceKind kind;
+    switch (source.kind) {
+      case comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_AUDIO:
+        kind = ScreenCommentSourceKind.audio;
+      case comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_VIDEO:
+        kind = ScreenCommentSourceKind.video;
+      case comment_enum.CommentSourceKind.COMMENT_SOURCE_KIND_STT:
+        kind = ScreenCommentSourceKind.stt;
+      default:
+        return null;
+    }
+    final hasRun = source.hasRun();
+    return ScreenCommentSource(
+      kind: kind,
+      assetId: idText(source.assetId),
+      fromAssetId: idText(source.fromAssetId),
+      runId: hasRun ? idText(source.run.runId) : '',
+      sttKind: hasRun
+          ? _sttKind(source.run.status)
+          : ScreenCommentSttKind.notRun,
+      errorMessage: hasRun ? source.run.errorMessage.trim() : '',
+    );
+  }
+
+  /// STT 줄 전체 요약: 처리 중 → 실패 → 취소 → 완료, STT 줄이 없으면 notRun.
+  ({ScreenCommentSttKind kind, String message}) _sttSummary(
+    List<ScreenCommentSource> sources,
+  ) {
+    final stts = [
+      for (final source in sources)
+        if (source.kind == ScreenCommentSourceKind.stt) source,
+    ];
+    if (stts.isEmpty) {
+      return (kind: ScreenCommentSttKind.notRun, message: '');
+    }
+    for (final kind in const [
+      ScreenCommentSttKind.running,
+      ScreenCommentSttKind.queued,
+      ScreenCommentSttKind.failed,
+      ScreenCommentSttKind.canceled,
+    ]) {
+      for (final stt in stts) {
+        if (stt.sttKind == kind) {
+          return (kind: kind, message: stt.errorMessage);
+        }
+      }
+    }
+    return (kind: ScreenCommentSttKind.succeeded, message: '');
   }
 
   bool _hasId(String id) => id.isNotEmpty && id != '0';

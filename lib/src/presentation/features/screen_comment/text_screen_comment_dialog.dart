@@ -141,7 +141,7 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
     });
     try {
       if (_isLinkedToRecording) {
-        final mask = <String>['notes', 'label_value_id'];
+        final mask = <String>['body', 'label_value_ids'];
         final authorId = _authors.isNotEmpty ? _selectedAuthorAccountId : '';
         if (authorId.isNotEmpty) {
           mask.add('author_account_id');
@@ -149,7 +149,9 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         await locator<UpdateScreenCommentUseCase>().execute(
           commentId: widget.commentId,
           body: body,
-          labelValueId: _selectedLabelValueId,
+          labelValueIds: [
+            if (_selectedLabelValueId.isNotEmpty) _selectedLabelValueId,
+          ],
           authorAccountId: authorId.isEmpty ? null : authorId,
           updateMask: mask,
         );
@@ -174,7 +176,9 @@ class _ScreenCommentOverlayState extends State<ScreenCommentOverlay> {
         startedAt: contextRows.isEmpty ? null : _startedAt,
         context: contextRows,
         targets: widget.session.takeTargets(),
-        labelValueId: _selectedLabelValueId,
+        labelValueIds: [
+          if (_selectedLabelValueId.isNotEmpty) _selectedLabelValueId,
+        ],
         authorAccountId: _authors.isEmpty ? '' : _selectedAuthorAccountId,
       );
       if (!mounted) {

@@ -3,9 +3,7 @@ import 'package:flutter/material.dart'
     show InputDecoration, OutlineInputBorder, TextField;
 import 'package:provider/provider.dart';
 
-import '../../../domain/entities/label_vocab.dart';
 import '../../../domain/entities/screen_comment.dart';
-import '../../../domain/use_cases/label_use_case.dart';
 import '../../core/di/locator.dart';
 import '../../core/formatters/dashboard_formatters.dart';
 import '../../core/themes/app_theme.dart';
@@ -103,14 +101,6 @@ class _SimpleScreenCommentPanelBody extends StatefulWidget {
 
 class _SimpleScreenCommentPanelBodyState
     extends State<_SimpleScreenCommentPanelBody> {
-  List<LabelNode> _labelRoots = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadLabels();
-  }
-
   @override
   void didUpdateWidget(covariant _SimpleScreenCommentPanelBody oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -121,22 +111,6 @@ class _SimpleScreenCommentPanelBodyState
         }
         context.read<ScreenCommentListViewModel>().loadComments();
       });
-    }
-  }
-
-  Future<void> _loadLabels() async {
-    try {
-      final roots = await locator<LabelUseCase>().listLabels(
-        includeDeprecated: true,
-      );
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _labelRoots = roots;
-      });
-    } catch (_) {
-      // 라벨 조회 실패 시에도 목록은 표시.
     }
   }
 
@@ -168,7 +142,6 @@ class _SimpleScreenCommentPanelBodyState
               final comment = comments[index];
               return _SimpleCommentRow(
                 comment: comment,
-                labelRoots: _labelRoots,
                 canManage:
                     !widget.readOnly && comment.isOwnedByAccount(accountId),
                 isBusy: viewModel.isBusy(comment.commentId),
@@ -217,7 +190,6 @@ class _SimpleScreenCommentPanelBodyState
 class _SimpleCommentRow extends StatefulWidget {
   const _SimpleCommentRow({
     required this.comment,
-    required this.labelRoots,
     required this.canManage,
     required this.isBusy,
     required this.failureText,
@@ -225,7 +197,6 @@ class _SimpleCommentRow extends StatefulWidget {
   });
 
   final ScreenComment comment;
-  final List<LabelNode> labelRoots;
   final bool canManage;
   final bool isBusy;
   final String failureText;
@@ -308,23 +279,12 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
     );
   }
 
-  String _labelNameFor(String labelValueId) {
-    if (labelValueId.isEmpty) {
-      return '';
-    }
-    final path = labelPathFrom(widget.labelRoots, labelValueId);
-    if (path.isNotEmpty) {
-      return path;
-    }
-    return '#$labelValueId';
-  }
-
   @override
   Widget build(BuildContext context) {
     final body = widget.comment.displayBody;
     final author = authorDisplayLabel(widget.comment.displayAuthorLabel);
     final editor = authorDisplayLabel(widget.comment.updatedByDisplayName);
-    final labelName = _labelNameFor(widget.comment.labelValueId);
+    final labelName = widget.comment.labelLeafsDisplay;
     final originLabel = widget.comment.originDisplayLabel;
     final row = DecoratedBox(
       decoration: BoxDecoration(
@@ -496,10 +456,6 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                 children: _buildRelatedAssetButtons(context, widget.comment),
               ),
             ],
-            if (_sttNotes(widget.comment).isNotEmpty) ...[
-              const SizedBox(height: 6),
-              _SttNotesPreview(notes: _sttNotes(widget.comment)),
-            ],
             if (widget.comment.targets.isEmpty &&
                 _contextParts(widget.comment).isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -601,7 +557,7 @@ class _SimpleCommentRowState extends State<_SimpleCommentRow> {
                     ),
                   ] else ...[
                     Button(
-                      onPressed: widget.isBusy
+                      onPressed: widget.isBusy || widget.comment.isSttInProgress
                           ? null
                           : () {
                               setState(() {
@@ -749,9 +705,7 @@ String _formatLocator(Map<String, Object?> locator) {
 }
 
 bool _hasRelatedAssets(ScreenComment comment) {
-  return comment.videoAssetId.isNotEmpty ||
-      comment.audioAssetId.isNotEmpty ||
-      comment.subtitleAssetId.isNotEmpty;
+  return comment.sources.any((source) => source.assetId.isNotEmpty);
 }
 
 List<Widget> _buildRelatedAssetButtons(
@@ -786,27 +740,29 @@ List<Widget> _buildRelatedAssetButtons(
     );
   }
 
-  addAsset(assetId: comment.videoAssetId, label: '영상', icon: FluentIcons.video);
-  addAsset(
-    assetId: comment.audioAssetId,
-    label: '음성',
-    icon: FluentIcons.microphone,
-  );
-  addAsset(
-    assetId: comment.subtitleAssetId,
-    label: '자막',
-    icon: FluentIcons.closed_caption,
-  );
+  for (final source in comment.sources) {
+    switch (source.kind) {
+      case ScreenCommentSourceKind.audio:
+        addAsset(
+          assetId: source.assetId,
+          label: '음성',
+          icon: FluentIcons.microphone,
+        );
+      case ScreenCommentSourceKind.video:
+        addAsset(
+          assetId: source.assetId,
+          label: '영상',
+          icon: FluentIcons.video,
+        );
+      case ScreenCommentSourceKind.stt:
+        addAsset(
+          assetId: source.assetId,
+          label: '자막',
+          icon: FluentIcons.closed_caption,
+        );
+    }
+  }
   return buttons;
-}
-
-List<ScreenCommentNote> _sttNotes(ScreenComment comment) {
-  return [
-    for (final note in comment.notes)
-      if (note.source.trim().toLowerCase() == 'stt' &&
-          note.text.trim().isNotEmpty)
-        note,
-  ];
 }
 
 class _SttStatusBadge extends StatelessWidget {
@@ -840,68 +796,5 @@ class _SttStatusBadge extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _SttNotesPreview extends StatelessWidget {
-  const _SttNotesPreview({required this.notes});
-
-  final List<ScreenCommentNote> notes;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = notes.take(2).toList();
-    final remaining = notes.length - shown.length;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppTheme.SURFACE,
-        border: Border.all(color: const Color(0xFF3E424A)),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final note in shown)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  note.tMs == null
-                      ? 'STT · ${note.text}'
-                      : 'STT ${_formatMs(note.tMs!)} · ${note.text}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.INK.withValues(alpha: 0.85),
-                  ),
-                ),
-              ),
-            if (remaining > 0)
-              Text(
-                '외 $remaining건',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  color: AppTheme.INK.withValues(alpha: 0.55),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatMs(int ms) {
-    final totalSeconds = (ms < 0 ? 0 : ms) ~/ 1000;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    final seconds = totalSeconds % 60;
-    final hours = totalSeconds ~/ 3600;
-    final mm = minutes.toString().padLeft(2, '0');
-    final ss = seconds.toString().padLeft(2, '0');
-    if (hours > 0) {
-      return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
-    }
-    return '$mm:$ss';
   }
 }

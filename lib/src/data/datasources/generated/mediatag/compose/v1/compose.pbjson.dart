@@ -80,6 +80,22 @@ final $typed_data.Uint8List clipTargetKindDescriptor = $convert.base64Decode(
     'Cg5DbGlwVGFyZ2V0S2luZBIgChxDTElQX1RBUkdFVF9LSU5EX1VOU1BFQ0lGSUVEEAASGQoVQ0'
     'xJUF9UQVJHRVRfS0lORF9DTElQEAESGgoWQ0xJUF9UQVJHRVRfS0lORF9BU1NFVBAC');
 
+@$core.Deprecated('Use labelOrderDescriptor instead')
+const LabelOrder$json = {
+  '1': 'LabelOrder',
+  '2': [
+    {'1': 'LABEL_ORDER_UNSPECIFIED', '2': 0},
+    {'1': 'LABEL_ORDER_ID', '2': 1},
+    {'1': 'LABEL_ORDER_PATH', '2': 2},
+    {'1': 'LABEL_ORDER_NAME', '2': 3},
+  ],
+};
+
+/// Descriptor for `LabelOrder`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List labelOrderDescriptor = $convert.base64Decode(
+    'CgpMYWJlbE9yZGVyEhsKF0xBQkVMX09SREVSX1VOU1BFQ0lGSUVEEAASEgoOTEFCRUxfT1JERV'
+    'JfSUQQARIUChBMQUJFTF9PUkRFUl9QQVRIEAISFAoQTEFCRUxfT1JERVJfTkFNRRAD');
+
 @$core.Deprecated('Use timelineDescriptor instead')
 const Timeline$json = {
   '1': 'Timeline',
@@ -1002,7 +1018,14 @@ const LabelValue$json = {
     {'1': 'deprecated', '3': 4, '4': 1, '5': 8, '10': 'deprecated'},
     {'1': 'description', '3': 5, '4': 1, '5': 9, '10': 'description'},
     {'1': 'parent_value_id', '3': 6, '4': 1, '5': 3, '10': 'parentValueId'},
-    {'1': 'code', '3': 7, '4': 1, '5': 9, '10': 'code'},
+    {
+      '1': 'code',
+      '3': 7,
+      '4': 1,
+      '5': 9,
+      '8': {'3': true},
+      '10': 'code',
+    },
     {'1': 'unit', '3': 8, '4': 1, '5': 9, '10': 'unit'},
     {
       '1': 'created_by',
@@ -1021,6 +1044,7 @@ const LabelValue$json = {
       '10': 'updatedBy'
     },
     {'1': 'path', '3': 11, '4': 3, '5': 9, '10': 'path'},
+    {'1': 'child_count', '3': 12, '4': 1, '5': 5, '10': 'childCount'},
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -1033,10 +1057,11 @@ final $typed_data.Uint8List labelValueDescriptor = $convert.base64Decode(
     'CgpMYWJlbFZhbHVlEhkKCHZhbHVlX2lkGAEgASgDUgd2YWx1ZUlkEhIKBG5hbWUYAyABKAlSBG'
     '5hbWUSHgoKZGVwcmVjYXRlZBgEIAEoCFIKZGVwcmVjYXRlZBIgCgtkZXNjcmlwdGlvbhgFIAEo'
     'CVILZGVzY3JpcHRpb24SJgoPcGFyZW50X3ZhbHVlX2lkGAYgASgDUg1wYXJlbnRWYWx1ZUlkEh'
-    'IKBGNvZGUYByABKAlSBGNvZGUSEgoEdW5pdBgIIAEoCVIEdW5pdBI3CgpjcmVhdGVkX2J5GAkg'
-    'ASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCWNyZWF0ZWRCeRI3Cgp1cGRhdGVkX2J5GA'
-    'ogASgLMhgubWVkaWF0YWcuYXV0aC52MS5BdXRob3JSCXVwZGF0ZWRCeRISCgRwYXRoGAsgAygJ'
-    'UgRwYXRoSgQIAhADUgl2b2NhYl9rZXk=');
+    'YKBGNvZGUYByABKAlCAhgBUgRjb2RlEhIKBHVuaXQYCCABKAlSBHVuaXQSNwoKY3JlYXRlZF9i'
+    'eRgJIAEoCzIYLm1lZGlhdGFnLmF1dGgudjEuQXV0aG9yUgljcmVhdGVkQnkSNwoKdXBkYXRlZF'
+    '9ieRgKIAEoCzIYLm1lZGlhdGFnLmF1dGgudjEuQXV0aG9yUgl1cGRhdGVkQnkSEgoEcGF0aBgL'
+    'IAMoCVIEcGF0aBIfCgtjaGlsZF9jb3VudBgMIAEoBVIKY2hpbGRDb3VudEoECAIQA1IJdm9jYW'
+    'Jfa2V5');
 
 @$core.Deprecated('Use listLabelsRequestDescriptor instead')
 const ListLabelsRequest$json = {
@@ -1052,6 +1077,27 @@ const ListLabelsRequest$json = {
     {'1': 'query', '3': 2, '4': 1, '5': 9, '10': 'query'},
     {'1': 'page_size', '3': 3, '4': 1, '5': 5, '10': 'pageSize'},
     {'1': 'page_token', '3': 4, '4': 1, '5': 9, '10': 'pageToken'},
+    {
+      '1': 'parent_value_id',
+      '3': 5,
+      '4': 1,
+      '5': 3,
+      '9': 0,
+      '10': 'parentValueId',
+      '17': true
+    },
+    {
+      '1': 'order',
+      '3': 6,
+      '4': 1,
+      '5': 14,
+      '6': '.mediatag.compose.v1.LabelOrder',
+      '10': 'order'
+    },
+    {'1': 'value_ids', '3': 7, '4': 3, '5': 3, '10': 'valueIds'},
+  ],
+  '8': [
+    {'1': '_parent_value_id'},
   ],
 };
 
@@ -1059,7 +1105,10 @@ const ListLabelsRequest$json = {
 final $typed_data.Uint8List listLabelsRequestDescriptor = $convert.base64Decode(
     'ChFMaXN0TGFiZWxzUmVxdWVzdBItChJpbmNsdWRlX2RlcHJlY2F0ZWQYASABKAhSEWluY2x1ZG'
     'VEZXByZWNhdGVkEhQKBXF1ZXJ5GAIgASgJUgVxdWVyeRIbCglwYWdlX3NpemUYAyABKAVSCHBh'
-    'Z2VTaXplEh0KCnBhZ2VfdG9rZW4YBCABKAlSCXBhZ2VUb2tlbg==');
+    'Z2VTaXplEh0KCnBhZ2VfdG9rZW4YBCABKAlSCXBhZ2VUb2tlbhIrCg9wYXJlbnRfdmFsdWVfaW'
+    'QYBSABKANIAFINcGFyZW50VmFsdWVJZIgBARI1CgVvcmRlchgGIAEoDjIfLm1lZGlhdGFnLmNv'
+    'bXBvc2UudjEuTGFiZWxPcmRlclIFb3JkZXISGwoJdmFsdWVfaWRzGAcgAygDUgh2YWx1ZUlkc0'
+    'ISChBfcGFyZW50X3ZhbHVlX2lk');
 
 @$core.Deprecated('Use listLabelsResponseDescriptor instead')
 const ListLabelsResponse$json = {
@@ -1091,7 +1140,14 @@ const CreateLabelValueRequest$json = {
     {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
     {'1': 'description', '3': 3, '4': 1, '5': 9, '10': 'description'},
     {'1': 'parent_value_id', '3': 4, '4': 1, '5': 3, '10': 'parentValueId'},
-    {'1': 'code', '3': 5, '4': 1, '5': 9, '10': 'code'},
+    {
+      '1': 'code',
+      '3': 5,
+      '4': 1,
+      '5': 9,
+      '8': {'3': true},
+      '10': 'code',
+    },
     {'1': 'unit', '3': 6, '4': 1, '5': 9, '10': 'unit'},
   ],
   '9': [
@@ -1104,8 +1160,8 @@ const CreateLabelValueRequest$json = {
 final $typed_data.Uint8List createLabelValueRequestDescriptor = $convert.base64Decode(
     'ChdDcmVhdGVMYWJlbFZhbHVlUmVxdWVzdBISCgRuYW1lGAIgASgJUgRuYW1lEiAKC2Rlc2NyaX'
     'B0aW9uGAMgASgJUgtkZXNjcmlwdGlvbhImCg9wYXJlbnRfdmFsdWVfaWQYBCABKANSDXBhcmVu'
-    'dFZhbHVlSWQSEgoEY29kZRgFIAEoCVIEY29kZRISCgR1bml0GAYgASgJUgR1bml0SgQIARACUg'
-    'l2b2NhYl9rZXk=');
+    'dFZhbHVlSWQSFgoEY29kZRgFIAEoCUICGAFSBGNvZGUSEgoEdW5pdBgGIAEoCVIEdW5pdEoECA'
+    'EQAlIJdm9jYWJfa2V5');
 
 @$core.Deprecated('Use createLabelValueResponseDescriptor instead')
 const CreateLabelValueResponse$json = {
@@ -1177,6 +1233,28 @@ final $typed_data.Uint8List updateLabelValueResponseDescriptor =
     $convert.base64Decode(
         'ChhVcGRhdGVMYWJlbFZhbHVlUmVzcG9uc2USNQoFdmFsdWUYASABKAsyHy5tZWRpYXRhZy5jb2'
         '1wb3NlLnYxLkxhYmVsVmFsdWVSBXZhbHVl');
+
+@$core.Deprecated('Use deleteLabelValueRequestDescriptor instead')
+const DeleteLabelValueRequest$json = {
+  '1': 'DeleteLabelValueRequest',
+  '2': [
+    {'1': 'value_id', '3': 1, '4': 1, '5': 3, '10': 'valueId'},
+  ],
+};
+
+/// Descriptor for `DeleteLabelValueRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteLabelValueRequestDescriptor =
+    $convert.base64Decode(
+        'ChdEZWxldGVMYWJlbFZhbHVlUmVxdWVzdBIZCgh2YWx1ZV9pZBgBIAEoA1IHdmFsdWVJZA==');
+
+@$core.Deprecated('Use deleteLabelValueResponseDescriptor instead')
+const DeleteLabelValueResponse$json = {
+  '1': 'DeleteLabelValueResponse',
+};
+
+/// Descriptor for `DeleteLabelValueResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteLabelValueResponseDescriptor =
+    $convert.base64Decode('ChhEZWxldGVMYWJlbFZhbHVlUmVzcG9uc2U=');
 
 const $core.Map<$core.String, $core.dynamic> MediaComposeServiceBase$json = {
   '1': 'MediaComposeService',
@@ -1335,6 +1413,11 @@ const $core.Map<$core.String, $core.dynamic> LabelServiceBase$json = {
       '2': '.mediatag.compose.v1.UpdateLabelValueRequest',
       '3': '.mediatag.compose.v1.UpdateLabelValueResponse'
     },
+    {
+      '1': 'DeleteLabelValue',
+      '2': '.mediatag.compose.v1.DeleteLabelValueRequest',
+      '3': '.mediatag.compose.v1.DeleteLabelValueResponse'
+    },
   ],
 };
 
@@ -1352,6 +1435,9 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.google.protobuf.FieldMask': $4.FieldMask$json,
   '.mediatag.compose.v1.UpdateLabelValueResponse':
       UpdateLabelValueResponse$json,
+  '.mediatag.compose.v1.DeleteLabelValueRequest': DeleteLabelValueRequest$json,
+  '.mediatag.compose.v1.DeleteLabelValueResponse':
+      DeleteLabelValueResponse$json,
 };
 
 /// Descriptor for `LabelService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -1362,4 +1448,6 @@ final $typed_data.Uint8List labelServiceDescriptor = $convert.base64Decode(
     'VlUmVxdWVzdBotLm1lZGlhdGFnLmNvbXBvc2UudjEuQ3JlYXRlTGFiZWxWYWx1ZVJlc3BvbnNl'
     'Em8KEFVwZGF0ZUxhYmVsVmFsdWUSLC5tZWRpYXRhZy5jb21wb3NlLnYxLlVwZGF0ZUxhYmVsVm'
     'FsdWVSZXF1ZXN0Gi0ubWVkaWF0YWcuY29tcG9zZS52MS5VcGRhdGVMYWJlbFZhbHVlUmVzcG9u'
-    'c2U=');
+    'c2USbwoQRGVsZXRlTGFiZWxWYWx1ZRIsLm1lZGlhdGFnLmNvbXBvc2UudjEuRGVsZXRlTGFiZW'
+    'xWYWx1ZVJlcXVlc3QaLS5tZWRpYXRhZy5jb21wb3NlLnYxLkRlbGV0ZUxhYmVsVmFsdWVSZXNw'
+    'b25zZQ==');
